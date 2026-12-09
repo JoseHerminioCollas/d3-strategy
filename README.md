@@ -1,6 +1,6 @@
 # React D3
 
-The purpose of this repository is to establish strategies that can be used while working with D3.js in the context of React.
+The purpose of this repository is to establish strategies for working with D3.js that keep D3 code independent of any framework, with React as the first host. It is the reference for new D3 projects.
 
 ### The live website can be found here:
 <a href="https://goatstone.com/react-d3/">https://goatstone.com/react-d3/</a>
@@ -11,16 +11,27 @@ The purpose of this repository is to establish strategies that can be used while
 ### The D3 website:
 <a href="https://d3js.org/">D3.js (https://d3js.org)</a>
 
-## Issues addressed:
+## Issues addressed
 
-- Working with React and D3s' conflicting DOM manipulation.
+The aim is to make D3 development faster, keep D3 code independent of any framework, and give every D3 project the same starting point.
 
-- Animation in React, updating graphs with new data.
+1. **Framework-agnostic D3**: charts follow a small contract (create, update, resize, destroy) and import nothing but D3.
+2. **DOM ownership**: the framework provides a mount point; D3 owns everything inside it.
+3. **Updating with new data**: data joins and transitions update the chart in place.
+4. **Lifecycle**: creating, swapping and cleaning up charts safely, including React StrictMode. Switching the graph type in the demo exercises this.
+5. **Interaction**: charts report user actions as DOM events.
+6. **Styling and theming**: CSS classes, `currentcolor` and CSS custom properties.
+7. **Sizing**: `viewBox` scaling, and re-layout when the container is resized.
+8. **Accessibility**: charts are labelled for screen readers.
+9. **Testing**: charts are tested as plain functions, without a framework.
+10. **Framework adapters**: a thin React hook, and how to write one for another framework.
+11. **Reuse**: this repository is the reference for new D3 projects. The goal is that a new project can start by copying it as a template; that is not confirmed yet and will be tested by starting a real project from it.
 
-- Defining the style of the D3 graph with CSS
 
-- Providing the user the ability to change the graph type
+## Documentation
 
+- [CONTRACT.md](CONTRACT.md): the chart contract (draft). How D3 charts are written so any framework can host them.
+- [EXISTING_LIBRARIES.md](EXISTING_LIBRARIES.md): how other chart libraries and D3 projects approach the same problems, and what this repository takes from them.
 
 ## Working with React and D3s' conflicting DOM manipulation
 
