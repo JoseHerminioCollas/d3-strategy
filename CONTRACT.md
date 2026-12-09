@@ -15,23 +15,24 @@ The framework's only job is to give the chart a place in the page, pass it data,
 
 ## The contract at a glance
 
-A chart is a **factory function**. The host calls it once and gets back an `<svg>` element that carries the chart's methods. The element is both the thing the host puts in the page and the handle it uses to control the chart.
+A chart is a **factory function**. The host calls it once and gets back a root `<div>` that carries the chart's methods. Inside the root the chart draws with `<svg>`, `<canvas>` or both, and can add HTML such as tooltips and legends. The root is both the thing the host puts in the page and the handle it uses to control the chart.
 
 | Step | Called by | When | What the chart does |
 |---|---|---|---|
-| **Create**: `factory(options)` | Host | Once, when the chart is needed | Builds the static structure (axis groups, mark groups) and returns a detached `<svg>`. Draws no data. |
+| **Create**: `factory({ width, height, ...options })` | Host | Once, when the chart is needed | Builds the root `<div>` and the static structure inside it (axis groups, mark groups) and returns the detached root. Draws no data. |
 | **Mount** | Host | Right after create | Nothing. The host appends the element wherever it likes. |
-| **Update**: `chart.update(data)` | Host | Whenever the data changes | Joins the data to existing nodes and transitions them to their new state. Never rebuilds. |
+| **Update**: `chart.update(data, options?)` | Host | Whenever the data or options change | Applies new options if given, then joins the data to existing nodes and transitions them to their new state. Never replaces the root. |
 | **Resize**: `chart.resize(size)` (optional) | Host | When the container's size changes | Re-lays out existing nodes for the new size, without animating. |
 | **Events**: `chart:<name>` | Chart | When the user interacts | Dispatches a bubbling `CustomEvent` on its root. The host listens with `addEventListener`. |
 | **Destroy**: `chart.destroy()` | Host | Before the element is thrown away | Stops transitions, timers and simulations. Later calls do nothing. The host removes the element. |
 
-In plain JavaScript the whole lifecycle is five lines:
+In plain JavaScript the whole lifecycle is a few lines:
 
 ```js
 const chart = histogram({ width: 360, height: 360 }); // create
 container.append(chart);                              // mount
 chart.update(data);                                   // update, as often as needed
+chart.update(data, { thresholds: 10 });               // update with new options
 chart.resize({ width: 720, height: 360 });            // resize, if the container changes
 chart.destroy(); chart.remove();                      // destroy
 ```
@@ -59,15 +60,15 @@ The major chart libraries arrived at the same lifecycle independently. Any state
 | Plotly.js | `Plotly.newPlot(el, ...)` | `Plotly.react(el, ...)` | `Plotly.Plots.resize(el)` | `Plotly.purge(el)` | `el.on("plotly_click", fn)` |
 | Vega / vega-embed | `await embed(el, spec)` | `view.data(name, values).run()` | autosize | `result.finalize()` | `view.addSignalListener(...)` |
 | uPlot | `new uPlot(opts, data, el)` | `setData(data)` | `setSize(size)` | `destroy()` | hooks in the options |
-| **This contract** | `factory(options)` | `update(data)` | `resize(size)` | `destroy()` | `CustomEvent` on the root |
+| **This contract** | `factory({ width, height, ...options })` | `update(data, options?)` | `resize(size)` | `destroy()` | `CustomEvent` on the root |
 
 Where this contract makes a different choice from most of them:
 
 - **Charts are D3 code, not configuration.** The libraries above are driven by option objects. Here a chart is ordinary D3, so examples from the D3 documentation and Observable carry over. The shared lifecycle confirms the contract's shape; it does not cover this part, which is this repository's own claim.
-- **The element is the handle.** ECharts and Chart.js return a separate instance object. Here the methods live on the `<svg>` itself (Plotly does something similar with its `<div>`), so there is nothing extra to keep track of. Method names must therefore never shadow DOM properties.
+- **The element is the handle.** ECharts and Chart.js return a separate instance object. Here the methods live on the root `<div>` itself (Plotly does something similar with its `<div>`), so there is nothing extra to keep track of. Method names must therefore never shadow DOM properties.
 - **Events are standard DOM events.** Most libraries use their own emitters or callbacks. `CustomEvent`s bubble and work with every framework's normal event handling.
 - **Creation is synchronous.** vega-embed returns a Promise, so its wrappers must handle a component that disappears before the chart is ready. A synchronous factory avoids that.
-- **`update` takes data only.** Most libraries update data and configuration together, and ECharts merges new options into old ones by default. Whether `update` should also take options is listed under [Open questions](#open-questions).
+- **New options replace old ones.** Like most libraries, `update` takes data and configuration together. Unlike ECharts, which merges new options into old ones by default, options passed to `update` replace the previous options completely. Merging is a known source of bugs: a field removed by the host would otherwise stay set inside the chart.
 - **The host decides when the size changed**, as with ECharts. Chart.js can watch its container itself. Keeping measurement in the host keeps charts testable without a browser; the React adapter adds the `ResizeObserver` so users still get automatic resizing.
 
 [EXISTING_LIBRARIES.md](EXISTING_LIBRARIES.md) covers these differences in more depth, along with D3 projects worth reviewing.
@@ -81,7 +82,8 @@ export type ChartSize = {
   height: number;
 };
 
-export type ChartOptions = ChartSize & {
+/** Options every chart accepts. Charts extend this with their own. */
+export type ChartOptions = {
   margin?: number;
   /** Transition length in ms. 0 applies every change synchronously. */
   duration?: number;
@@ -89,52 +91,70 @@ export type ChartOptions = ChartSize & {
   label?: string;
 };
 
-export type ChartElement<D> = SVGSVGElement & {
-  /** Render `data`. Safe to call any number of times. */
-  update(data: D): void;
-  /** Optional. Re-layout for a new size, keeping the current data. */
-  resize?(size: ChartSize): void;
-  /** Stop all work the chart started. The host removes the node. */
-  destroy(): void;
-};
+export type ChartElement<D, O extends ChartOptions = ChartOptions> =
+  HTMLElement & {
+    /**
+     * Render `data`. With `options`, first replace the current options:
+     * fields left out return to their defaults. Without `options`, keep
+     * the current ones. Safe to call any number of times.
+     */
+    update(data: D, options?: O): void;
+    /** Optional. Re-layout for a new size, keeping the current data. */
+    resize?(size: ChartSize): void;
+    /** Stop all work the chart started. The host removes the element. */
+    destroy(): void;
+  };
 
 export type ChartFactory<D, O extends ChartOptions = ChartOptions> = (
-  options: O,
-) => ChartElement<D>;
+  init: ChartSize & O,
+) => ChartElement<D, O>;
 ```
+
+Size is kept apart from the other options. It is given once at creation and changed only through `resize()`, so a data or option update never changes the layout size by accident.
 
 ## Rules
 
 1. **No framework imports.** A chart module imports D3 and nothing else: no hooks, no JSX, no store.
-2. **Create once.** The factory builds the static structure (frame, axis groups, mark groups) and returns a detached `<svg>` node. It does not draw data.
-3. **Update in place.** `update(data)` uses data joins (`selection.join`) on existing nodes and may animate with transitions. It never clears and rebuilds the chart. Calling it again with the same data changes nothing. It handles empty data without throwing.
-4. **Stay inside the root.** Every selection starts from the chart's own root node. No `d3.select("body")`, no document-wide ids, so several instances can share a page.
-5. **The host owns application state.** The chart renders `(options, data)`. It may keep short-lived UI state of its own, such as hover or an in-flight transition, and nothing more.
-6. **Events go out as DOM events.** User interaction is reported by dispatching a `CustomEvent` named `chart:<name>` on the root node, with `bubbles: true` and the payload in `detail`. Charts never receive framework callbacks.
-7. **`destroy()` stops everything.** It interrupts transitions, stops timers and force simulations, and removes listeners the chart added outside its own nodes. After `destroy()`, `update()` and `resize()` do nothing.
-8. **Styling comes from CSS.** Marks get class names and use `currentcolor`; colors and sizes come from stylesheets and CSS custom properties, not inline values. Theming works the same in every host.
-9. **Size comes from the host.** The chart sets `viewBox` from `width` and `height`, so by default it scales with its container like an image. A chart whose layout should change with its size (tick count, label placement, margins in pixels) implements `resize(size)`, which re-lays out the existing nodes and redraws the current data without animating. The chart never measures the page; the host decides when the size has changed, for example with a `ResizeObserver`.
-10. **Accessible by default.** The root gets `role="img"` and an `aria-label` from `label`.
-11. **Testable.** `duration: 0` makes `update()` apply final attributes synchronously, so tests can check them right away. Anything random or time-based can be passed in through options.
+2. **Create once.** The factory builds a root `<div>` and the static structure inside it (an `<svg>` or `<canvas>`, axis groups, mark groups) and returns the detached root. It does not draw data.
+3. **Update in place.** `update(data, options?)` uses data joins (`selection.join`) on existing nodes and may animate with transitions. It never replaces the root and never clears and rebuilds what is inside it. Calling it again with the same data and options changes nothing. It handles empty data without throwing.
+4. **Options replace, never merge.** When `update` receives options, they replace the current options completely; any field left out returns to its default. When `update` receives no options, the current options stay. An option that changes structure (switching between SVG and canvas, adding a legend) may replace children inside the root, never the root itself.
+5. **Stay inside the root.** Every selection starts from the chart's own root. No `d3.select("body")`, no document-wide ids, so several instances can share a page.
+6. **The host owns application state.** The chart renders `(data, options)`. It may keep short-lived UI state of its own, such as hover or an in-flight transition, and nothing more.
+7. **Events go out as DOM events.** User interaction is reported by dispatching a `CustomEvent` named `chart:<name>` on the root, with `bubbles: true` and the payload in `detail`. Charts never receive framework callbacks.
+8. **`destroy()` stops everything.** It interrupts transitions, stops timers and force simulations, and removes listeners the chart added outside its own nodes. After `destroy()`, `update()` and `resize()` do nothing.
+9. **Styling comes from CSS.** Marks get class names and use `currentcolor`; colors and sizes come from stylesheets and CSS custom properties, not inline values. The root gets the class `chart` so stylesheets can give it `position: relative` for HTML overlays such as tooltips. Theming works the same in every host.
+10. **Size comes from the host.** An `<svg>` gets a `viewBox` from `width` and `height`, so by default it scales with its container like an image. A chart whose layout should change with its size (tick count, label placement, margins in pixels) implements `resize(size)`, which re-lays out the existing nodes and redraws the current data without animating. A `<canvas>` chart must implement `resize()`, since a canvas does not scale cleanly. The chart never measures the page; the host decides when the size has changed, for example with a `ResizeObserver`.
+11. **Accessible by default.** The root gets `role="img"` and an `aria-label` from `label`, and the label follows option changes.
+12. **Testable.** `duration: 0` makes `update()` apply final attributes synchronously, so tests can check them right away. Anything random or time-based can be passed in through options.
+13. **Method names never shadow DOM properties.** The methods live on an HTML element, so names like `remove`, `title`, `hidden` or `style` are not allowed. `update`, `resize` and `destroy` are safe; a chart that adds methods checks its names against `HTMLElement` first.
 
 ## A chart that follows the contract
 
 ```ts
 // src/graphs/histogram.ts
 import * as d3 from "d3";
-import type { ChartFactory } from "./contract";
+import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
 
-const histogram: ChartFactory<number[]> = ({
+export type HistogramOptions = ChartOptions & {
+  /** Approximate number of bins. */
+  thresholds?: number;
+};
+
+const defaults = {
+  margin: 30,
+  duration: 750,
+  label: "Histogram",
+  thresholds: 5,
+};
+
+const histogram: ChartFactory<number[], HistogramOptions> = ({
   width,
   height,
-  margin = 30,
-  duration = 750,
-  label = "Histogram",
+  ...initial
 }) => {
-  const svg = d3
-    .create("svg")
-    .attr("role", "img")
-    .attr("aria-label", label);
+  // The root is an HTML element, so canvas or HTML overlays can be added later.
+  const root = d3.create("div").attr("class", "chart").attr("role", "img");
+  const svg = root.append("svg");
 
   const x = d3.scaleLinear();
   const y = d3.scaleLinear();
@@ -143,22 +163,31 @@ const histogram: ChartFactory<number[]> = ({
   const xAxis = svg.append("g");
   const yAxis = svg.append("g");
 
-  let destroyed = false;
+  let size: ChartSize = { width, height };
+  let opts = { ...defaults, ...initial };
   let current: number[] = [];
+  let destroyed = false;
 
-  // Everything that depends on size lives here, so resize() can reuse it.
-  function layout(size: { width: number; height: number }) {
+  // Rule 4: options replace, never merge. Missing fields return to defaults.
+  function setOptions(options: HistogramOptions) {
+    opts = { ...defaults, ...options };
+    root.attr("aria-label", opts.label);
+  }
+
+  // Everything that depends on size or margin lives here.
+  function layout() {
+    const { margin } = opts;
     svg.attr("viewBox", [0, 0, size.width, size.height]);
     x.range([margin, size.width - margin]);
     y.range([size.height - margin, margin]);
     xAxis.attr("transform", `translate(0,${size.height - margin})`);
     yAxis.attr("transform", `translate(${margin},0)`);
   }
-  layout({ width, height });
 
   function render(data: number[], animated: boolean) {
     current = data;
-    // Animate when allowed and duration > 0; otherwise apply immediately (rule 11).
+    const { duration } = opts;
+    // Animate when allowed and duration > 0; otherwise apply immediately (rule 12).
     // Transition and Selection share attr() and call(), so one code path serves both.
     // D3's Selection type is invariant in its parameters, so `any` is the only bound
     // that accepts every selection here.
@@ -168,7 +197,7 @@ const histogram: ChartFactory<number[]> = ({
         ? s.transition().duration(duration)
         : s) as unknown as S;
 
-    const bins = d3.bin().thresholds(5)(data);
+    const bins = d3.bin().thresholds(opts.thresholds)(data);
     x.domain([bins[0]?.x0 ?? 0, bins[bins.length - 1]?.x1 ?? 1]);
     y.domain([0, d3.max(bins, (d) => d.length) ?? 1]);
 
@@ -193,27 +222,37 @@ const histogram: ChartFactory<number[]> = ({
     animate(yAxis).call(d3.axisLeft(y));
   }
 
-  function update(data: number[]) {
-    if (!destroyed) render(data, true);
+  function update(data: number[], options?: HistogramOptions) {
+    if (destroyed) return;
+    if (options) {
+      setOptions(options);
+      layout();
+    }
+    render(data, true);
   }
 
-  function resize(size: { width: number; height: number }) {
+  function resize(next: ChartSize) {
     if (destroyed) return;
-    svg.selectAll("*").interrupt();
-    layout(size);
+    size = next;
+    root.selectAll("*").interrupt();
+    layout();
     render(current, false);
   }
 
   function destroy() {
     destroyed = true;
-    svg.selectAll("*").interrupt();
+    root.selectAll("*").interrupt();
   }
 
-  return Object.assign(svg.node()!, { update, resize, destroy });
+  setOptions(initial);
+  layout();
+  return Object.assign(root.node()!, { update, resize, destroy });
 };
 
 export default histogram;
 ```
+
+The `<svg>` has a `viewBox` but no `width` or `height`, so it fills the width of the root and keeps its aspect ratio.
 
 ## Hosts
 
@@ -223,6 +262,7 @@ The same chart in plain HTML:
 const chart = histogram({ width: 360, height: 360 });
 document.querySelector("#app").append(chart);
 chart.update([1, 2, 2, 3, 8]);
+chart.update([1, 2, 2, 3, 8], { thresholds: 10, label: "Finer bins" });
 chart.addEventListener("chart:select", (e) => console.log(e.detail));
 ```
 
@@ -231,29 +271,50 @@ The React adapter. This is the only React-specific code a chart needs:
 ```tsx
 // src/adapters/react/useChart.ts
 import { useEffect, useRef } from "react";
-import type { ChartElement, ChartFactory, ChartOptions } from "@graphs/contract";
+import type {
+  ChartElement,
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@graphs/contract";
+
+const shallowEqual = (a?: object, b?: object) => {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const ra = a as Record<string, unknown>;
+  const rb = b as Record<string, unknown>;
+  const keys = Object.keys(ra);
+  return (
+    keys.length === Object.keys(rb).length &&
+    keys.every((k) => Object.is(ra[k], rb[k]))
+  );
+};
 
 export function useChart<D, O extends ChartOptions>(
   factory: ChartFactory<D, O>,
-  options: O,
+  size: ChartSize,
   data: D,
+  options?: O,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<ChartElement<D> | null>(null);
+  const chartRef = useRef<ChartElement<D, O> | null>(null);
+  const applied = useRef<{ data?: D; options?: O }>({});
 
-  // Create the chart once per factory. Options are read at creation time.
+  // Create the chart once per factory. Size is read at creation time;
+  // later size changes reach the chart through the ResizeObserver.
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const chart = factory(options);
+    const chart = factory({ ...size, ...options } as ChartSize & O);
     chartRef.current = chart;
+    applied.current = { options };
     container.replaceChildren(chart);
 
     // Tell the chart when its container changes width, keeping the aspect ratio.
     // Charts without resize() simply scale through their viewBox.
     let observer: ResizeObserver | undefined;
     if (chart.resize && typeof ResizeObserver !== "undefined") {
-      const aspect = options.height / options.width;
+      const aspect = size.height / size.width;
       observer = new ResizeObserver(([entry]) => {
         const width = entry.contentRect.width;
         if (width > 0) chart.resize?.({ width, height: width * aspect });
@@ -270,21 +331,33 @@ export function useChart<D, O extends ChartOptions>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [factory]);
 
-  // Push data in. `factory` is listed so a new chart gets the current data.
+  // Push data and options in. Options written inline are a new object on
+  // every render, so they are compared field by field and passed to the
+  // chart only when a value actually changed.
   useEffect(() => {
-    chartRef.current?.update(data);
-  }, [factory, data]);
+    const chart = chartRef.current;
+    if (!chart) return;
+    const optionsChanged = !shallowEqual(applied.current.options, options);
+    if (!optionsChanged && applied.current.data === data) return;
+    // Options removed by the host must reset the chart to its defaults
+    // (rule 4), so an empty object is passed rather than nothing.
+    chart.update(data, optionsChanged ? (options ?? ({} as O)) : undefined);
+    applied.current = { data, options };
+  }, [factory, data, options]);
 
   return containerRef;
 }
 ```
 
 ```tsx
-const ref = useChart(chartType === "line" ? lineChart : histogram, svgDimensions, data);
+const ref = useChart(histogram, { width: 360, height: 360 }, data, {
+  thresholds,
+  label: "Values",
+});
 return <div ref={ref} />;
 ```
 
-Effects run in order, so on mount (and after a chart type change) the chart is created before it receives data. React StrictMode's double mount calls `destroy()` and creates a fresh chart, which the contract makes safe. The adapter watches the container with a `ResizeObserver` and calls `resize()` when the chart has one; the observer is disconnected in the same cleanup. Chart events bubble, so the host can listen on the container with `addEventListener("chart:select", ...)`.
+Effects run in order, so on mount (and when the factory changes, for example when the user picks another chart type) the chart is created before it receives data. React StrictMode's double mount calls `destroy()` and creates a fresh chart, which the contract makes safe. Options can be written inline: the adapter compares them field by field and only passes them on when a value changed. The adapter watches the container with a `ResizeObserver` and calls `resize()` when the chart has one; the observer is disconnected in the same cleanup. Chart events bubble, so the host can listen on the container with `addEventListener("chart:select", ...)`.
 
 ## Tests
 
@@ -299,8 +372,17 @@ test("draws one bar per bin and updates in place", () => {
   const first = chart.querySelectorAll("rect.bin");
   expect(first.length).toBeGreaterThan(0);
 
-  chart.update([1, 2, 2, 3, 9]);
+  chart.update([1, 3, 3, 3, 8]);
   expect(chart.querySelector("rect.bin")).toBe(first[0]); // same node, not rebuilt
+});
+
+test("the thresholds option changes the number of bins", () => {
+  const chart = histogram({ width: 300, height: 300, duration: 0 });
+  const data = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40];
+  chart.update(data, { duration: 0, thresholds: 2 });
+  const coarse = chart.querySelectorAll("rect.bin").length;
+  chart.update(data, { duration: 0, thresholds: 20 });
+  expect(chart.querySelectorAll("rect.bin").length).toBeGreaterThan(coarse);
 });
 
 test("resize keeps the bars and redraws them at the new size", () => {
@@ -313,11 +395,6 @@ test("resize keeps the bars and redraws them at the new size", () => {
   expect(chart.querySelector("rect.bin")).toBe(bar);
   expect(Number(bar.getAttribute("width"))).toBeGreaterThan(before);
 });
-
-test("handles empty data", () => {
-  const chart = histogram({ width: 300, height: 300, duration: 0 });
-  expect(() => chart.update([])).not.toThrow();
-});
 ```
 
 ## Checking that a chart follows the contract
@@ -326,16 +403,16 @@ A chart follows the contract when it passes three checks. Each one covers the ru
 
 | Check | Covers | When it runs |
 |---|---|---|
-| **Types** (`ChartFactory` in `contract.ts`) | The shape: options in, a `<svg>` with `update`, `resize` and `destroy` out, and the data type | `tsc`, in the editor and the build |
-| **Lint rule** | Rule 1 (imports), rule 4 (page-wide selections), rule 9 (reading the page) | `eslint`, in the editor and CI |
-| **Conformance tests** | Rules 2, 3, 4, 7, 9 and 10 at runtime | `vitest`, in CI |
+| **Types** (`ChartFactory` in `contract.ts`) | The shape: size and options in, an `HTMLElement` with `update`, `resize` and `destroy` out, and the data and option types | `tsc`, in the editor and the build |
+| **Lint rule** | Rule 1 (imports), rule 5 (page-wide selections), rule 10 (reading the page) | `eslint`, in the editor and CI |
+| **Conformance tests** | Rules 2, 3, 4, 5, 8, 10, 11 and 13 at runtime | `vitest`, in CI |
 
 ### Lint rule
 
 Add this block to `eslint.config.js`, inside the `tseslint.config(...)` call. It applies only to chart modules.
 
 ```js
-// Chart modules: CONTRACT.md rules 1, 4 and 9
+// Chart modules: CONTRACT.md rules 1, 5 and 10
 {
   files: ["src/graphs/**/*.{ts,tsx}"],
   rules: {
@@ -353,26 +430,26 @@ Add this block to `eslint.config.js`, inside the `tseslint.config(...)` call. It
     ],
     "no-restricted-globals": [
       "error",
-      { name: "document", message: "Select from the chart's root, not the document (rule 4)." },
-      { name: "window", message: "Charts get their size from the host, not the page (rule 9)." },
+      { name: "document", message: "Select from the chart's root, not the document (rule 5)." },
+      { name: "window", message: "Charts get their size from the host, not the page (rule 10)." },
     ],
     "no-restricted-syntax": [
       "error",
       {
         selector:
           "CallExpression[callee.object.name='d3'][callee.property.name=/^select(All)?$/][arguments.0.type='Literal']",
-        message: "d3.select(\"...\") searches the whole page. Select from the chart's root (rule 4).",
+        message: "d3.select(\"...\") searches the whole page. Select from the chart's root (rule 5).",
       },
       {
         selector: "CallExpression[callee.name=/^select(All)?$/][arguments.0.type='Literal']",
-        message: "select(\"...\") searches the whole page. Select from the chart's root (rule 4).",
+        message: "select(\"...\") searches the whole page. Select from the chart's root (rule 5).",
       },
     ],
   },
 },
 ```
 
-The import rule allows `d3`, `d3-*` packages, relative paths and other chart modules, and blocks everything else, including `react`. Calls on a selection, such as `svg.selectAll("rect")`, are allowed; only page-wide `d3.select("...")` and `select("...")` are blocked. Tested with ESLint 9.20.
+The import rule allows `d3`, `d3-*` packages, relative paths and other chart modules, and blocks everything else, including `react`. Calls on a selection, such as `svg.selectAll("rect")`, are allowed; only page-wide `d3.select("...")` and `select("...")` are blocked. `d3.create("div")` is fine: D3 uses `document` internally, but the chart code does not. Tested with ESLint 9.20.
 
 ### Conformance tests
 
@@ -409,45 +486,41 @@ export function describeChartContract<D, O extends ChartOptions>(
   fixture: ContractFixture<D>,
   extraOptions?: Omit<O, keyof ChartOptions>,
 ) {
-  const make = () =>
-    factory({ ...size, ...extraOptions, duration: 0 } as O);
+  // duration: 0 keeps every change synchronous (rule 12). Options passed
+  // to update() replace the old ones (rule 4), so they repeat it.
+  const options = (more: ChartOptions = {}) =>
+    ({ ...extraOptions, duration: 0, ...more }) as O;
+  const make = () => factory({ ...size, ...options() });
+  const marksOf = (chart: Element) =>
+    Array.from(chart.querySelectorAll(fixture.marks));
 
   describe(`${name} follows the chart contract`, () => {
-    test("returns a detached <svg> with update and destroy", () => {
+    test("returns a detached HTML element with update and destroy (rule 2)", () => {
       const chart = make();
-      expect(chart).toBeInstanceOf(SVGSVGElement);
+      expect(chart).toBeInstanceOf(HTMLElement);
       expect(chart.isConnected).toBe(false);
+      expect(chart.querySelector("svg, canvas")).not.toBeNull();
       expect(typeof chart.update).toBe("function");
       expect(typeof chart.destroy).toBe("function");
     });
 
-    test("sets its viewBox from width and height (rule 9)", () => {
-      expect(viewBoxOf(make())).toEqual([0, 0, size.width, size.height]);
-    });
-
-    test("is labelled for screen readers (rule 10)", () => {
-      const chart = make();
-      expect(chart.getAttribute("role")).toBe("img");
-      expect(chart.getAttribute("aria-label")).toBeTruthy();
-    });
-
     test("does not draw data until update() (rule 2)", () => {
-      expect(make().querySelectorAll(fixture.marks)).toHaveLength(0);
+      expect(marksOf(make())).toHaveLength(0);
     });
 
     test("draws marks on update()", () => {
       const chart = make();
       chart.update(fixture.data);
-      expect(chart.querySelectorAll(fixture.marks).length).toBeGreaterThan(0);
+      expect(marksOf(chart).length).toBeGreaterThan(0);
     });
 
-    test("updates in place, reusing structure and marks (rules 2, 3)", () => {
+    test("updates in place, reusing structure and marks (rule 3)", () => {
       const chart = make();
-      const structure = Array.from(chart.children);
+      const structure = Array.from(chart.querySelectorAll("*"));
       chart.update(fixture.data);
-      const marks = Array.from(chart.querySelectorAll(fixture.marks));
+      const marks = marksOf(chart);
       chart.update(fixture.changed);
-      const after = Array.from(chart.querySelectorAll(fixture.marks));
+      const after = marksOf(chart);
       expect(after, "fixture.changed must draw as many marks as fixture.data")
         .toHaveLength(marks.length);
       after.forEach((mark, i) => expect(mark).toBe(marks[i]));
@@ -469,17 +542,54 @@ export function describeChartContract<D, O extends ChartOptions>(
       expect(() => chart.update(fixture.empty)).not.toThrow();
     });
 
-    test("touches nothing outside its root (rule 4)", () => {
+    test("is labelled for screen readers (rule 11)", () => {
+      const chart = make();
+      expect(chart.getAttribute("role")).toBe("img");
+      expect(chart.getAttribute("aria-label")).toBeTruthy();
+    });
+
+    test("applies options passed to update() (rules 4, 11)", () => {
+      const chart = make();
+      chart.update(fixture.data, options({ label: "Changed" }));
+      expect(chart.getAttribute("aria-label")).toBe("Changed");
+    });
+
+    test("keeps the current options when update() gets none (rule 4)", () => {
+      const chart = make();
+      chart.update(fixture.data, options({ label: "Changed" }));
+      chart.update(fixture.changed);
+      expect(chart.getAttribute("aria-label")).toBe("Changed");
+    });
+
+    test("replaces options instead of merging them (rule 4)", () => {
+      const chart = make();
+      const original = chart.getAttribute("aria-label");
+      chart.update(fixture.data, options({ label: "Changed" }));
+      chart.update(fixture.data, options());
+      expect(chart.getAttribute("aria-label")).toBe(original);
+    });
+
+    test("keeps the same marks when options change (rule 4)", () => {
+      const chart = make();
+      chart.update(fixture.data);
+      const marks = marksOf(chart);
+      chart.update(fixture.data, options({ label: "Changed" }));
+      const after = marksOf(chart);
+      expect(after).toHaveLength(marks.length);
+      after.forEach((mark, i) => expect(mark).toBe(marks[i]));
+    });
+
+    test("touches nothing outside its root (rule 5)", () => {
       const head = document.head.innerHTML;
       const body = document.body.innerHTML;
       const chart = make();
       chart.update(fixture.data);
-      chart.update(fixture.changed);
+      chart.update(fixture.changed, options({ label: "Changed" }));
       expect(document.head.innerHTML).toBe(head);
       expect(document.body.innerHTML).toBe(body);
     });
 
-    test("instances do not affect each other (rule 4)", () => {
+    test("instances do not affect each other (rule 5)", () => {
       const host = document.createElement("div");
       document.body.append(host);
       const a = make();
@@ -487,35 +597,58 @@ export function describeChartContract<D, O extends ChartOptions>(
       host.append(a, b);
       a.update(fixture.data);
       const snapshot = a.outerHTML;
-      b.update(fixture.changed);
+      b.update(fixture.changed, options({ label: "Changed" }));
       b.destroy();
       expect(a.outerHTML).toBe(snapshot);
       host.remove();
     });
 
-    test("does nothing after destroy() (rule 7)", () => {
+    test("does nothing after destroy() (rule 8)", () => {
       const chart = make();
       chart.update(fixture.data);
       chart.destroy();
       const snapshot = chart.outerHTML;
-      const marks = Array.from(chart.querySelectorAll(fixture.marks));
-      chart.update(fixture.changed);
+      const marks = marksOf(chart);
+      chart.update(fixture.changed, options({ label: "Changed" }));
       chart.resize?.({ width: size.width * 2, height: size.height });
       expect(chart.outerHTML).toBe(snapshot);
-      const after = Array.from(chart.querySelectorAll(fixture.marks));
-      after.forEach((mark, i) => expect(mark).toBe(marks[i]));
+      marksOf(chart).forEach((mark, i) => expect(mark).toBe(marks[i]));
     });
 
-    test("resize() re-lays out and keeps the marks (rule 9)", (ctx) => {
+    test("an <svg> gets its viewBox from width and height (rule 10)", (ctx) => {
+      const svg = make().querySelector("svg");
+      if (!svg) return ctx.skip();
+      expect(viewBoxOf(svg)).toEqual([0, 0, size.width, size.height]);
+    });
+
+    test("resize() re-lays out and keeps the marks (rule 10)", (ctx) => {
       const chart = make();
       if (!chart.resize) return ctx.skip();
       chart.update(fixture.data);
-      const marks = Array.from(chart.querySelectorAll(fixture.marks));
+      const marks = marksOf(chart);
       chart.resize({ width: size.width * 2, height: size.height });
-      expect(viewBoxOf(chart)).toEqual([0, 0, size.width * 2, size.height]);
-      const after = Array.from(chart.querySelectorAll(fixture.marks));
-      after.forEach((mark, i) => expect(mark).toBe(marks[i]));
+      const svg = chart.querySelector("svg");
+      if (svg) {
+        expect(viewBoxOf(svg)).toEqual([0, 0, size.width * 2, size.height]);
+      }
+      const after = marksOf(chart);
       expect(after).toHaveLength(marks.length);
+      after.forEach((mark, i) => expect(mark).toBe(marks[i]));
+    });
+
+    test("a <canvas> chart implements resize() (rule 10)", (ctx) => {
+      const chart = make();
+      if (!chart.querySelector("canvas")) return ctx.skip();
+      expect(typeof chart.resize).toBe("function");
+    });
+
+    test("methods do not shadow DOM properties (rule 13)", () => {
+      const chart = make();
+      const plain = document.createElement("div");
+      for (const key of Object.keys(chart)) {
+        expect(key in plain, `"${key}" shadows an HTMLElement property`)
+          .toBe(false);
+      }
     });
   });
 }
@@ -544,10 +677,11 @@ Chart-specific tests (scales, labels, edge cases in the data) go in the same fil
 
 Some rules cannot be checked automatically and remain a code review item:
 
-- **Rule 6, events.** The suite cannot trigger interaction generically. Each interactive chart tests its own `chart:<name>` events.
-- **Rule 7, stopping work.** jsdom cannot show that transitions, timers or force simulations stopped. The suite checks that nothing changes after `destroy()`; a chart with a simulation adds a test that its tick handler no longer runs.
-- **Rule 8, styling.** Inline colors are not detected.
-- **Rule 11, determinism.** Passing randomness and time in through options is a design choice the suite cannot see.
+- **Rule 6, application state.** Whether a chart keeps state that belongs to the host is a design question.
+- **Rule 7, events.** The suite cannot trigger interaction generically. Each interactive chart tests its own `chart:<name>` events.
+- **Rule 8, stopping work.** jsdom cannot show that transitions, timers or force simulations stopped. The suite checks that nothing changes after `destroy()`; a chart with a simulation adds a test that its tick handler no longer runs.
+- **Rule 9, styling.** Inline colors are not detected.
+- **Rule 12, determinism.** Passing randomness and time in through options is a design choice the suite cannot see.
 
 ## When not to use this pattern
 
@@ -555,10 +689,19 @@ If a chart is a few static marks with no animation or interaction (a sparkline i
 
 ## Open questions
 
-Comparing this contract with existing chart libraries (see [EXISTING_LIBRARIES.md](EXISTING_LIBRARIES.md)) raised these changes. None of them are applied yet.
+### Pushing interaction state in (planned, not in the types yet)
 
-1. **Make the root an `HTMLElement`.** A container (`<div>` or `<figure>`) holding the SVG or canvas allows canvas and WebGL rendering and HTML overlays such as tooltips and legends.
-2. **Let `update` take options as well as data.** Most libraries update data and configuration together. Avoid merging by default; it is a known source of bugs.
-3. **Add a way to push interaction state in.** Zoom ranges, brush extents and selections set by the host (compare ECharts `dispatchAction` and Vega signals). Decide whether the host or the chart owns that state.
-4. **Never shadow DOM properties.** Methods are attached to the element, so names like `remove`, `title` or `hidden` are not allowed. `update`, `resize` and `destroy` are safe.
-5. **Document option changes in adapters.** The React hook reads options only at creation. If `update` accepts options, the adapter must decide how to compare them, since inline option objects are new on every render.
+Every major chart library lets the host set interaction state: zoom to a range, set a brush, highlight an item (compare ECharts `dispatchAction` and Vega signals). That enables programmatic zoom, linked views, state restored from the URL, and reset buttons outside the chart.
+
+It will be added with the first interactive chart (brush or zoom), so it is designed against a real case. The intended shape:
+
+- A setter, such as `setState(state)`, that applies the state **without emitting events**. Only user actions emit events. This prevents feedback loops where the chart emits, the host stores the value and sends it back, and the chart emits again.
+- Events and the setter use **the same state shape**, so the host can store exactly what it received and send it back unchanged.
+- The host owns the stored value; the chart only reflects it.
+
+### Decided
+
+- **The root is an `HTMLElement`**: a `<div>` holding `<svg>`, `<canvas>` or both, so canvas rendering and HTML overlays fit without changing the contract (rules 2 and 9).
+- **`update` takes options, which replace rather than merge** (rule 4). Size stays in `resize()`.
+- **Method names never shadow DOM properties** (rule 13).
+- **Adapters compare options by value.** Inline option objects are new on every render, so the React adapter compares them field by field before passing them on.

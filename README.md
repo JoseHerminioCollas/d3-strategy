@@ -15,8 +15,8 @@ The purpose of this repository is to establish strategies for working with D3.js
 
 The aim is to make D3 development faster, keep D3 code independent of any framework, and give every D3 project the same starting point.
 
-1. **Framework-agnostic D3**: charts follow a small contract (create, update, resize, destroy) and import nothing but D3.
-2. **DOM ownership**: the framework provides a mount point; D3 owns everything inside it.
+1. **Framework-agnostic D3**: charts follow a small contract (create, update with data and options, resize, destroy) and import nothing but D3.
+2. **DOM ownership**: the framework provides a mount point; the chart returns its own root element, and D3 owns everything inside it, whether SVG, canvas or HTML overlays.
 3. **Updating with new data**: data joins and transitions update the chart in place.
 4. **Lifecycle**: creating, swapping and cleaning up charts safely, including React StrictMode. Switching the graph type in the demo exercises this.
 5. **Interaction**: charts report user actions as DOM events.

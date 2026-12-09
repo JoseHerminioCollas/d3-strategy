@@ -14,7 +14,7 @@ Last reviewed: December 2026.
 | Vega / vega-embed | `await embed(el, spec)` | `view.data(name, values).run()` | autosize | `result.finalize()` | `view.addSignalListener(...)` |
 | Highcharts | `Highcharts.chart(el, options)` | `chart.update(options)`, `series.setData()` | `setSize()`, `reflow()` | `destroy()` | callbacks in the options |
 | uPlot | `new uPlot(opts, data, el)` | `setData(data)` | `setSize(size)` | `destroy()` | hooks in the options |
-| **This repository** | `factory(options)` | `update(data)` | `resize(size)` (optional) | `destroy()` | `CustomEvent` on the root |
+| **This repository** | `factory({ width, height, ...options })` | `update(data, options?)` | `resize(size)` (optional) | `destroy()` | `CustomEvent` on the root |
 
 ### Why they converge
 
@@ -41,9 +41,10 @@ These are the design choices the contract has to make.
 | Whole configuration, merged | ECharts `setOption`, which merges by default; `notMerge: true` replaces everything and `replaceMerge` rebuilds named component types | Convenient, but merging is a known source of bugs. The vue-echarts wrapper falls back to `notMerge: true` for changes that merging cannot handle. |
 | Whole configuration, diffed | `Plotly.react`, Highcharts `chart.update` | Declarative, so it fits React. Diffing has a cost. |
 | Mutate, then update | Chart.js | Simple, but the chart and the host share mutable objects. |
-| Data only | uPlot `setData`, this repository's `update(data)` | Simplest and fastest. Options are fixed when the chart is created. |
+| Data only | uPlot `setData` | Simplest and fastest. Options are fixed when the chart is created. |
+| Data, plus options that replace | This repository's `update(data, options?)` | Options can change without recreating the chart, and nothing is merged: fields left out return to their defaults. |
 
-Most of the libraries update data and configuration together.
+Most of the libraries update data and configuration together. This repository does too, but replaces options instead of merging them, so a field the host removes cannot stay set inside the chart.
 
 ### Who notices a resize
 
@@ -63,11 +64,11 @@ vega-embed returns a Promise, so its wrappers must handle a component that unmou
 
 ### A separate instance or the element itself
 
-ECharts and Chart.js return an instance object. Plotly keeps its state on the `<div>`, and this repository attaches the methods to the root element, so the element is the handle. Nothing extra has to be tracked, but method names must never shadow DOM properties.
+ECharts and Chart.js return an instance object. Plotly keeps its state on the `<div>`, and this repository attaches the methods to the chart's root `<div>`, so the element is the handle. Nothing extra has to be tracked, but method names must never shadow DOM properties.
 
 ### What the framework wrappers show
 
-`echarts-for-react`, `vue-echarts`, `react-chartjs-2` and `react-plotly.js` are each a thin layer over the lifecycle, which supports this repository's thin-adapter approach. Their common pitfall is that option objects written inline are new on every render, so a wrapper either recreates the chart too often or compares options deeply.
+`echarts-for-react`, `vue-echarts`, `react-chartjs-2` and `react-plotly.js` are each a thin layer over the lifecycle, which supports this repository's thin-adapter approach. Their common pitfall is that option objects written inline are new on every render, so a wrapper either recreates the chart too often or compares options deeply. This repository's React adapter compares options field by field and passes them to `update` only when a value changed.
 
 ## D3 projects to review
 
@@ -88,6 +89,7 @@ ECharts and Chart.js return an instance object. Plotly keeps its state on the `<
 ## What this repository takes from them
 
 - **Keep:** create, update, resize and destroy, with destroy required; synchronous creation; the host deciding when the size changes; DOM `CustomEvent`s; the element as the handle.
-- **Consider changing** (listed in [CONTRACT.md](CONTRACT.md#open-questions)): let `update` take options without merging by default; add a way to push state in; make the root an `HTMLElement` so canvas and HTML overlays fit; forbid method names that shadow DOM properties.
+- **Adopted:** the root is an `HTMLElement`, so canvas and HTML overlays fit; `update` takes options, which replace rather than merge; method names never shadow DOM properties.
+- **Planned:** a way to push interaction state in, added with the first interactive chart (see [CONTRACT.md](CONTRACT.md#open-questions)).
 - **Use Observable Plot** for standard charts, and the contract for custom charts that need joins, transitions or interaction.
 - **Try web components** as the framework boundary. A `<d3-chart>` element could replace per-framework adapters now that React 19 supports custom elements.
