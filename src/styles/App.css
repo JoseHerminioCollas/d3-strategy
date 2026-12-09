@@ -19,12 +19,15 @@
   flex-wrap: wrap;
   background-color: #777;
 }
-#chart_controls{
+.chart-host {
+  /* The width comes from the size App passes in; never wider than the page. */
+  max-width: 100%;
+}
+.layout {
   display: flex;
   justify-content: center;
   align-items: flex-start;
   flex-wrap: wrap;
-  background-color: unset;
 }
 @media (min-width: 700px) {
   #controls {
@@ -46,11 +49,6 @@ section {
   margin: 0.5em;
   padding: 0.25em;
 }
-input[type="checkbox"] {
-  transform: scale(1.5);
-  margin: 1em;
-  cursor: pointer;
-}
 button {
   border-radius: 0.5em;
   border: 1px solid transparent;
@@ -62,6 +60,10 @@ button {
   background-color: #1a1a1a;
   cursor: pointer;
   transition: border-color 0.25s;
+}
+button[aria-pressed="true"] {
+  border-color: #646cff;
+  color: #fff;
 }
 button:hover {
   border-color: #646cff;

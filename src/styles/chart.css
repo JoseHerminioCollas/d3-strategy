@@ -1,0 +1,32 @@
+/* Chart styles. Charts draw with currentcolor and class names (CONTRACT.md
+   rule 9); colors come from these custom properties so a theme can change
+   them in one place. */
+.chart {
+  --chart-background: #eee;
+  --chart-mark: darkblue;
+  --chart-axis: #333;
+  --chart-axis-line: blue;
+
+  position: relative;
+  color: var(--chart-axis);
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--chart-background);
+  border-radius: 0.5em;
+}
+.chart .tick {
+  color: var(--chart-axis);
+}
+.chart .domain {
+  color: var(--chart-axis-line);
+}
+.chart .bins,
+.chart .line {
+  color: var(--chart-mark);
+}
+.chart .line {
+  stroke-width: 3;
+}

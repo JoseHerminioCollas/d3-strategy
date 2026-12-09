@@ -1,0 +1,122 @@
+// src/charts/histogram.ts
+import * as d3 from "d3";
+import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
+
+export type HistogramOptions = ChartOptions & {
+  /** Approximate number of bins. */
+  thresholds?: number;
+};
+
+const defaults = {
+  margin: 30,
+  duration: 750,
+  label: "Histogram",
+  thresholds: 5,
+};
+
+const histogram: ChartFactory<number[], HistogramOptions> = ({
+  width,
+  height,
+  ...initial
+}) => {
+  // The root is an HTML element, so canvas or HTML overlays can be added later.
+  const root = d3.create("div").attr("class", "chart").attr("role", "img");
+  const svg = root.append("svg");
+
+  const x = d3.scaleLinear();
+  const y = d3.scaleLinear();
+
+  const bars = svg
+    .append("g")
+    .attr("class", "bins")
+    .attr("fill", "currentcolor");
+  const xAxis = svg.append("g");
+  const yAxis = svg.append("g");
+
+  let size: ChartSize = { width, height };
+  let opts = { ...defaults, ...initial };
+  let current: number[] = [];
+  let destroyed = false;
+
+  // Rule 4: options replace, never merge. Missing fields return to defaults.
+  function setOptions(options: HistogramOptions) {
+    opts = { ...defaults, ...options };
+    root.attr("aria-label", opts.label);
+  }
+
+  // Everything that depends on size or margin lives here.
+  function layout() {
+    const { margin } = opts;
+    svg.attr("viewBox", [0, 0, size.width, size.height]);
+    x.range([margin, size.width - margin]);
+    y.range([size.height - margin, margin]);
+    xAxis.attr("transform", `translate(0,${size.height - margin})`);
+    yAxis.attr("transform", `translate(${margin},0)`);
+  }
+
+  function render(data: number[], animated: boolean) {
+    current = data;
+    const { duration } = opts;
+    // Animate when allowed and duration > 0; otherwise apply immediately (rule 12).
+    // Transition and Selection share attr() and call(), so one code path serves both.
+    // D3's Selection type is invariant in its parameters, so `any` is the only bound
+    // that accepts every selection here.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
+      (animated && duration > 0
+        ? s.transition().duration(duration)
+        : s) as unknown as S;
+
+    const bins = d3.bin().thresholds(opts.thresholds)(data);
+    x.domain([bins[0]?.x0 ?? 0, bins[bins.length - 1]?.x1 ?? 1]);
+    y.domain([0, d3.max(bins, (d) => d.length) ?? 1]);
+
+    const rects = bars
+      .selectAll<SVGRectElement, d3.Bin<number, number>>("rect")
+      .data(bins)
+      .join((enter) =>
+        enter
+          .append("rect")
+          .attr("class", "bin")
+          .attr("y", y(0))
+          .attr("height", 0),
+      );
+
+    animate(rects)
+      .attr("x", (d) => x(d.x0!) + 1)
+      .attr("width", (d) => Math.max(0, x(d.x1!) - x(d.x0!) - 1))
+      .attr("y", (d) => y(d.length))
+      .attr("height", (d) => y(0) - y(d.length));
+
+    animate(xAxis).call(d3.axisBottom(x));
+    animate(yAxis).call(d3.axisLeft(y));
+  }
+
+  function update(data: number[], options?: HistogramOptions) {
+    if (destroyed) return;
+    if (options) {
+      setOptions(options);
+      layout();
+    }
+    render(data, true);
+  }
+
+  function resize(next: ChartSize) {
+    if (destroyed) return;
+    size = next;
+    root.selectAll("*").interrupt();
+    layout();
+    render(current, false);
+  }
+
+  function destroy() {
+    destroyed = true;
+    root.selectAll("*").interrupt();
+  }
+
+  setOptions(initial);
+  layout();
+  return Object.assign(root.node()!, { update, resize, destroy });
+};
+
+export default histogram;

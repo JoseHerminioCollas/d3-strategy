@@ -30,7 +30,8 @@ The aim is to make D3 development faster, keep D3 code independent of any framew
 
 ## Documentation
 
-- [CONTRACT.md](CONTRACT.md): the chart contract (draft). How D3 charts are written so any framework can host them.
+- [CONTRACT.md](CONTRACT.md): the chart contract. How D3 charts are written so any framework can host them.
+- [DOM_STRATEGIES.md](DOM_STRATEGIES.md): who owns the DOM, React or D3. The strategies compared, and when to use each.
 - [EXISTING_LIBRARIES.md](EXISTING_LIBRARIES.md): how other chart libraries and D3 projects approach the same problems, and what this repository takes from them.
 
 ## Working with React and D3s' conflicting DOM manipulation

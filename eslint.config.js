@@ -28,4 +28,50 @@ export default tseslint.config(
       ],
     },
   },
+  // Chart modules: CONTRACT.md rules 1, 5 and 10
+  {
+    files: ["src/charts/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              // Anything except d3, d3-* packages, relative paths and @charts/*
+              regex: "^(?!d3$|d3-|\\.\\.?/|@charts/)",
+              message:
+                "Chart modules import only D3 and other chart modules (CONTRACT.md rule 1).",
+            },
+          ],
+        },
+      ],
+      "no-restricted-globals": [
+        "error",
+        {
+          name: "document",
+          message: "Select from the chart's root, not the document (rule 5).",
+        },
+        {
+          name: "window",
+          message:
+            "Charts get their size from the host, not the page (rule 10).",
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.object.name='d3'][callee.property.name=/^select(All)?$/][arguments.0.type='Literal']",
+          message:
+            'd3.select("...") searches the whole page. Select from the chart\'s root (rule 5).',
+        },
+        {
+          selector:
+            "CallExpression[callee.name=/^select(All)?$/][arguments.0.type='Literal']",
+          message:
+            'select("...") searches the whole page. Select from the chart\'s root (rule 5).',
+        },
+      ],
+    },
+  },
 );

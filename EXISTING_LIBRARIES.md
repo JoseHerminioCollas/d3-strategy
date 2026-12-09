@@ -28,7 +28,7 @@ The libraries did not copy each other. Any stateful, imperative component placed
 
 Map libraries (Leaflet, Mapbox GL), code editors (CodeMirror, Monaco) and video players have the same shape. React's documentation uses the same pattern for wrapping a non-React map widget in an effect.
 
-So the convergence confirms the contract's **lifecycle**. It says nothing about this repository's other claim, that charts are written as plain D3 code that can be pasted from the D3 documentation and Observable. All the libraries above are driven by configuration objects, not code.
+So the convergence confirms the contract's **lifecycle**. It says nothing about this repository's other claim, that charts are written as plain D3 code, so examples from the D3 documentation and Observable carry over with a mechanical restructuring. All the libraries above are driven by configuration objects, not code.
 
 ## Where they differ
 

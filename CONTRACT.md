@@ -1,12 +1,14 @@
 # The chart contract (draft)
 
-> Status: draft. The charts in `src/graphs` do not follow this contract yet; converting them is the next step.
+> Status: in use. The charts in `src/charts` follow this contract and pass the conformance suite. The contract can still change; see [Open questions](#open-questions).
+>
+> The code samples below are also in the source tree, which is the version that is built and tested: `src/charts/contract.ts`, `src/charts/histogram.ts`, `src/hooks/useChart.ts`, `src/tests/chartContract.ts` and the chart-module block in `eslint.config.js`.
 
 ## Why
 
 D3 is a DOM library. Its strongest features (data joins, transitions, zoom, brush, drag, force simulations) work by owning and mutating real DOM nodes. This repository lets D3 own its part of the DOM and keeps the D3 code free of any framework, so that:
 
-- Examples from the D3 documentation and Observable can be pasted in almost unchanged.
+- Examples from the D3 documentation and Observable carry over with a mechanical restructuring: the D3 calls stay the same, and each line is sorted into "build once" or "run on every update" (see [Porting a D3 example](#porting-a-d3-example)).
 - Chart code outlives frameworks. The same chart runs in React, Vue, Svelte, plain HTML, an Observable notebook, or Node with jsdom.
 - Charts are tested by calling a function and checking the DOM, with no framework render harness.
 - D3 joins and transitions work natively, because nodes are updated in place, not rebuilt.
@@ -64,7 +66,7 @@ The major chart libraries arrived at the same lifecycle independently. Any state
 
 Where this contract makes a different choice from most of them:
 
-- **Charts are D3 code, not configuration.** The libraries above are driven by option objects. Here a chart is ordinary D3, so examples from the D3 documentation and Observable carry over. The shared lifecycle confirms the contract's shape; it does not cover this part, which is this repository's own claim.
+- **Charts are D3 code, not configuration.** The libraries above are driven by option objects. Here a chart is ordinary D3, so examples from the D3 documentation and Observable carry over once they are split into build-once and per-update parts. The shared lifecycle confirms the contract's shape; it does not cover this part, which is this repository's own claim.
 - **The element is the handle.** ECharts and Chart.js return a separate instance object. Here the methods live on the root `<div>` itself (Plotly does something similar with its `<div>`), so there is nothing extra to keep track of. Method names must therefore never shadow DOM properties.
 - **Events are standard DOM events.** Most libraries use their own emitters or callbacks. `CustomEvent`s bubble and work with every framework's normal event handling.
 - **Creation is synchronous.** vega-embed returns a Promise, so its wrappers must handle a component that disappears before the chart is ready. A synchronous factory avoids that.
@@ -76,7 +78,7 @@ Where this contract makes a different choice from most of them:
 ## The interface
 
 ```ts
-// src/graphs/contract.ts
+// src/charts/contract.ts
 export type ChartSize = {
   width: number;
   height: number;
@@ -131,7 +133,7 @@ Size is kept apart from the other options. It is given once at creation and chan
 ## A chart that follows the contract
 
 ```ts
-// src/graphs/histogram.ts
+// src/charts/histogram.ts
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
 
@@ -159,7 +161,10 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
   const x = d3.scaleLinear();
   const y = d3.scaleLinear();
 
-  const bars = svg.append("g").attr("class", "bins");
+  const bars = svg
+    .append("g")
+    .attr("class", "bins")
+    .attr("fill", "currentcolor");
   const xAxis = svg.append("g");
   const yAxis = svg.append("g");
 
@@ -254,6 +259,62 @@ export default histogram;
 
 The `<svg>` has a `viewBox` but no `width` or `height`, so it fills the width of the root and keeps its aspect ratio.
 
+## Porting a D3 example
+
+A D3 example (from the D3 gallery or an Observable notebook) is one block that runs once, top to bottom. A typical histogram looks like this:
+
+```js
+// The shape of a typical D3 example: everything runs once.
+const bins = d3.bin().thresholds(20)(values);
+
+const x = d3.scaleLinear()
+  .domain([bins[0].x0, bins[bins.length - 1].x1])
+  .range([marginLeft, width - marginRight]);
+const y = d3.scaleLinear()
+  .domain([0, d3.max(bins, (d) => d.length)])
+  .range([height - marginBottom, marginTop]);
+
+const svg = d3.create("svg").attr("viewBox", [0, 0, width, height]);
+
+svg.append("g")
+  .attr("fill", "steelblue")
+  .selectAll()
+  .data(bins)
+  .join("rect")
+  .attr("x", (d) => x(d.x0) + 1)
+  .attr("width", (d) => x(d.x1) - x(d.x0) - 1)
+  .attr("y", (d) => y(d.length))
+  .attr("height", (d) => y(0) - y(d.length));
+
+svg.append("g")
+  .attr("transform", `translate(0,${height - marginBottom})`)
+  .call(d3.axisBottom(x));
+
+return svg.node();
+```
+
+The D3 calls stay the same in a contract chart. What changes is **when each line runs**. Sort every line into one of three places:
+
+| Where it goes | What belongs there | In the example above |
+|---|---|---|
+| **The factory** (runs once) | Creating elements that exist for the chart's whole life: the root `<div>`, the `<svg>`, the groups that hold marks and axes. Creating the scales, without domains or ranges. | `d3.create("svg")`, each `svg.append("g")`, `d3.scaleLinear()` |
+| **`layout()`** (runs at creation and on `resize()`) | Everything that depends on size or margins: `viewBox`, scale ranges, axis group transforms. | `.attr("viewBox", ...)`, `.range(...)`, `.attr("transform", ...)` on the axis group |
+| **`render(data)`** (runs on every `update()`) | Everything that depends on data: computing bins or layouts, scale domains, the data joins and their attributes, calling the axes. | `d3.bin()...(values)`, `.domain(...)`, `.selectAll().data(bins).join("rect").attr(...)`, `.call(d3.axisBottom(x))` |
+
+Then:
+
+1. **Keep the selections you appended in the factory** in variables (`bars`, `xAxis`) and join into them in `render()`, instead of appending new groups each time. Appending in `render()` is the most common porting mistake: every update adds another copy of the chart.
+2. **Give `selectAll()` a selector**, such as `selectAll("rect")`. The example's empty `selectAll()` works once, but on the second update it would not find the existing bars, so the join could not reuse them.
+3. **Set entering elements' starting state** in the join's `enter` function (for example bars with height 0 at the baseline), so new marks grow in instead of appearing at once.
+4. **Wrap attribute changes in transitions** where the chart should animate. In this repository's charts the `animate()` helper does this and also honors `duration: 0` (rule 12).
+5. **Guard against empty data.** Examples assume data exists (`bins[0].x0`); a chart must not throw on `[]` (rule 3). Use fallbacks such as `bins[0]?.x0 ?? 0`.
+6. **Replace inline colors with `currentcolor` and a class** (`"steelblue"` becomes `currentcolor` on a group with a class), and set the color in CSS (rule 9).
+7. **Run the conformance suite.** It catches the usual mistakes: marks drawn before `update()`, marks rebuilt instead of reused, and elements left behind after empty data.
+
+Compare the example above with `src/charts/histogram.ts` to see the result: the D3 calls match line for line; they are grouped differently.
+
+Most of what surrounds the D3 code (the root, options with defaults, `update`, `resize`, `destroy`, the `destroyed` flag) is the same in every chart. A shared helper that provides it once, so a chart file holds little more than the example's own D3 code, is planned in [#13](https://github.com/goatstone/react-d3/issues/13).
+
 ## Hosts
 
 The same chart in plain HTML:
@@ -269,14 +330,14 @@ chart.addEventListener("chart:select", (e) => console.log(e.detail));
 The React adapter. This is the only React-specific code a chart needs:
 
 ```tsx
-// src/adapters/react/useChart.ts
+// src/hooks/useChart.ts
 import { useEffect, useRef } from "react";
 import type {
   ChartElement,
   ChartFactory,
   ChartOptions,
   ChartSize,
-} from "@graphs/contract";
+} from "@charts/contract";
 
 const shallowEqual = (a?: object, b?: object) => {
   if (a === b) return true;
@@ -299,25 +360,29 @@ export function useChart<D, O extends ChartOptions>(
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ChartElement<D, O> | null>(null);
   const applied = useRef<{ data?: D; options?: O }>({});
+  // The size the host asked for, read by the ResizeObserver for the aspect ratio.
+  const appliedSize = useRef<ChartSize>(size);
+  const { width, height } = size;
 
-  // Create the chart once per factory. Size is read at creation time;
-  // later size changes reach the chart through the ResizeObserver.
+  // Create the chart once per factory, at the current size.
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
     const chart = factory({ ...size, ...options } as ChartSize & O);
     chartRef.current = chart;
     applied.current = { options };
+    appliedSize.current = size;
     container.replaceChildren(chart);
 
-    // Tell the chart when its container changes width, keeping the aspect ratio.
-    // Charts without resize() simply scale through their viewBox.
+    // Tell the chart when its container changes width, keeping the aspect
+    // ratio of the requested size. Charts without resize() simply scale
+    // through their viewBox.
     let observer: ResizeObserver | undefined;
     if (chart.resize && typeof ResizeObserver !== "undefined") {
-      const aspect = size.height / size.width;
       observer = new ResizeObserver(([entry]) => {
-        const width = entry.contentRect.width;
-        if (width > 0) chart.resize?.({ width, height: width * aspect });
+        const shown = entry.contentRect.width;
+        const aspect = appliedSize.current.height / appliedSize.current.width;
+        if (shown > 0) chart.resize?.({ width: shown, height: shown * aspect });
       });
       observer.observe(container);
     }
@@ -330,6 +395,17 @@ export function useChart<D, O extends ChartOptions>(
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [factory]);
+
+  // Apply a new size from the host. Compared by value, so a size object
+  // written inline does not resize the chart on every render.
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    const previous = appliedSize.current;
+    if (previous.width === width && previous.height === height) return;
+    appliedSize.current = { width, height };
+    chart.resize?.({ width, height });
+  }, [factory, width, height]);
 
   // Push data and options in. Options written inline are a new object on
   // every render, so they are compared field by field and passed to the
@@ -357,14 +433,14 @@ const ref = useChart(histogram, { width: 360, height: 360 }, data, {
 return <div ref={ref} />;
 ```
 
-Effects run in order, so on mount (and when the factory changes, for example when the user picks another chart type) the chart is created before it receives data. React StrictMode's double mount calls `destroy()` and creates a fresh chart, which the contract makes safe. Options can be written inline: the adapter compares them field by field and only passes them on when a value changed. The adapter watches the container with a `ResizeObserver` and calls `resize()` when the chart has one; the observer is disconnected in the same cleanup. Chart events bubble, so the host can listen on the container with `addEventListener("chart:select", ...)`.
+Effects run in order, so on mount (and when the factory changes, for example when the user picks another chart type) the chart is created before it receives data. React StrictMode's double mount calls `destroy()` and creates a fresh chart, which the contract makes safe. Options and size can be written inline: the adapter compares them field by field and only passes them on when a value changed. A changed size reaches the chart through `resize()`, so the chart keeps its elements. The adapter watches the container with a `ResizeObserver` and calls `resize()` when the chart has one; the observer is disconnected in the same cleanup. Chart events bubble, so the host can listen on the container with `addEventListener("chart:select", ...)`.
 
 ## Tests
 
 These tests are specific to the histogram. Every chart also runs the shared conformance suite described in [Checking that a chart follows the contract](#checking-that-a-chart-follows-the-contract).
 
 ```ts
-import histogram from "@graphs/histogram";
+import histogram from "@charts/histogram";
 
 test("draws one bar per bin and updates in place", () => {
   const chart = histogram({ width: 300, height: 300, duration: 0 });
@@ -414,15 +490,15 @@ Add this block to `eslint.config.js`, inside the `tseslint.config(...)` call. It
 ```js
 // Chart modules: CONTRACT.md rules 1, 5 and 10
 {
-  files: ["src/graphs/**/*.{ts,tsx}"],
+  files: ["src/charts/**/*.{ts,tsx}"],
   rules: {
     "no-restricted-imports": [
       "error",
       {
         patterns: [
           {
-            // Anything except d3, d3-* packages, relative paths and @graphs/*
-            regex: "^(?!d3$|d3-|\\.\\.?/|@graphs/)",
+            // Anything except d3, d3-* packages, relative paths and @charts/*
+            regex: "^(?!d3$|d3-|\\.\\.?/|@charts/)",
             message: "Chart modules import only D3 and other chart modules (CONTRACT.md rule 1).",
           },
         ],
@@ -458,7 +534,7 @@ One shared suite checks the behavior that types and lint cannot. Every chart's t
 ```ts
 // src/tests/chartContract.ts
 import { describe, expect, test } from "vitest";
-import type { ChartFactory, ChartOptions } from "@graphs/contract";
+import type { ChartFactory, ChartOptions } from "@charts/contract";
 
 export type ContractFixture<D> = {
   /** Data the chart draws. */
@@ -658,7 +734,7 @@ A chart's test file:
 
 ```ts
 // src/tests/histogram.test.ts
-import histogram from "@graphs/histogram";
+import histogram from "@charts/histogram";
 import { describeChartContract } from "./chartContract";
 
 describeChartContract("histogram", histogram, {
@@ -685,7 +761,7 @@ Some rules cannot be checked automatically and remain a code review item:
 
 ## When not to use this pattern
 
-If a chart is a few static marks with no animation or interaction (a sparkline in a table row, say), or the page must be fully server rendered, letting the framework render the SVG and using D3 only for scales and shapes is simpler. In that style D3 is a math library. It is the exception here, not the default.
+If a chart is a few static marks with no animation or interaction (a sparkline in a table row, say), or the page must be fully server rendered, letting the framework render the SVG and using D3 only for scales and shapes is simpler. In that style D3 is a math library. It is the exception here, not the default. [DOM_STRATEGIES.md](DOM_STRATEGIES.md) compares the strategies and says when to use each.
 
 ## Open questions
 
