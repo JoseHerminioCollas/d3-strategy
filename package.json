@@ -1,5 +1,5 @@
 {
-  "name": "react-d3",
+  "name": "d3-strategy",
   "private": true,
   "version": "0.0.0",
   "license": "MIT",
@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:pages": "tsc -b && vite build --outDir docs --emptyOutDir --base ./",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest"

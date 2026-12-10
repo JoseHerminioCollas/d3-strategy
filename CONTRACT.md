@@ -313,7 +313,7 @@ Then:
 
 Compare the example above with `src/charts/histogram.ts` to see the result: the D3 calls match line for line; they are grouped differently.
 
-Most of what surrounds the D3 code (the root, options with defaults, `update`, `resize`, `destroy`, the `destroyed` flag) is the same in every chart. A shared helper that provides it once, so a chart file holds little more than the example's own D3 code, is planned in [#13](https://github.com/goatstone/react-d3/issues/13).
+Most of what surrounds the D3 code (the root, options with defaults, `update`, `resize`, `destroy`, the `destroyed` flag) is the same in every chart. A shared helper that provides it once, so a chart file holds little more than the example's own D3 code, is planned in [#13](https://github.com/goatstone/d3-strategy/issues/13).
 
 ## Hosts
 

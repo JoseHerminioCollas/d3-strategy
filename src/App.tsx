@@ -47,7 +47,7 @@ const App = () => {
 
   return (
     <>
-      <h1>React & D3</h1>
+      <h1>D3 Strategy</h1>
       <main className="layout">
         <D3OwnsDom
           data={data}

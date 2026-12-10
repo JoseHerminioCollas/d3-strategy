@@ -7,9 +7,9 @@ Every way of combining them answers one question: **who owns which part of the D
 | Strategy | Status | Code |
 |---|---|---|
 | [D3 owns the DOM](#d3-owns-the-dom) | **Default.** In use. | `src/dom-strategies/D3OwnsDom.tsx`, `src/charts/` |
-| [React renders, D3 computes](#react-renders-d3-computes) | Contrast. Planned ([#4](https://github.com/goatstone/react-d3/issues/4)). | — |
-| [Hybrid](#hybrid) | Contrast. Planned ([#5](https://github.com/goatstone/react-d3/issues/5)). | — |
-| [Build time](#build-time) | Contrast. Planned ([#5](https://github.com/goatstone/react-d3/issues/5)). | — |
+| [React renders, D3 computes](#react-renders-d3-computes) | Contrast. Planned ([#4](https://github.com/goatstone/d3-strategy/issues/4)). | — |
+| [Hybrid](#hybrid) | Contrast. Planned ([#5](https://github.com/goatstone/d3-strategy/issues/5)). | — |
+| [Build time](#build-time) | Contrast. Planned ([#5](https://github.com/goatstone/d3-strategy/issues/5)). | — |
 
 Each strategy's React code is a file in `src/dom-strategies/`, named after the strategy (`D3OwnsDom.tsx`, and later `ReactRenders.tsx`, `Hybrid.tsx`, `BuildTime.tsx`). Shared chart code is in `src/charts/`, shared controls in `src/components/`.
 
@@ -121,11 +121,11 @@ return (
 
 Use it for a few static marks inside React UI (a sparkline in a table row), or when the chart must be server rendered.
 
-Whether this repository keeps a working example is decided in [#4](https://github.com/goatstone/react-d3/issues/4).
+Whether this repository keeps a working example is decided in [#4](https://github.com/goatstone/d3-strategy/issues/4).
 
 ## Hybrid
 
-**A contrast, planned in [#5](https://github.com/goatstone/react-d3/issues/5).** React renders the marks; D3 owns the axes (`d3.select(axisRef.current).call(d3.axisBottom(x))`) and runs transitions on elements through refs.
+**A contrast, planned in [#5](https://github.com/goatstone/d3-strategy/issues/5).** React renders the marks; D3 owns the axes (`d3.select(axisRef.current).call(d3.axisBottom(x))`) and runs transitions on elements through refs.
 
 - **For:** marks stay React components while D3 still draws axes and animates.
 - **Against:** React and D3 both write to the same elements, so a re-render can overwrite a transition in progress, and the chart is tied to React.
@@ -134,7 +134,7 @@ The planned example documents where this works and where the two collide.
 
 ## Build time
 
-**A contrast, planned in [#5](https://github.com/goatstone/react-d3/issues/5).** The layout is computed before publishing (for example a tree with `d3-hierarchy`) and the page ships static SVG with real links. No D3 and no JavaScript run in the browser. The grammar map on collasenglish.xyz uses this strategy.
+**A contrast, planned in [#5](https://github.com/goatstone/d3-strategy/issues/5).** The layout is computed before publishing (for example a tree with `d3-hierarchy`) and the page ships static SVG with real links. No D3 and no JavaScript run in the browser. The grammar map on collasenglish.xyz uses this strategy.
 
 - **For:** works without JavaScript; fast; links and text are real HTML, so they can be indexed and followed.
 - **Against:** the data must be known before publishing; no animation or interaction beyond links and CSS.
@@ -144,7 +144,7 @@ The planned example tries producing the static SVG by running a contract chart i
 ## How to choose
 
 1. **Start with D3 owns the DOM.** It is the default for any chart that updates, animates or responds to the user, and the chart is not tied to a framework.
-2. **For standard charts with no updates**, also consider Observable Plot (evaluated in [#12](https://github.com/goatstone/react-d3/issues/12)).
+2. **For standard charts with no updates**, also consider Observable Plot (evaluated in [#12](https://github.com/goatstone/d3-strategy/issues/12)).
 3. **Choose React renders, D3 computes** for a few static marks that are part of React UI, or when the chart must be server rendered.
 4. **Choose build time** when the data is fixed at publishing time and the chart must work without JavaScript.
 5. **Avoid hybrid** unless marks must be React components and axes or transitions must stay in D3.

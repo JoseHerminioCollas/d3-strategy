@@ -1,6 +1,6 @@
-# React D3
+# D3 Strategy
 
-[![Node.js CI](https://github.com/goatstone/react-d3/actions/workflows/node.js.yml/badge.svg)](https://github.com/goatstone/react-d3/actions/workflows/node.js.yml)
+[![Node.js CI](https://github.com/goatstone/d3-strategy/actions/workflows/node.js.yml/badge.svg)](https://github.com/goatstone/d3-strategy/actions/workflows/node.js.yml)
 
 The purpose of this repository is to establish strategies for working with D3.js that keep D3 code independent of any framework, with React as the first host. It is the reference for new D3 projects.
 
@@ -14,7 +14,7 @@ The aim is to make D3 development faster, keep D3 code independent of any framew
 2. **DOM ownership**: the framework provides a mount point; the chart returns its own root element, and D3 owns everything inside it, whether SVG, canvas or HTML overlays.
 3. **Updating with new data**: data joins and transitions update the chart in place.
 4. **Lifecycle**: creating, swapping and cleaning up charts safely, including React StrictMode. Switching the graph type in the demo exercises this.
-5. **Interaction** (*planned*, [#11](https://github.com/goatstone/react-d3/issues/11)): charts report user actions as DOM events.
+5. **Interaction** (*planned*, [#11](https://github.com/goatstone/d3-strategy/issues/11)): charts report user actions as DOM events.
 6. **Styling and theming**: CSS classes, `currentcolor` and CSS custom properties.
 7. **Sizing**: `viewBox` scaling, and re-layout when the container is resized.
 8. **Accessibility**: charts are labelled for screen readers.
@@ -33,8 +33,8 @@ The aim is to make D3 development faster, keep D3 code independent of any framew
 Requires Node.js 20 or later (CI tests 20, 22 and 24) and npm.
 
 ```sh
-git clone https://github.com/goatstone/react-d3.git
-cd react-d3
+git clone https://github.com/goatstone/d3-strategy.git
+cd d3-strategy
 npm install
 npm run dev
 ```
@@ -47,6 +47,7 @@ npm run dev
 |---|---|
 | `npm run dev` | Starts the dev server with hot reload |
 | `npm run build` | Type-checks with `tsc -b`, then builds the site into `dist/` |
+| `npm run build:pages` | Builds the site into `docs/` for GitHub Pages, with relative paths so it works under any repository name |
 | `npm run preview` | Serves the built `dist/` locally, to check a build |
 | `npm test` | Runs the Vitest tests in watch mode; `npm test -- --run` runs them once |
 | `npm run lint` | Runs ESLint |
@@ -62,7 +63,7 @@ This repository is meant to be the starting point for new D3 projects. Starting 
 Use the whole repository, with fresh git history. Either:
 
 - On GitHub, click **Use this template** on this repository's page. This creates a new repository with the same files and no shared history.
-- Or copy the files without git history: `npx degit goatstone/react-d3 my-chart-project`.
+- Or copy the files without git history: `npx degit goatstone/d3-strategy my-chart-project`.
 
 Don't fork it: a fork stays linked to this repository and is meant for contributing back.
 
