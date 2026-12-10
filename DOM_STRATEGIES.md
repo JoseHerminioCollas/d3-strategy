@@ -46,6 +46,27 @@ return <div ref={ref} />;
 
 React owns the container `<div>`; the chart owns everything inside it. Neither touches the other's part.
 
+### Where it starts: the D3 documentation's example
+
+The D3 documentation shows the simplest form of this strategy: React renders an element, and an effect hands it to D3 through a ref.
+
+```tsx
+const svgRef = useRef<SVGSVGElement>(null);
+useEffect(() => {
+  select(svgRef.current).append("rect")
+    .attr("width", 300).attr("height", 300).attr("fill", "red");
+}, []);
+return <svg ref={svgRef} width={300} height={300} />;
+```
+
+That is enough to draw once, but not for a chart that changes:
+
+- **No update.** New data either does nothing or, if the effect re-runs, appends a second set of elements. Clearing and redrawing on every change (`innerHTML = ""`) avoids the duplicates but loses the previous state, so there is nothing to transition from.
+- **No cleanup.** The effect returns nothing, so transitions and timers keep running after unmount, and React StrictMode's double mount draws twice.
+- **Tied to React.** The drawing code lives inside the component, so it cannot be reused in another host or tested without React.
+
+The contract fixes each of these: the chart builds its elements once, `update` joins new data to them, `destroy` stops its work, and the chart is a plain module that `useChart` hosts.
+
 ### The demo
 
 `src/dom-strategies/D3OwnsDom.tsx` is the whole strategy on the React side: it takes `data` and a chart type as props and hosts the chart through `useChart`. Nothing else in it is specific to D3.
