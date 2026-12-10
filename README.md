@@ -4,7 +4,9 @@
 
 The purpose of this repository is to establish strategies for working with D3.js that keep D3 code independent of any framework, with React as the first host. It is the reference for new D3 projects.
 
-[D3](https://d3js.org) · [React](https://react.dev)
+**Live demo:** [goatstone.com/d3-strategy](https://goatstone.com/d3-strategy/)
+
+**D3 website:** [d3js.org](https://d3js.org) · **React website:** [react.dev](https://react.dev)
 
 ## Issues addressed (goals)
 
