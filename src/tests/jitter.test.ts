@@ -1,4 +1,4 @@
-import { jitter } from "../jitter";
+import { jitter, jitterLabelled, jitterShaped } from "../jitter";
 
 const data = [0, 10, -5];
 
@@ -26,4 +26,30 @@ test("returns a new array and leaves the input unchanged", () => {
   const output = jitter(input, 5, () => 1);
   expect(output).not.toBe(input);
   expect(input).toEqual([1, 2, 3]);
+});
+
+test("jitterLabelled moves the values and keeps the labels", () => {
+  const input = [
+    { label: "a", value: 0 },
+    { label: "b", value: 10 },
+  ];
+  expect(jitterLabelled(input, 5, () => 1)).toEqual([
+    { label: "a", value: 5 },
+    { label: "b", value: 15 },
+  ]);
+  expect(input[0].value).toBe(0);
+});
+
+test("jitterShaped keeps the shape tag", () => {
+  expect(jitterShaped({ shape: "numbers", data: [1] }, 5, () => 1)).toEqual({
+    shape: "numbers",
+    data: [6],
+  });
+  expect(
+    jitterShaped(
+      { shape: "labelled", data: [{ label: "a", value: 1 }] },
+      5,
+      () => 0,
+    ),
+  ).toEqual({ shape: "labelled", data: [{ label: "a", value: -4 }] });
 });

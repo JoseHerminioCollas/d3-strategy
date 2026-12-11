@@ -24,6 +24,7 @@
   color: var(--chart-axis-line);
 }
 .chart .bins,
+.chart .bars,
 .chart .line {
   color: var(--chart-mark);
 }

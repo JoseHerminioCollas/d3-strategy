@@ -1,9 +1,11 @@
 import type { ChartFactory, ChartSize } from "@charts/contract";
 import { charts, type ChartType } from "@charts/registry";
+import type { ShapedData } from "@charts/shapes";
 import { useChart } from "@hooks/useChart";
 
 type D3OwnsDomProps = {
-  data: number[];
+  /** The data, tagged with its shape. It must be the shape the chart draws. */
+  data: ShapedData;
   chartType: ChartType;
   size: ChartSize;
 };
@@ -17,10 +19,15 @@ type D3OwnsDomProps = {
  * `size` sets the chart's drawing size and the width it is shown at.
  */
 const D3OwnsDom = ({ data, chartType, size }: D3OwnsDomProps) => {
-  const { label, factory } = charts[chartType];
-  const chartFactory: ChartFactory<number[]> = factory;
-  const ref = useChart(chartFactory, size, data, {
-    label: `${label} of ${data.length} values`,
+  const { label, shape, factory } = charts[chartType];
+  if (data.shape !== shape) {
+    throw new Error(`${label} draws ${shape} data, not ${data.shape}`);
+  }
+  // The check above pairs the factory with its data; TypeScript cannot
+  // follow that across two unions, so the factory is widened here.
+  const chartFactory = factory as ChartFactory<ShapedData["data"]>;
+  const ref = useChart(chartFactory, size, data.data, {
+    label: `${label} of ${data.data.length} values`,
   });
   return <div ref={ref} className="chart-host" style={{ width: size.width }} />;
 };

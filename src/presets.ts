@@ -1,24 +1,59 @@
 // The data sets and chart sizes the demo can show. Like the chart registry
-// (src/charts/registry.ts), each entry has a label for the UI.
+// (src/charts/registry.ts), each entry has a label for the UI. Each data set
+// is tagged with its shape (src/charts/shapes.ts), and is offered only to
+// charts that draw that shape.
 import type { ChartSize } from "@charts/contract";
+import type { Shape, Shapes } from "@charts/shapes";
+
+/** A data set entry: its data must match the entry's shape. */
+type DatasetEntry = {
+  [S in Shape]: { label: string; shape: S; data: Shapes[S] };
+}[Shape];
 
 export const datasets = {
   sample: {
     label: "Sample",
-    values: [0, 1, 1, 1, 1, 20, 2, 90, 4, 6, 4, 4, 60, 100],
+    shape: "numbers",
+    data: [0, 1, 1, 1, 1, 20, 2, 90, 4, 6, 4, 4, 60, 100],
   },
   scores: {
     label: "Test scores",
-    values: [
+    shape: "numbers",
+    data: [
       52, 58, 61, 63, 65, 66, 68, 69, 70, 71, 72, 72, 73, 74, 75, 76, 77, 78,
       79, 81, 82, 84, 86, 89, 93,
     ],
   },
   temperatures: {
     label: "Temperatures (°C)",
-    values: [-8, -5, -3, 0, 2, 5, 9, 12, 15, 17, 16, 13, 8, 3, -2, -6],
+    shape: "numbers",
+    data: [-8, -5, -3, 0, 2, 5, 9, 12, 15, 17, 16, 13, 8, 3, -2, -6],
   },
-} satisfies Record<string, { label: string; values: number[] }>;
+  fruit: {
+    label: "Fruit sales",
+    shape: "labelled",
+    data: [
+      { label: "Apples", value: 30 },
+      { label: "Bananas", value: 45 },
+      { label: "Cherries", value: 12 },
+      { label: "Dates", value: 8 },
+      { label: "Figs", value: 20 },
+    ],
+  },
+  visitors: {
+    label: "Visitors per day",
+    shape: "labelled",
+    data: [
+      { label: "Mon", value: 120 },
+      { label: "Tue", value: 98 },
+      { label: "Wed", value: 105 },
+      { label: "Thu", value: 130 },
+      { label: "Fri", value: 160 },
+      { label: "Sat", value: 210 },
+      { label: "Sun", value: 190 },
+    ],
+  },
+} satisfies Record<string, DatasetEntry>;
 
 export type DatasetKey = keyof typeof datasets;
 

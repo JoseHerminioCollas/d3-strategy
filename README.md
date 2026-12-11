@@ -75,9 +75,9 @@ Then remove the demo parts you don't need:
 
 | Demo only | Keep |
 |---|---|
-| `src/App.tsx`, `src/components/`, `src/presets.ts`, `src/jitter.ts` | `src/charts/contract.ts`, `src/hooks/useChart.ts` |
-| `src/tests/App.test.tsx`, `src/tests/jitter.test.ts` | `src/tests/chartContract.ts` and the chart tests |
-| `src/charts/registry.ts`, if the project has one chart | `src/styles/chart.css` |
+| `src/App.tsx`, `src/components/`, `src/presets.ts`, `src/matching.ts`, `src/jitter.ts` | `src/charts/contract.ts`, `src/hooks/useChart.ts` |
+| `src/tests/App.test.tsx`, `src/tests/matching.test.ts`, `src/tests/jitter.test.ts` | `src/tests/chartContract.ts` and the chart tests |
+| `src/charts/registry.ts` and `src/charts/shapes.ts`, if the project has one chart | `src/styles/chart.css` |
 
 ### An existing project
 

@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { charts, type ChartType } from "@charts/registry";
+import type { ShapedData } from "@charts/shapes";
 import AnimateControl from "@components/AnimateControl";
 import ChoiceControl from "@components/ChoiceControl";
 import { choicesFrom } from "@components/choices";
 import D3OwnsDom from "./dom-strategies/D3OwnsDom";
-import { jitter } from "./jitter";
+import { jitterShaped } from "./jitter";
+import { datasetsFor, fits } from "./matching";
 import {
   animation,
   datasets,
@@ -22,24 +24,33 @@ const sizeChoices = choicesFrom(sizes);
 /**
  * Owns the data, the chart size and the controls. Each strategy component
  * only receives them as props, so the same controls drive any strategy.
+ *
+ * Only data sets the chart can draw are offered. Switching to a chart that
+ * cannot draw the current data set also switches to the first one it can.
  */
 const App = () => {
   const [chartType, setChartType] = useState<ChartType>("histogram");
   const [datasetKey, setDatasetKey] = useState<DatasetKey>("sample");
   const [sizeKey, setSizeKey] = useState<SizeKey>("medium");
-  const [data, setData] = useState(datasets.sample.values);
+  // The data keeps its shape tag, so the strategy can check it fits the chart.
+  const [data, setData] = useState<ShapedData>(datasets.sample);
   const [animationOn, setAnimationOn] = useState(false);
 
   const selectDataset = (key: DatasetKey) => {
     setDatasetKey(key);
-    setData(datasets[key].values);
+    setData(datasets[key]);
+  };
+
+  const selectChart = (type: ChartType) => {
+    setChartType(type);
+    if (!fits(type, datasetKey)) selectDataset(datasetsFor(type)[0]);
   };
 
   useEffect(() => {
     if (!animationOn) return;
     // Functional update: each tick starts from the latest data.
     const id = setInterval(
-      () => setData((d) => jitter(d, animation.maxStep)),
+      () => setData((d) => jitterShaped(d, animation.maxStep)),
       animation.intervalMs,
     );
     return () => clearInterval(id);
@@ -59,11 +70,13 @@ const App = () => {
             title="Chart type"
             choices={chartChoices}
             selected={chartType}
-            onSelect={setChartType}
+            onSelect={selectChart}
           />
           <ChoiceControl
             title="Data"
-            choices={datasetChoices}
+            choices={datasetChoices.filter(({ value }) =>
+              fits(chartType, value),
+            )}
             selected={datasetKey}
             onSelect={selectDataset}
           />

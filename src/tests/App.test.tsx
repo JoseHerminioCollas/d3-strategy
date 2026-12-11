@@ -62,3 +62,35 @@ test("switches the size without replacing the chart", () => {
       .map(Number),
   ).toEqual([0, 0, 600, 300]);
 });
+
+test("offers only the data sets the chart can draw", () => {
+  render(<App />);
+  expect(
+    screen.getByRole("button", { name: "Test scores" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Fruit sales" })).toBeNull();
+});
+
+test("switching to the bar chart switches to data it can draw", () => {
+  const { container } = render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Bar" }));
+  expect(screen.getByRole("button", { name: "Fruit sales" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(screen.queryByRole("button", { name: "Sample" })).toBeNull();
+  expect(container.querySelectorAll("rect.bar")).toHaveLength(5);
+  expect(
+    screen.getByRole("img", { name: "Bar of 5 values" }),
+  ).toBeInTheDocument();
+});
+
+test("keeps the data set when the new chart can draw it", () => {
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Test scores" }));
+  fireEvent.click(screen.getByRole("button", { name: "Line" }));
+  expect(screen.getByRole("button", { name: "Test scores" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
