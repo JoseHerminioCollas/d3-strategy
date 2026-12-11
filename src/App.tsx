@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { charts, type ChartType } from "@charts/registry";
 import type { ShapedData } from "@charts/shapes";
 import AnimateControl from "@components/AnimateControl";
+import Footer from "@components/Footer";
 import ChoiceControl from "@components/ChoiceControl";
 import { choicesFrom } from "@components/choices";
 import D3OwnsDom from "./dom-strategies/D3OwnsDom";
@@ -12,6 +13,7 @@ import {
   chartOptions,
   datasets,
   messages,
+  site,
   sizes,
   type DatasetKey,
   type SizeKey,
@@ -66,7 +68,14 @@ const App = () => {
 
   return (
     <>
-      <h1>D3 Strategy</h1>
+      <h1>
+        <img
+          className="logo"
+          src={`${import.meta.env.BASE_URL}logo.svg`}
+          alt=""
+        />
+        D3 Strategy
+      </h1>
       <main className="layout">
         <D3OwnsDom
           data={data}
@@ -105,6 +114,7 @@ const App = () => {
           />
         </section>
       </main>
+      <Footer {...site} />
     </>
   );
 };

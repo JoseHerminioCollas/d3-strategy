@@ -193,6 +193,16 @@ export const messages = {
       : `${chart} of ${data.length} values`,
 };
 
+/** Who made the site and where its code lives, shown in the footer. */
+export const site = {
+  author: { name: "Goatstone", url: "https://goatstone.com" },
+  year: 2026,
+  repo: {
+    label: "Source on GitHub",
+    url: "https://github.com/goatstone/d3-strategy",
+  },
+};
+
 /** How the demo animation changes the data. */
 export const animation = {
   /** Time between updates, in milliseconds. */

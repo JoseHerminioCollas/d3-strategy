@@ -11,6 +11,7 @@
   align-items: center;
   flex-wrap: wrap;
   min-height: 100vh;
+  box-sizing: border-box;
 }
 #controls {
   display: flex;
@@ -38,6 +39,14 @@ h1 {
   font-size: 1em;
   line-height: 1.1;
   width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5em;
+}
+h1 .logo {
+  width: 2em;
+  height: 2em;
 }
 h2 {
   margin: 0.25em;
@@ -71,4 +80,14 @@ button:hover {
 button:focus,
 button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
+}
+
+.site-footer {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 1em;
+  font-size: 0.85em;
+}
+.site-footer a {
+  color: inherit;
 }

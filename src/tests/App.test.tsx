@@ -124,3 +124,18 @@ test("the force graph turns the animation off and names nodes and links", () => 
     }),
   ).toBeInTheDocument();
 });
+
+test("credits the author in the footer, with links to their site and the code", () => {
+  render(<App />);
+  const footer = screen.getByRole("contentinfo");
+  expect(footer).toHaveTextContent(
+    "Designed and developed by Goatstone 2026 · Source on GitHub",
+  );
+  expect(screen.getByRole("link", { name: "Goatstone" })).toHaveAttribute(
+    "href",
+    "https://goatstone.com",
+  );
+  expect(
+    screen.getByRole("link", { name: "Source on GitHub" }),
+  ).toHaveAttribute("href", "https://github.com/goatstone/d3-strategy");
+});
