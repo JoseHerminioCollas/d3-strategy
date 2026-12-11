@@ -1,5 +1,5 @@
 import type { ChartFactory, ChartSize } from "@charts/contract";
-import { charts, type ChartType } from "@charts/registry";
+import { charts, type ChartType, type OptionsOf } from "@charts/registry";
 import type { ShapedData } from "@charts/shapes";
 import { useChart } from "@hooks/useChart";
 
@@ -7,6 +7,8 @@ type D3OwnsDomProps = {
   /** The data, tagged with its shape. It must be the shape the chart draws. */
   data: ShapedData;
   chartType: ChartType;
+  /** The chart's complete options, including its accessible name. */
+  options: OptionsOf<ChartType>;
   size: ChartSize;
 };
 
@@ -17,18 +19,21 @@ type D3OwnsDomProps = {
  * transitions update the chart in place when `data` changes.
  *
  * `size` sets the chart's drawing size and the width it is shown at.
+ * `options` come from the host; the component adds nothing to them.
  */
-const D3OwnsDom = ({ data, chartType, size }: D3OwnsDomProps) => {
+const D3OwnsDom = ({ data, chartType, options, size }: D3OwnsDomProps) => {
   const { label, shape, factory } = charts[chartType];
   if (data.shape !== shape) {
     throw new Error(`${label} draws ${shape} data, not ${data.shape}`);
   }
-  // The check above pairs the factory with its data; TypeScript cannot
-  // follow that across two unions, so the factory is widened here.
-  const chartFactory = factory as ChartFactory<ShapedData["data"]>;
-  const ref = useChart(chartFactory, size, data.data, {
-    label: `${label} of ${data.data.length} values`,
-  });
+  // The check above pairs the factory with its data, and the host pairs
+  // the options with the chart type; TypeScript cannot follow that across
+  // the unions, so the factory is widened here.
+  const chartFactory = factory as ChartFactory<
+    ShapedData["data"],
+    OptionsOf<ChartType>
+  >;
+  const ref = useChart(chartFactory, size, data.data, options);
   return <div ref={ref} className="chart-host" style={{ width: size.width }} />;
 };
 

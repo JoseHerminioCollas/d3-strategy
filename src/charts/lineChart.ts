@@ -1,17 +1,10 @@
 // src/charts/lineChart.ts
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
-
-export type LineChartOptions = ChartOptions;
-
-const defaults = {
-  margin: 30,
-  duration: 750,
-  label: "Line chart",
-};
+import { numberFormat } from "./format";
 
 /** A line through the values in order: x is the index, y the value. */
-const lineChart: ChartFactory<number[], LineChartOptions> = ({
+const lineChart: ChartFactory<number[]> = ({
   width,
   height,
   ...initial
@@ -27,13 +20,13 @@ const lineChart: ChartFactory<number[], LineChartOptions> = ({
   const lines = svg.append("g").attr("class", "lines");
 
   let size: ChartSize = { width, height };
-  let opts = { ...defaults, ...initial };
+  let opts: ChartOptions = initial;
   let current: number[] = [];
   let destroyed = false;
 
-  // Rule 4: options replace, never merge. Missing fields return to defaults.
-  function setOptions(options: LineChartOptions) {
-    opts = { ...defaults, ...options };
+  // Rule 4: new options replace the current ones as a whole.
+  function setOptions(options: ChartOptions) {
+    opts = options;
     root.attr("aria-label", opts.label);
   }
 
@@ -80,11 +73,15 @@ const lineChart: ChartFactory<number[], LineChartOptions> = ({
       );
 
     animate(paths).attr("d", (d) => line(d));
-    animate(xAxis).call(d3.axisBottom(x));
-    animate(yAxis).call(d3.axisLeft(y));
+    animate(xAxis).call(
+      d3.axisBottom(x).tickFormat(numberFormat(x, opts.locale)),
+    );
+    animate(yAxis).call(
+      d3.axisLeft(y).tickFormat(numberFormat(y, opts.locale)),
+    );
   }
 
-  function update(data: number[], options?: LineChartOptions) {
+  function update(data: number[], options?: ChartOptions) {
     if (destroyed) return;
     if (options) {
       setOptions(options);

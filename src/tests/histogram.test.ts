@@ -1,16 +1,22 @@
 // src/tests/histogram.test.ts
 import histogram from "@charts/histogram";
 import { describeChartContract } from "./chartContract";
+import { histogramOptions } from "./options";
 
-describeChartContract("histogram", histogram, {
-  data: [1, 2, 2, 3, 8],
-  changed: [1, 3, 3, 3, 8],
-  empty: [],
-  marks: "rect.bin",
-});
+describeChartContract(
+  "histogram",
+  histogram,
+  {
+    data: [1, 2, 2, 3, 8],
+    changed: [1, 3, 3, 3, 8],
+    empty: [],
+    marks: "rect.bin",
+  },
+  histogramOptions,
+);
 
 test("draws one bar per bin and updates in place", () => {
-  const chart = histogram({ width: 300, height: 300, duration: 0 });
+  const chart = histogram({ width: 300, height: 300, ...histogramOptions });
   chart.update([1, 2, 2, 3, 8]);
   const first = chart.querySelectorAll("rect.bin");
   expect(first.length).toBeGreaterThan(0);
@@ -20,16 +26,16 @@ test("draws one bar per bin and updates in place", () => {
 });
 
 test("the thresholds option changes the number of bins", () => {
-  const chart = histogram({ width: 300, height: 300, duration: 0 });
+  const chart = histogram({ width: 300, height: 300, ...histogramOptions });
   const data = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40];
-  chart.update(data, { duration: 0, thresholds: 2 });
+  chart.update(data, { ...histogramOptions, thresholds: 2 });
   const coarse = chart.querySelectorAll("rect.bin").length;
-  chart.update(data, { duration: 0, thresholds: 20 });
+  chart.update(data, { ...histogramOptions, thresholds: 20 });
   expect(chart.querySelectorAll("rect.bin").length).toBeGreaterThan(coarse);
 });
 
 test("resize keeps the bars and redraws them at the new size", () => {
-  const chart = histogram({ width: 300, height: 300, duration: 0 });
+  const chart = histogram({ width: 300, height: 300, ...histogramOptions });
   chart.update([1, 2, 2, 3, 8]);
   const bar = chart.querySelector("rect.bin")!;
   const before = Number(bar.getAttribute("width"));

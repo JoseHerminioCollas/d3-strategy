@@ -3,6 +3,7 @@
 // is tagged with its shape (src/charts/shapes.ts), and is offered only to
 // charts that draw that shape.
 import type { ChartSize } from "@charts/contract";
+import type { ChartType, OptionsOf } from "@charts/registry";
 import type { Shape, Shapes } from "@charts/shapes";
 
 /** A data set entry: its data must match the entry's shape. */
@@ -64,6 +65,25 @@ export const sizes = {
 } satisfies Record<string, { label: string; size: ChartSize }>;
 
 export type SizeKey = keyof typeof sizes;
+
+/**
+ * The options each chart type is drawn with. Charts hold no defaults
+ * (CONTRACT.md rule 4), so these are their only values. The label is
+ * added per chart from `messages`.
+ */
+export const chartOptions: {
+  [K in ChartType]: Omit<OptionsOf<K>, "label">;
+} = {
+  histogram: { margin: 30, duration: 750, thresholds: 5 },
+  line: { margin: 30, duration: 750 },
+  bar: { margin: 30, duration: 750 },
+};
+
+/** Text the app builds from data, kept here so a locale can replace it. */
+export const messages = {
+  /** The chart's accessible name, such as "Histogram of 14 values". */
+  chartName: (chart: string, count: number) => `${chart} of ${count} values`,
+};
 
 /** How the demo animation changes the data. */
 export const animation = {

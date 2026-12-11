@@ -1,21 +1,23 @@
 import { StrictMode } from "react";
 import { render } from "@testing-library/react";
 import type { ChartSize } from "@charts/contract";
-import histogram, { type HistogramOptions } from "@charts/histogram";
+import histogram from "@charts/histogram";
+import type { OptionsOf } from "@charts/registry";
 import { useChart } from "@hooks/useChart";
+import { histogramOptions } from "./options";
 
 const data = [1, 2, 2, 3, 8];
 
 function View(props: {
   data?: number[];
   size?: ChartSize;
-  options?: HistogramOptions;
+  options?: OptionsOf<"histogram">;
 }) {
   const ref = useChart(
     histogram,
     props.size ?? { width: 300, height: 300 },
     props.data ?? data,
-    props.options ?? { duration: 0 },
+    props.options ?? histogramOptions,
   );
   return <div ref={ref} />;
 }
@@ -37,24 +39,21 @@ test("creates one chart under StrictMode", () => {
   expect(container.querySelector("rect.bin")).not.toBeNull();
 });
 
-test("applies changed options and resets removed ones", () => {
+test("applies changed options to the same chart", () => {
   const { container, rerender } = render(
-    <View options={{ duration: 0, label: "A" }} />,
+    <View options={{ ...histogramOptions, label: "A" }} />,
   );
   const root = container.querySelector(".chart")!;
   const bar = container.querySelector("rect.bin");
   expect(root.getAttribute("aria-label")).toBe("A");
 
   // Same values in a new object: nothing is re-applied.
-  rerender(<View options={{ duration: 0, label: "A" }} />);
+  rerender(<View options={{ ...histogramOptions, label: "A" }} />);
   expect(container.querySelector("rect.bin")).toBe(bar);
 
-  rerender(<View options={{ duration: 0, label: "B" }} />);
+  rerender(<View options={{ ...histogramOptions, label: "B" }} />);
   expect(container.querySelector(".chart")).toBe(root);
   expect(root.getAttribute("aria-label")).toBe("B");
-
-  rerender(<View options={{ duration: 0 }} />);
-  expect(root.getAttribute("aria-label")).toBe("Histogram");
 });
 
 test("resizes the same chart when the size prop changes", () => {

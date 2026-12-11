@@ -4,13 +4,23 @@ export type ChartSize = {
   height: number;
 };
 
-/** Options every chart accepts. Charts extend this with their own. */
+/**
+ * Options every chart accepts. Charts extend this with their own. The
+ * caller passes every required option: a chart holds no defaults, so
+ * its values come from the host (in this repo, src/presets.ts).
+ */
 export type ChartOptions = {
-  margin?: number;
+  /** Space around the plot area, in the chart's own units. */
+  margin: number;
   /** Transition length in ms. 0 applies every change synchronously. */
-  duration?: number;
+  duration: number;
   /** Accessible name for the chart. */
-  label?: string;
+  label: string;
+  /**
+   * Language tag for numbers on the axes, such as "de-DE". Left out,
+   * numbers follow the browser's locale.
+   */
+  locale?: string;
 };
 
 export type ChartElement<
@@ -18,9 +28,9 @@ export type ChartElement<
   O extends ChartOptions = ChartOptions,
 > = HTMLElement & {
   /**
-   * Render `data`. With `options`, first replace the current options:
-   * fields left out return to their defaults. Without `options`, keep
-   * the current ones. Safe to call any number of times.
+   * Render `data`. With `options`, first replace the current options
+   * with them (they are a complete set). Without `options`, keep the
+   * current ones. Safe to call any number of times.
    */
   update(data: D, options?: O): void;
   /** Optional. Re-layout for a new size, keeping the current data. */

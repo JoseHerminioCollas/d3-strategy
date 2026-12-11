@@ -31,10 +31,11 @@ A chart is a **factory function**. The host calls it once and gets back a root `
 In plain JavaScript the whole lifecycle is a few lines:
 
 ```js
-const chart = histogram({ width: 360, height: 360 }); // create
+const options = { margin: 30, duration: 750, label: "Values", thresholds: 5 };
+const chart = histogram({ width: 360, height: 360, ...options }); // create
 container.append(chart);                              // mount
 chart.update(data);                                   // update, as often as needed
-chart.update(data, { thresholds: 10 });               // update with new options
+chart.update(data, { ...options, thresholds: 10 });   // update with new options
 chart.resize({ width: 720, height: 360 });            // resize, if the container changes
 chart.destroy(); chart.remove();                      // destroy
 ```
@@ -70,7 +71,7 @@ Where this contract makes a different choice from most of them:
 - **The element is the handle.** ECharts and Chart.js return a separate instance object. Here the methods live on the root `<div>` itself (Plotly does something similar with its `<div>`), so there is nothing extra to keep track of. Method names must therefore never shadow DOM properties.
 - **Events are standard DOM events.** Most libraries use their own emitters or callbacks. `CustomEvent`s bubble and work with every framework's normal event handling.
 - **Creation is synchronous.** vega-embed returns a Promise, so its wrappers must handle a component that disappears before the chart is ready. A synchronous factory avoids that.
-- **New options replace old ones.** Like most libraries, `update` takes data and configuration together. Unlike ECharts, which merges new options into old ones by default, options passed to `update` replace the previous options completely. Merging is a known source of bugs: a field removed by the host would otherwise stay set inside the chart.
+- **New options replace old ones.** Like most libraries, `update` takes data and configuration together. Unlike ECharts, which merges new options into old ones by default, options passed to `update` are a complete set that replaces the previous options. Merging is a known source of bugs: a field removed by the host would otherwise stay set inside the chart. Charts also hold no defaults, so every value the chart uses is visible in the host.
 - **The host decides when the size changed**, as with ECharts. Chart.js can watch its container itself. Keeping measurement in the host keeps charts testable without a browser; the React adapter adds the `ResizeObserver` so users still get automatic resizing.
 
 [EXISTING_LIBRARIES.md](EXISTING_LIBRARIES.md) covers these differences in more depth, along with D3 projects worth reviewing.
@@ -84,28 +85,40 @@ export type ChartSize = {
   height: number;
 };
 
-/** Options every chart accepts. Charts extend this with their own. */
+/**
+ * Options every chart accepts. Charts extend this with their own. The
+ * caller passes every required option: a chart holds no defaults, so
+ * its values come from the host (in this repo, src/presets.ts).
+ */
 export type ChartOptions = {
-  margin?: number;
+  /** Space around the plot area, in the chart's own units. */
+  margin: number;
   /** Transition length in ms. 0 applies every change synchronously. */
-  duration?: number;
+  duration: number;
   /** Accessible name for the chart. */
-  label?: string;
+  label: string;
+  /**
+   * Language tag for numbers on the axes, such as "de-DE". Left out,
+   * numbers follow the browser's locale.
+   */
+  locale?: string;
 };
 
-export type ChartElement<D, O extends ChartOptions = ChartOptions> =
-  HTMLElement & {
-    /**
-     * Render `data`. With `options`, first replace the current options:
-     * fields left out return to their defaults. Without `options`, keep
-     * the current ones. Safe to call any number of times.
-     */
-    update(data: D, options?: O): void;
-    /** Optional. Re-layout for a new size, keeping the current data. */
-    resize?(size: ChartSize): void;
-    /** Stop all work the chart started. The host removes the element. */
-    destroy(): void;
-  };
+export type ChartElement<
+  D,
+  O extends ChartOptions = ChartOptions,
+> = HTMLElement & {
+  /**
+   * Render `data`. With `options`, first replace the current options
+   * with them (they are a complete set). Without `options`, keep the
+   * current ones. Safe to call any number of times.
+   */
+  update(data: D, options?: O): void;
+  /** Optional. Re-layout for a new size, keeping the current data. */
+  resize?(size: ChartSize): void;
+  /** Stop all work the chart started. The host removes the element. */
+  destroy(): void;
+};
 
 export type ChartFactory<D, O extends ChartOptions = ChartOptions> = (
   init: ChartSize & O,
@@ -119,7 +132,7 @@ Size is kept apart from the other options. It is given once at creation and chan
 1. **No framework imports.** A chart module imports D3 and nothing else: no hooks, no JSX, no store.
 2. **Create once.** The factory builds a root `<div>` and the static structure inside it (an `<svg>` or `<canvas>`, axis groups, mark groups) and returns the detached root. It does not draw data.
 3. **Update in place.** `update(data, options?)` uses data joins (`selection.join`) on existing nodes and may animate with transitions. It never replaces the root and never clears and rebuilds what is inside it. Calling it again with the same data and options changes nothing. It handles empty data without throwing.
-4. **Options replace, never merge.** When `update` receives options, they replace the current options completely; any field left out returns to its default. When `update` receives no options, the current options stay. An option that changes structure (switching between SVG and canvas, adding a legend) may replace children inside the root, never the root itself.
+4. **Options are complete; new ones replace the old.** A chart holds no defaults: the factory and `update` take the complete set of required options, and the host supplies every value (in this repository, from `src/presets.ts`). When `update` receives options, they replace the current ones as a whole. When it receives none, the current options stay. An option whose absence means the platform's behavior, such as `locale` (the browser's locale), may be optional. An option that changes structure (switching between SVG and canvas, adding a legend) may replace children inside the root, never the root itself.
 5. **Stay inside the root.** Every selection starts from the chart's own root. No `d3.select("body")`, no document-wide ids, so several instances can share a page.
 6. **The host owns application state.** The chart renders `(data, options)`. It may keep short-lived UI state of its own, such as hover or an in-flight transition, and nothing more.
 7. **Events go out as DOM events.** User interaction is reported by dispatching a `CustomEvent` named `chart:<name>` on the root, with `bubbles: true` and the payload in `detail`. Charts never receive framework callbacks.
@@ -136,17 +149,11 @@ Size is kept apart from the other options. It is given once at creation and chan
 // src/charts/histogram.ts
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
+import { numberFormat } from "./format";
 
-export type HistogramOptions = ChartOptions & {
+type HistogramOptions = ChartOptions & {
   /** Approximate number of bins. */
-  thresholds?: number;
-};
-
-const defaults = {
-  margin: 30,
-  duration: 750,
-  label: "Histogram",
-  thresholds: 5,
+  thresholds: number;
 };
 
 const histogram: ChartFactory<number[], HistogramOptions> = ({
@@ -169,13 +176,13 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
   const yAxis = svg.append("g");
 
   let size: ChartSize = { width, height };
-  let opts = { ...defaults, ...initial };
+  let opts: HistogramOptions = initial;
   let current: number[] = [];
   let destroyed = false;
 
-  // Rule 4: options replace, never merge. Missing fields return to defaults.
+  // Rule 4: new options replace the current ones as a whole.
   function setOptions(options: HistogramOptions) {
-    opts = { ...defaults, ...options };
+    opts = options;
     root.attr("aria-label", opts.label);
   }
 
@@ -223,8 +230,12 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
       .attr("y", (d) => y(d.length))
       .attr("height", (d) => y(0) - y(d.length));
 
-    animate(xAxis).call(d3.axisBottom(x));
-    animate(yAxis).call(d3.axisLeft(y));
+    animate(xAxis).call(
+      d3.axisBottom(x).tickFormat(numberFormat(x, opts.locale)),
+    );
+    animate(yAxis).call(
+      d3.axisLeft(y).tickFormat(numberFormat(y, opts.locale)),
+    );
   }
 
   function update(data: number[], options?: HistogramOptions) {
@@ -313,17 +324,18 @@ Then:
 
 Compare the example above with `src/charts/histogram.ts` to see the result: the D3 calls match line for line; they are grouped differently.
 
-Most of what surrounds the D3 code (the root, options with defaults, `update`, `resize`, `destroy`, the `destroyed` flag) is the same in every chart. A shared helper that provides it once, so a chart file holds little more than the example's own D3 code, is planned in [#13](https://github.com/goatstone/d3-strategy/issues/13).
+Most of what surrounds the D3 code (the root, the options, `update`, `resize`, `destroy`, the `destroyed` flag) is the same in every chart. A shared helper that provides it once, so a chart file holds little more than the example's own D3 code, is planned in [#13](https://github.com/goatstone/d3-strategy/issues/13).
 
 ## Hosts
 
 The same chart in plain HTML:
 
 ```js
-const chart = histogram({ width: 360, height: 360 });
+const options = { margin: 30, duration: 750, label: "Values", thresholds: 5 };
+const chart = histogram({ width: 360, height: 360, ...options });
 document.querySelector("#app").append(chart);
 chart.update([1, 2, 2, 3, 8]);
-chart.update([1, 2, 2, 3, 8], { thresholds: 10, label: "Finer bins" });
+chart.update([1, 2, 2, 3, 8], { ...options, thresholds: 10, label: "Finer bins" });
 chart.addEventListener("chart:select", (e) => console.log(e.detail));
 ```
 
@@ -355,7 +367,7 @@ export function useChart<D, O extends ChartOptions>(
   factory: ChartFactory<D, O>,
   size: ChartSize,
   data: D,
-  options?: O,
+  options: O,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ChartElement<D, O> | null>(null);
@@ -368,7 +380,7 @@ export function useChart<D, O extends ChartOptions>(
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const chart = factory({ ...size, ...options } as ChartSize & O);
+    const chart = factory({ ...size, ...options });
     chartRef.current = chart;
     applied.current = { options };
     appliedSize.current = size;
@@ -415,9 +427,9 @@ export function useChart<D, O extends ChartOptions>(
     if (!chart) return;
     const optionsChanged = !shallowEqual(applied.current.options, options);
     if (!optionsChanged && applied.current.data === data) return;
-    // Options removed by the host must reset the chart to its defaults
-    // (rule 4), so an empty object is passed rather than nothing.
-    chart.update(data, optionsChanged ? (options ?? ({} as O)) : undefined);
+    // Options are a complete set (rule 4), so changed ones replace the
+    // chart's current options as a whole.
+    chart.update(data, optionsChanged ? options : undefined);
     applied.current = { data, options };
   }, [factory, data, options]);
 
@@ -427,6 +439,7 @@ export function useChart<D, O extends ChartOptions>(
 
 ```tsx
 const ref = useChart(histogram, { width: 360, height: 360 }, data, {
+  ...presetOptions, // margin, duration and the rest, from the host's presets
   thresholds,
   label: "Values",
 });
@@ -441,9 +454,10 @@ These tests are specific to the histogram. Every chart also runs the shared conf
 
 ```ts
 import histogram from "@charts/histogram";
+import { histogramOptions } from "./options";
 
 test("draws one bar per bin and updates in place", () => {
-  const chart = histogram({ width: 300, height: 300, duration: 0 });
+  const chart = histogram({ width: 300, height: 300, ...histogramOptions });
   chart.update([1, 2, 2, 3, 8]);
   const first = chart.querySelectorAll("rect.bin");
   expect(first.length).toBeGreaterThan(0);
@@ -453,16 +467,16 @@ test("draws one bar per bin and updates in place", () => {
 });
 
 test("the thresholds option changes the number of bins", () => {
-  const chart = histogram({ width: 300, height: 300, duration: 0 });
+  const chart = histogram({ width: 300, height: 300, ...histogramOptions });
   const data = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40];
-  chart.update(data, { duration: 0, thresholds: 2 });
+  chart.update(data, { ...histogramOptions, thresholds: 2 });
   const coarse = chart.querySelectorAll("rect.bin").length;
-  chart.update(data, { duration: 0, thresholds: 20 });
+  chart.update(data, { ...histogramOptions, thresholds: 20 });
   expect(chart.querySelectorAll("rect.bin").length).toBeGreaterThan(coarse);
 });
 
 test("resize keeps the bars and redraws them at the new size", () => {
-  const chart = histogram({ width: 300, height: 300, duration: 0 });
+  const chart = histogram({ width: 300, height: 300, ...histogramOptions });
   chart.update([1, 2, 2, 3, 8]);
   const bar = chart.querySelector("rect.bin")!;
   const before = Number(bar.getAttribute("width"));
@@ -554,18 +568,22 @@ const viewBoxOf = (el: Element) =>
 
 /**
  * Checks the behavior rules in CONTRACT.md that types cannot.
- * Every chart module calls this once from its test file.
+ * Every chart module calls this once from its test file, with complete
+ * options for the chart (charts hold no defaults, rule 4).
  */
 export function describeChartContract<D, O extends ChartOptions>(
   name: string,
   factory: ChartFactory<D, O>,
   fixture: ContractFixture<D>,
-  extraOptions?: Omit<O, keyof ChartOptions>,
+  base: O,
 ) {
   // duration: 0 keeps every change synchronous (rule 12). Options passed
-  // to update() replace the old ones (rule 4), so they repeat it.
-  const options = (more: ChartOptions = {}) =>
-    ({ ...extraOptions, duration: 0, ...more }) as O;
+  // to update() are a complete set (rule 4), so each one starts from base.
+  const options = (more: Partial<ChartOptions> = {}): O => ({
+    ...base,
+    duration: 0,
+    ...more,
+  });
   const make = () => factory({ ...size, ...options() });
   const marksOf = (chart: Element) =>
     Array.from(chart.querySelectorAll(fixture.marks));
@@ -597,8 +615,10 @@ export function describeChartContract<D, O extends ChartOptions>(
       const marks = marksOf(chart);
       chart.update(fixture.changed);
       const after = marksOf(chart);
-      expect(after, "fixture.changed must draw as many marks as fixture.data")
-        .toHaveLength(marks.length);
+      expect(
+        after,
+        "fixture.changed must draw as many marks as fixture.data",
+      ).toHaveLength(marks.length);
       after.forEach((mark, i) => expect(mark).toBe(marks[i]));
       structure.forEach((node) => expect(chart.contains(node)).toBe(true));
     });
@@ -635,14 +655,6 @@ export function describeChartContract<D, O extends ChartOptions>(
       chart.update(fixture.data, options({ label: "Changed" }));
       chart.update(fixture.changed);
       expect(chart.getAttribute("aria-label")).toBe("Changed");
-    });
-
-    test("replaces options instead of merging them (rule 4)", () => {
-      const chart = make();
-      const original = chart.getAttribute("aria-label");
-      chart.update(fixture.data, options({ label: "Changed" }));
-      chart.update(fixture.data, options());
-      expect(chart.getAttribute("aria-label")).toBe(original);
     });
 
     test("keeps the same marks when options change (rule 4)", () => {
@@ -722,8 +734,9 @@ export function describeChartContract<D, O extends ChartOptions>(
       const chart = make();
       const plain = document.createElement("div");
       for (const key of Object.keys(chart)) {
-        expect(key in plain, `"${key}" shadows an HTMLElement property`)
-          .toBe(false);
+        expect(key in plain, `"${key}" shadows an HTMLElement property`).toBe(
+          false,
+        );
       }
     });
   });
@@ -736,14 +749,22 @@ A chart's test file:
 // src/tests/histogram.test.ts
 import histogram from "@charts/histogram";
 import { describeChartContract } from "./chartContract";
+import { histogramOptions } from "./options";
 
-describeChartContract("histogram", histogram, {
-  data: [1, 2, 2, 3, 8],
-  changed: [1, 3, 3, 3, 8],
-  empty: [],
-  marks: "rect.bin",
-});
+describeChartContract(
+  "histogram",
+  histogram,
+  {
+    data: [1, 2, 2, 3, 8],
+    changed: [1, 3, 3, 3, 8],
+    empty: [],
+    marks: "rect.bin",
+  },
+  histogramOptions,
+);
 ```
+
+The last argument is the chart's complete options. Charts hold no defaults (rule 4), so tests take theirs from `src/tests/options.ts`, as the app takes its own from `src/presets.ts`.
 
 The fixture's `changed` data must draw the same number of marks as `data`, so the suite can check that every mark is reused. If it does not, the test fails with a message saying so. For a histogram, keeping the same minimum and maximum keeps the same bins.
 

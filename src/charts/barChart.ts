@@ -1,18 +1,11 @@
 // src/charts/barChart.ts
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
+import { numberFormat } from "./format";
 import type { LabelledValue } from "./shapes";
 
-export type BarChartOptions = ChartOptions;
-
-const defaults = {
-  margin: 30,
-  duration: 750,
-  label: "Bar chart",
-};
-
 /** One bar per labelled value, in the order given. Values may be negative. */
-const barChart: ChartFactory<LabelledValue[], BarChartOptions> = ({
+const barChart: ChartFactory<LabelledValue[]> = ({
   width,
   height,
   ...initial
@@ -31,13 +24,13 @@ const barChart: ChartFactory<LabelledValue[], BarChartOptions> = ({
   const yAxis = svg.append("g");
 
   let size: ChartSize = { width, height };
-  let opts = { ...defaults, ...initial };
+  let opts: ChartOptions = initial;
   let current: LabelledValue[] = [];
   let destroyed = false;
 
-  // Rule 4: options replace, never merge. Missing fields return to defaults.
-  function setOptions(options: BarChartOptions) {
-    opts = { ...defaults, ...options };
+  // Rule 4: new options replace the current ones as a whole.
+  function setOptions(options: ChartOptions) {
+    opts = options;
     root.attr("aria-label", opts.label);
   }
 
@@ -89,10 +82,12 @@ const barChart: ChartFactory<LabelledValue[], BarChartOptions> = ({
     animate(xAxis)
       .attr("transform", `translate(0,${y(0)})`)
       .call(d3.axisBottom(x).tickSizeOuter(0));
-    animate(yAxis).call(d3.axisLeft(y));
+    animate(yAxis).call(
+      d3.axisLeft(y).tickFormat(numberFormat(y, opts.locale)),
+    );
   }
 
-  function update(data: LabelledValue[], options?: BarChartOptions) {
+  function update(data: LabelledValue[], options?: ChartOptions) {
     if (destroyed) return;
     if (options) {
       setOptions(options);

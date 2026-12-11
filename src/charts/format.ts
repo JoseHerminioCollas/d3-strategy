@@ -1,0 +1,21 @@
+// src/charts/format.ts
+import * as d3 from "d3";
+
+/**
+ * Tick labels for a linear scale in the given locale (the browser's when
+ * left out). Like D3's own tick format, every label shows the decimals the
+ * tick step needs, so 0.5 steps read "0.0, 0.5, 1.0"; Intl.NumberFormat
+ * supplies the locale's digits and separators.
+ */
+export function numberFormat(
+  scale: d3.ScaleLinear<number, number>,
+  locale?: string,
+) {
+  const [a = 0, b = a + 1] = scale.ticks();
+  const digits = d3.precisionFixed(Math.abs(b - a) || 1);
+  const format = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return (value: d3.NumberValue) => format.format(+value);
+}

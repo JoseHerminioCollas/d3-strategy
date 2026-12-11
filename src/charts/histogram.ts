@@ -1,17 +1,11 @@
 // src/charts/histogram.ts
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
+import { numberFormat } from "./format";
 
-export type HistogramOptions = ChartOptions & {
+type HistogramOptions = ChartOptions & {
   /** Approximate number of bins. */
-  thresholds?: number;
-};
-
-const defaults = {
-  margin: 30,
-  duration: 750,
-  label: "Histogram",
-  thresholds: 5,
+  thresholds: number;
 };
 
 const histogram: ChartFactory<number[], HistogramOptions> = ({
@@ -34,13 +28,13 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
   const yAxis = svg.append("g");
 
   let size: ChartSize = { width, height };
-  let opts = { ...defaults, ...initial };
+  let opts: HistogramOptions = initial;
   let current: number[] = [];
   let destroyed = false;
 
-  // Rule 4: options replace, never merge. Missing fields return to defaults.
+  // Rule 4: new options replace the current ones as a whole.
   function setOptions(options: HistogramOptions) {
-    opts = { ...defaults, ...options };
+    opts = options;
     root.attr("aria-label", opts.label);
   }
 
@@ -88,8 +82,12 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
       .attr("y", (d) => y(d.length))
       .attr("height", (d) => y(0) - y(d.length));
 
-    animate(xAxis).call(d3.axisBottom(x));
-    animate(yAxis).call(d3.axisLeft(y));
+    animate(xAxis).call(
+      d3.axisBottom(x).tickFormat(numberFormat(x, opts.locale)),
+    );
+    animate(yAxis).call(
+      d3.axisLeft(y).tickFormat(numberFormat(y, opts.locale)),
+    );
   }
 
   function update(data: number[], options?: HistogramOptions) {

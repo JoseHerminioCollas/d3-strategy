@@ -9,7 +9,9 @@ import { jitterShaped } from "./jitter";
 import { datasetsFor, fits } from "./matching";
 import {
   animation,
+  chartOptions,
   datasets,
+  messages,
   sizes,
   type DatasetKey,
   type SizeKey,
@@ -63,6 +65,13 @@ const App = () => {
         <D3OwnsDom
           data={data}
           chartType={chartType}
+          options={{
+            ...chartOptions[chartType],
+            label: messages.chartName(
+              charts[chartType].label,
+              data.data.length,
+            ),
+          }}
           size={sizes[sizeKey].size}
         />
         <section id="controls">

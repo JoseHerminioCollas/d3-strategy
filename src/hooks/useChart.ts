@@ -23,7 +23,7 @@ export function useChart<D, O extends ChartOptions>(
   factory: ChartFactory<D, O>,
   size: ChartSize,
   data: D,
-  options?: O,
+  options: O,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ChartElement<D, O> | null>(null);
@@ -36,7 +36,7 @@ export function useChart<D, O extends ChartOptions>(
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const chart = factory({ ...size, ...options } as ChartSize & O);
+    const chart = factory({ ...size, ...options });
     chartRef.current = chart;
     applied.current = { options };
     appliedSize.current = size;
@@ -83,9 +83,9 @@ export function useChart<D, O extends ChartOptions>(
     if (!chart) return;
     const optionsChanged = !shallowEqual(applied.current.options, options);
     if (!optionsChanged && applied.current.data === data) return;
-    // Options removed by the host must reset the chart to its defaults
-    // (rule 4), so an empty object is passed rather than nothing.
-    chart.update(data, optionsChanged ? (options ?? ({} as O)) : undefined);
+    // Options are a complete set (rule 4), so changed ones replace the
+    // chart's current options as a whole.
+    chart.update(data, optionsChanged ? options : undefined);
     applied.current = { data, options };
   }, [factory, data, options]);
 

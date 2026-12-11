@@ -20,18 +20,22 @@ const viewBoxOf = (el: Element) =>
 
 /**
  * Checks the behavior rules in CONTRACT.md that types cannot.
- * Every chart module calls this once from its test file.
+ * Every chart module calls this once from its test file, with complete
+ * options for the chart (charts hold no defaults, rule 4).
  */
 export function describeChartContract<D, O extends ChartOptions>(
   name: string,
   factory: ChartFactory<D, O>,
   fixture: ContractFixture<D>,
-  extraOptions?: Omit<O, keyof ChartOptions>,
+  base: O,
 ) {
   // duration: 0 keeps every change synchronous (rule 12). Options passed
-  // to update() replace the old ones (rule 4), so they repeat it.
-  const options = (more: ChartOptions = {}) =>
-    ({ ...extraOptions, duration: 0, ...more }) as O;
+  // to update() are a complete set (rule 4), so each one starts from base.
+  const options = (more: Partial<ChartOptions> = {}): O => ({
+    ...base,
+    duration: 0,
+    ...more,
+  });
   const make = () => factory({ ...size, ...options() });
   const marksOf = (chart: Element) =>
     Array.from(chart.querySelectorAll(fixture.marks));
@@ -103,14 +107,6 @@ export function describeChartContract<D, O extends ChartOptions>(
       chart.update(fixture.data, options({ label: "Changed" }));
       chart.update(fixture.changed);
       expect(chart.getAttribute("aria-label")).toBe("Changed");
-    });
-
-    test("replaces options instead of merging them (rule 4)", () => {
-      const chart = make();
-      const original = chart.getAttribute("aria-label");
-      chart.update(fixture.data, options({ label: "Changed" }));
-      chart.update(fixture.data, options());
-      expect(chart.getAttribute("aria-label")).toBe(original);
     });
 
     test("keeps the same marks when options change (rule 4)", () => {
