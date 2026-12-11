@@ -49,14 +49,14 @@ npm run dev
 |---|---|
 | `npm run dev` | Starts the dev server with hot reload |
 | `npm run build` | Type-checks with `tsc -b`, then builds the site into `dist/` |
-| `npm run build:pages` | Builds the site into `docs/` with relative paths, as the Pages workflow does |
+| `npm run build:pages` | Builds the site into `dist/` with relative paths, as the Pages workflow does |
 | `npm run preview` | Serves the built `dist/` locally, to check a build |
 | `npm test` | Runs the Vitest tests in watch mode; `npm test -- --run` runs them once |
 | `npm run lint` | Runs ESLint |
 
 CI (`.github/workflows/node.js.yml`) runs `npm ci`, `npm run lint`, `npm run build` and `npm test -- --run` on every push.
 
-The live demo deploys itself: on every push to `main`, `.github/workflows/pages.yml` runs the tests, builds with `npm run build:pages` and publishes `docs/` to GitHub Pages. `docs/` is not committed.
+The live demo deploys itself: on every push to `main`, `.github/workflows/pages.yml` runs the tests, builds with `npm run build:pages` and publishes `dist/` to GitHub Pages. `dist/` is not committed.
 
 ## Starting a new project from this repo
 

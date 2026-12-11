@@ -23,5 +23,3 @@ dist-ssr
 *.sln
 *.sw?
 
-# GitHub Pages build output (deployed by .github/workflows/pages.yml)
-docs
