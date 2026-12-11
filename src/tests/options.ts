@@ -15,3 +15,8 @@ export const histogramOptions: OptionsOf<"histogram"> = {
   ...testOptions,
   thresholds: 5,
 };
+
+export const timeSeriesOptions: OptionsOf<"timeSeries"> = {
+  ...testOptions,
+  symbol: "circle",
+};

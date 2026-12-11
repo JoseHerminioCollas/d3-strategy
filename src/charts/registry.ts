@@ -3,9 +3,12 @@
 // live in src/presets.ts.
 import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
 import barChart from "./barChart";
+import forceGraph from "./forceGraph";
 import histogram from "./histogram";
 import lineChart from "./lineChart";
+import pieChart from "./pieChart";
 import type { Shape, Shapes } from "./shapes";
+import timeSeries from "./timeSeries";
 
 /**
  * A chart entry: its factory must draw data of the entry's shape. The
@@ -25,6 +28,13 @@ export const charts = {
   }),
   line: entry({ label: "Line", shape: "numbers", factory: lineChart }),
   bar: entry({ label: "Bar", shape: "labelled", factory: barChart }),
+  pie: entry({ label: "Pie", shape: "labelled", factory: pieChart }),
+  timeSeries: entry({
+    label: "Time series",
+    shape: "dated",
+    factory: timeSeries,
+  }),
+  force: entry({ label: "Force graph", shape: "graph", factory: forceGraph }),
 };
 
 export type ChartType = keyof typeof charts;

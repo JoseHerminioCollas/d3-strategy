@@ -7,11 +7,27 @@
 /** A value with a name, such as sales of one product. */
 export type LabelledValue = { label: string; value: number };
 
+/** A value at a point in time, such as one day's reading. */
+export type DatedValue = { date: Date; value: number };
+
+/** A node in a graph, named by a unique id. */
+export type GraphNode = { id: string };
+
+/** A link between two nodes, by their ids. */
+export type GraphLink = { source: string; target: string };
+
+/** Nodes and the links between them. */
+export type Graph = { nodes: GraphNode[]; links: GraphLink[] };
+
 export type Shapes = {
   /** A list of numbers, such as measurements. */
   numbers: number[];
   /** Named values, such as sales per product. */
   labelled: LabelledValue[];
+  /** Values over time, such as a daily reading. */
+  dated: DatedValue[];
+  /** Nodes and links, such as packages and their dependencies. */
+  graph: Graph;
 };
 
 export type Shape = keyof Shapes;

@@ -76,3 +76,12 @@ test("formats axis numbers for the locale option", () => {
   expect(ticksOf("en-US")).toContain("5,000");
   expect(ticksOf("de-DE")).toContain("5.000");
 });
+
+test("writes each value at its bar, keyed like the bars", () => {
+  const chart = make();
+  chart.update(fruit);
+  const texts = Array.from(chart.querySelectorAll("text.bar-value"));
+  expect(texts.map((t) => t.textContent)).toEqual(["3", "5", "1"]);
+  chart.update([fruit[1], fruit[0]]);
+  expect(chart.querySelector("text.bar-value")).toBe(texts[1]);
+});

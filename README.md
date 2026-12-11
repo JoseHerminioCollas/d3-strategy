@@ -89,7 +89,7 @@ Copy the core files. They import only D3, React (the adapter) and Vitest (the te
 | `src/hooks/useChart.ts` | The React adapter |
 | `src/tests/chartContract.ts` | The conformance suite every chart runs |
 | `src/styles/chart.css` | Chart colors as CSS custom properties |
-| `src/charts/histogram.ts` or `src/charts/lineChart.ts` | A chart to use as a pattern |
+| `src/charts/histogram.ts`, or another chart in `src/charts/` | A chart to use as a pattern |
 
 Then:
 

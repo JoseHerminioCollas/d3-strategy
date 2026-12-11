@@ -4,11 +4,7 @@ import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
 import { numberFormat } from "./format";
 
 /** A line through the values in order: x is the index, y the value. */
-const lineChart: ChartFactory<number[]> = ({
-  width,
-  height,
-  ...initial
-}) => {
+const lineChart: ChartFactory<number[]> = ({ width, height, ...initial }) => {
   const root = d3.create("div").attr("class", "chart").attr("role", "img");
   const svg = root.append("svg");
 

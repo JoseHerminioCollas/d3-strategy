@@ -1,14 +1,32 @@
-import type { LabelledValue, ShapedData } from "@charts/shapes";
+import type {
+  DatedValue,
+  LabelledValue,
+  Shape,
+  ShapedData,
+} from "@charts/shapes";
 
 /**
- * Moves every value by a random whole step between -maxStep and maxStep.
+ * Moves every value by a random step between -maxStep and maxStep, in whole
+ * units of maxStep's size: whole numbers for a maxStep of 5, tenths for 0.3.
  * `random` can be replaced in tests to get exact results.
  */
 export const jitter = (
   data: number[],
   maxStep: number,
   random: () => number = Math.random,
-) => data.map((d) => d + Math.round((random() * 2 - 1) * maxStep));
+) => {
+  if (!(maxStep > 0)) return [...data];
+  const digits = Math.max(0, -Math.floor(Math.log10(maxStep)));
+  const unit = 10 ** -digits;
+  return data.map((d) => {
+    const step = Math.round(((random() * 2 - 1) * maxStep) / unit) * unit;
+    return Number((d + step).toFixed(digits));
+  });
+};
+
+/** Moves one value like `jitter`. */
+const jitterOne = (value: number, maxStep: number, random: () => number) =>
+  jitter([value], maxStep, random)[0];
 
 /** Moves every value like `jitter`, keeping each label. */
 export const jitterLabelled = (
@@ -16,11 +34,26 @@ export const jitterLabelled = (
   maxStep: number,
   random: () => number = Math.random,
 ): LabelledValue[] =>
-  data.map((d) => ({ ...d, value: jitter([d.value], maxStep, random)[0] }));
+  data.map((d) => ({ ...d, value: jitterOne(d.value, maxStep, random) }));
+
+/** Moves every value like `jitter`, keeping each date. */
+export const jitterDated = (
+  data: DatedValue[],
+  maxStep: number,
+  random: () => number = Math.random,
+): DatedValue[] =>
+  data.map((d) => ({ ...d, value: jitterOne(d.value, maxStep, random) }));
+
+/**
+ * Whether the demo animation can change data of this shape. A graph has
+ * no values to move, so its charts are not animated.
+ */
+export const animates = (shape: Shape) => shape !== "graph";
 
 /**
  * The demo animation for data of any shape: moves the values and keeps
- * everything else, so the result has the same shape.
+ * everything else, so the result has the same shape. Data that does not
+ * animate (`animates`) is returned unchanged.
  */
 export const jitterShaped = (
   shaped: ShapedData,
@@ -35,5 +68,12 @@ export const jitterShaped = (
         shape: "labelled",
         data: jitterLabelled(shaped.data, maxStep, random),
       };
+    case "dated":
+      return {
+        shape: "dated",
+        data: jitterDated(shaped.data, maxStep, random),
+      };
+    case "graph":
+      return shaped;
   }
 };

@@ -1,4 +1,4 @@
-import { jitter, jitterLabelled, jitterShaped } from "../jitter";
+import { animates, jitter, jitterLabelled, jitterShaped } from "../jitter";
 
 const data = [0, 10, -5];
 
@@ -52,4 +52,25 @@ test("jitterShaped keeps the shape tag", () => {
       () => 0,
     ),
   ).toEqual({ shape: "labelled", data: [{ label: "a", value: -4 }] });
+});
+
+test("steps in tenths when maxStep is below one", () => {
+  expect(jitter([2.8], 0.3, () => 1)).toEqual([3.1]);
+  expect(jitter([2.8], 0.3, () => 0)).toEqual([2.5]);
+  const moved = jitter([1, 2, 3], 0.3);
+  moved.forEach((v, i) => {
+    expect(Math.abs(v - (i + 1))).toBeLessThanOrEqual(0.3 + 1e-9);
+    expect(Number(v.toFixed(1))).toBe(v);
+  });
+});
+
+test("jitterShaped keeps dates, and leaves graphs unchanged", () => {
+  const date = new Date(2017, 3, 18);
+  expect(
+    jitterShaped({ shape: "dated", data: [{ date, value: 1 }] }, 5, () => 1),
+  ).toEqual({ shape: "dated", data: [{ date, value: 6 }] });
+  const graph = { shape: "graph" as const, data: { nodes: [], links: [] } };
+  expect(jitterShaped(graph, 5)).toBe(graph);
+  expect(animates("graph")).toBe(false);
+  expect(animates("dated")).toBe(true);
 });

@@ -19,3 +19,19 @@ export function numberFormat(
   });
   return (value: d3.NumberValue) => format.format(+value);
 }
+
+/** Labels for single values, such as a bar's value: up to one decimal. */
+export function valueFormat(locale?: string) {
+  const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  return (value: number) => format.format(value);
+}
+
+/** Tick labels for dates: day and short month, in the given locale. */
+export function dateFormat(locale?: string) {
+  const format = new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+  });
+  return (value: Date | d3.NumberValue) =>
+    format.format(value instanceof Date ? value : new Date(+value));
+}

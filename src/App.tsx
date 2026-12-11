@@ -5,7 +5,7 @@ import AnimateControl from "@components/AnimateControl";
 import ChoiceControl from "@components/ChoiceControl";
 import { choicesFrom } from "@components/choices";
 import D3OwnsDom from "./dom-strategies/D3OwnsDom";
-import { jitterShaped } from "./jitter";
+import { animates, jitterShaped } from "./jitter";
 import { datasetsFor, fits } from "./matching";
 import {
   animation,
@@ -46,17 +46,23 @@ const App = () => {
   const selectChart = (type: ChartType) => {
     setChartType(type);
     if (!fits(type, datasetKey)) selectDataset(datasetsFor(type)[0]);
+    // A chart whose data cannot move turns the animation off.
+    if (!animates(charts[type].shape)) setAnimationOn(false);
   };
+
+  const dataset = datasets[datasetKey];
+  const maxStep =
+    ("maxStep" in dataset ? dataset.maxStep : undefined) ?? animation.maxStep;
 
   useEffect(() => {
     if (!animationOn) return;
     // Functional update: each tick starts from the latest data.
     const id = setInterval(
-      () => setData((d) => jitterShaped(d, animation.maxStep)),
+      () => setData((d) => jitterShaped(d, maxStep)),
       animation.intervalMs,
     );
     return () => clearInterval(id);
-  }, [animationOn]);
+  }, [animationOn, maxStep]);
 
   return (
     <>
@@ -67,10 +73,7 @@ const App = () => {
           chartType={chartType}
           options={{
             ...chartOptions[chartType],
-            label: messages.chartName(
-              charts[chartType].label,
-              data.data.length,
-            ),
+            label: messages.chartName(charts[chartType].label, data),
           }}
           size={sizes[sizeKey].size}
         />
@@ -98,6 +101,7 @@ const App = () => {
           <AnimateControl
             animationOn={animationOn}
             setAnimationOn={setAnimationOn}
+            disabled={!animates(charts[chartType].shape)}
           />
         </section>
       </main>

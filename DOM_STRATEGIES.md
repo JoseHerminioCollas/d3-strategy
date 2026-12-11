@@ -7,7 +7,7 @@ Every way of combining them answers one question: **who owns which part of the D
 | Strategy | Status | Code |
 |---|---|---|
 | [D3 owns the DOM](#d3-owns-the-dom) | **Default.** In use. | `src/dom-strategies/D3OwnsDom.tsx`, `src/charts/` |
-| [React renders, D3 computes](#react-renders-d3-computes) | Contrast. Planned ([#4](https://github.com/goatstone/d3-strategy/issues/4)). | — |
+| [React renders, D3 computes](#react-renders-d3-computes) | Contrast. Described, no working example. | — |
 | [Hybrid](#hybrid) | Contrast. Planned ([#5](https://github.com/goatstone/d3-strategy/issues/5)). | — |
 | [Build time](#build-time) | Contrast. Planned ([#5](https://github.com/goatstone/d3-strategy/issues/5)). | — |
 
@@ -69,24 +69,26 @@ The contract fixes each of these: the chart builds its elements once, `update` j
 
 ### The demo
 
-`src/dom-strategies/D3OwnsDom.tsx` is the whole strategy on the React side: it takes `data` and a chart type as props and hosts the chart through `useChart`. Nothing else in it is specific to D3.
+`src/dom-strategies/D3OwnsDom.tsx` is the whole strategy on the React side: it takes `data`, a chart type and the chart's options as props and hosts the chart through `useChart`. Nothing else in it is specific to D3.
+
+The charts: histogram, line, bar (with each value written at its bar), pie, time series (a line over dates with a symbol at each value) and force graph. The bar, pie, time series and force graph are ported from the earlier `goatstone/d3-frame`, rewritten as contract charts. The force graph's simulation moves its own elements on every tick; React does not re-render, and `destroy()` stops the simulation.
 
 `App.tsx` owns the data, the size and the controls, so the same controls can drive any strategy. Three rows of buttons (`ChoiceControl`) choose the chart type, the data set and the size. The data sets, sizes and animation settings are defined in `src/presets.ts`, the chart types in `src/charts/registry.ts`.
 
 - Changing the chart type destroys the old chart and creates the new one. If the new chart cannot draw the current data set, the first data set it can draw is selected.
 - Changing the data set updates the chart in place, and it transitions to the new values.
 - Changing the size calls the chart's `resize()`, so it keeps its elements.
-- "Animation ON" (`AnimateControl`) moves every value by a small random step at a fixed interval (both set in `src/presets.ts`), and the chart transitions to the new values.
+- "Animation ON" (`AnimateControl`) moves every value by a small random step at a fixed interval (both set in `src/presets.ts`; a data set can set its own step), and the chart transitions to the new values.
 
 #### Data shapes
 
 Charts draw different kinds of data: a histogram draws a list of numbers, a bar chart draws named values. The demo keeps each chart paired with data it can draw:
 
-- **Shapes have names.** `src/charts/shapes.ts` maps each shape name to its data type: `numbers` is `number[]`, `labelled` is `{ label: string; value: number }[]`. A new kind of data (dated values, nodes and links) is a new entry there.
+- **Shapes have names.** `src/charts/shapes.ts` maps each shape name to its data type: `numbers` is `number[]`, `labelled` is `{ label: string; value: number }[]`, `dated` is `{ date: Date; value: number }[]`, and `graph` is `{ nodes: { id }[]; links: { source; target }[] }`. A new kind of data is a new entry there.
 - **Charts and data sets declare their shape.** Each entry in `src/charts/registry.ts` names the shape its chart draws, and each data set in `src/presets.ts` names the shape of its data. The types check both: a chart entry whose factory draws a different shape, or a data set whose data does not match its tag, fails to compile.
 - **Only fitting data is offered.** The Data buttons show only the data sets with the chart's shape (`src/matching.ts`). Changing to a chart that cannot draw the current data set selects the first one it can, so every chart type stays selectable.
 - **The data keeps its tag.** `App` holds the data together with its shape (`ShapedData`), and `D3OwnsDom` checks that the shape is the one the chart draws before passing the data on.
-- **Each shape has its own animation.** `jitterShaped` (`src/jitter.ts`) moves the values and keeps everything else: labels stay, so a labelled bar keeps its node. A shape with no sensible data animation, such as a force layout's nodes, will turn the animate control off; that comes with the first such chart.
+- **Each shape has its own animation.** `jitterShaped` (`src/jitter.ts`) moves the values and keeps everything else: labels and dates stay, so a bar or a point keeps its node. A graph has no values to move, so `animates("graph")` is false: choosing the force graph turns the animation off and disables its button.
 
 ### Trade-offs
 
@@ -98,7 +100,8 @@ Charts draw different kinds of data: a histogram draws a list of numbers, a bar 
 | File | Role |
 |---|---|
 | `src/charts/contract.ts` | The contract's types |
-| `src/charts/histogram.ts`, `src/charts/lineChart.ts`, `src/charts/barChart.ts` | Charts that follow the contract |
+| `src/charts/histogram.ts`, `lineChart.ts`, `barChart.ts`, `pieChart.ts`, `timeSeries.ts`, `forceGraph.ts` | Charts that follow the contract |
+| `src/charts/format.ts` | Number and date formats for axes and labels, in the `locale` option's language |
 | `src/charts/shapes.ts` | The data shapes, by name ([Data shapes](#data-shapes)) |
 | `src/charts/registry.ts` | The list of charts, with labels for the UI and the shape each one draws |
 | `src/hooks/useChart.ts` | The React adapter |
@@ -109,7 +112,8 @@ Charts draw different kinds of data: a histogram draws a list of numbers, a bar 
 | `src/jitter.ts` | The animation's data change: moves every value by a small random step, for each shape |
 | `src/styles/chart.css` | Chart colors as CSS custom properties |
 | `src/tests/chartContract.ts` | The conformance suite every chart runs |
-| `src/tests/histogram.test.ts`, `src/tests/lineChart.test.ts`, `src/tests/barChart.test.ts` | Chart tests |
+| `src/tests/<chart>.test.ts` | Chart tests, one file per chart |
+| `src/tests/options.ts` | Complete chart options for tests |
 | `src/tests/matching.test.ts` | Checks that every chart is offered only data of its shape |
 
 ## React renders, D3 computes
@@ -134,7 +138,9 @@ return (
 
 Use it for a few static marks inside React UI (a sparkline in a table row), or when the chart must be server rendered.
 
-Whether this repository keeps a working example is decided in [#4](https://github.com/goatstone/d3-strategy/issues/4).
+d3-frame chose this strategy for two reasons. **One DOM owner:** if both libraries change the DOM they can conflict, so d3-frame used no D3 selections and let React update everything. **One event system:** React's synthetic events and context carried interaction and global state, instead of D3's `on()`. D3 kept the parts that are not DOM work: scales to map data to pixels, axis generators, and color interpolators to build themes (with JSS for the styles). Its charts read as a higher level of abstraction, `<ChartFrame>` with `<XAxis>`, `<YAxis>` and `<Bars>` children, which is this strategy's main appeal.
+
+In practice the costs showed: its axes were drawn by D3 into a `<g>` anyway, and its force layout set React state on every tick so the whole chart re-rendered. Its charts are ported here as contract charts ([#4](https://github.com/goatstone/d3-strategy/issues/4)), and this repository keeps no working example of the strategy for now; the snippet above shows its shape.
 
 ## Hybrid
 

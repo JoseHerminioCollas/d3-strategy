@@ -1,0 +1,96 @@
+import forceGraph from "@charts/forceGraph";
+import { describeChartContract } from "./chartContract";
+import { testOptions } from "./options";
+
+const graph = {
+  nodes: [{ id: "a" }, { id: "b" }, { id: "c" }],
+  links: [
+    { source: "a", target: "b" },
+    { source: "b", target: "c" },
+  ],
+};
+
+describeChartContract(
+  "forceGraph",
+  forceGraph,
+  {
+    data: graph,
+    changed: { ...graph, links: [{ source: "a", target: "c" }] },
+    empty: { nodes: [], links: [] },
+    marks: "g.node",
+  },
+  testOptions,
+);
+
+const size = { width: 300, height: 300 };
+const make = (duration = 0) =>
+  forceGraph({ ...size, ...testOptions, duration });
+
+const positionOf = (node: Element) => node.getAttribute("transform");
+
+test("draws a named node per node and a line per link", () => {
+  const chart = make();
+  chart.update(graph);
+  expect(
+    Array.from(chart.querySelectorAll("g.node text"), (t) => t.textContent),
+  ).toEqual(["a", "b", "c"]);
+  expect(chart.querySelectorAll("line.link")).toHaveLength(2);
+});
+
+test("skips links to unknown nodes", () => {
+  const chart = make();
+  chart.update({
+    nodes: graph.nodes,
+    links: [...graph.links, { source: "a", target: "missing" }],
+  });
+  expect(chart.querySelectorAll("line.link")).toHaveLength(2);
+});
+
+test("keeps every node inside the margin", () => {
+  const chart = make();
+  chart.update(graph);
+  for (const node of chart.querySelectorAll("g.node")) {
+    const [x, y] = /translate\(([-\d.e]+),([-\d.e]+)\)/
+      .exec(positionOf(node)!)!
+      .slice(1)
+      .map(Number);
+    for (const v of [x, y]) {
+      expect(v).toBeGreaterThanOrEqual(testOptions.margin);
+      expect(v).toBeLessThanOrEqual(300 - testOptions.margin);
+    }
+  }
+});
+
+test("resize moves the graph with its center, without a new layout", () => {
+  const chart = make();
+  chart.update(graph);
+  const node = chart.querySelector("g.node")!;
+  const [x] = /translate\(([-\d.e]+)/.exec(positionOf(node)!)!.slice(1);
+  chart.resize?.({ width: 400, height: 300 });
+  const [moved] = /translate\(([-\d.e]+)/.exec(positionOf(node)!)!.slice(1);
+  expect(Number(moved)).toBeCloseTo(Number(x) + 50);
+});
+
+test("the simulation stops ticking after destroy() (rule 8)", async () => {
+  const chart = make(750);
+  chart.update(graph);
+  // The simulation runs on D3's timer; let it tick once, then destroy.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  chart.destroy();
+  const after = Array.from(chart.querySelectorAll("g.node"), positionOf);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(Array.from(chart.querySelectorAll("g.node"), positionOf)).toEqual(
+    after,
+  );
+});
+
+test("the simulation moves the nodes on its own ticks while running", async () => {
+  const chart = make(750);
+  chart.update(graph);
+  const start = Array.from(chart.querySelectorAll("g.node"), positionOf);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(Array.from(chart.querySelectorAll("g.node"), positionOf)).not.toEqual(
+    start,
+  );
+  chart.destroy();
+});

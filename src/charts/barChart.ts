@@ -1,10 +1,13 @@
 // src/charts/barChart.ts
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
-import { numberFormat } from "./format";
+import { numberFormat, valueFormat } from "./format";
 import type { LabelledValue } from "./shapes";
 
-/** One bar per labelled value, in the order given. Values may be negative. */
+/**
+ * One bar per labelled value, in the order given, with the value written
+ * above it (below it for negative values). Values may be negative.
+ */
 const barChart: ChartFactory<LabelledValue[]> = ({
   width,
   height,
@@ -20,6 +23,7 @@ const barChart: ChartFactory<LabelledValue[]> = ({
     .append("g")
     .attr("class", "bars")
     .attr("fill", "currentcolor");
+  const values = svg.append("g").attr("class", "bar-values");
   const xAxis = svg.append("g");
   const yAxis = svg.append("g");
 
@@ -77,6 +81,27 @@ const barChart: ChartFactory<LabelledValue[]> = ({
       .attr("width", x.bandwidth())
       .attr("y", (d) => y(Math.max(0, d.value)))
       .attr("height", (d) => Math.abs(y(d.value) - y(0)));
+
+    // Each value is written just outside its bar's end, keyed like the bars.
+    const format = valueFormat(opts.locale);
+    const valueY = (d: LabelledValue) =>
+      d.value < 0 ? y(d.value) + 12 : y(d.value) - 4;
+    const texts = values
+      .selectAll<SVGTextElement, LabelledValue>("text")
+      .data(data, (d) => d.label)
+      .join((enter) =>
+        enter
+          .append("text")
+          .attr("class", "bar-value")
+          .attr("text-anchor", "middle")
+          .attr("x", (d) => x(d.label)! + x.bandwidth() / 2)
+          .attr("y", y(0)),
+      )
+      .text((d) => format(d.value));
+
+    animate(texts)
+      .attr("x", (d) => x(d.label)! + x.bandwidth() / 2)
+      .attr("y", valueY);
 
     // The label axis sits on the zero line.
     animate(xAxis)

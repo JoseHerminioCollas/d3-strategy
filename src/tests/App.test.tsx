@@ -94,3 +94,33 @@ test("keeps the data set when the new chart can draw it", () => {
     "true",
   );
 });
+
+test("draws the pie chart from labelled data", () => {
+  const { container } = render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Pie" }));
+  expect(container.querySelectorAll("path.slice")).toHaveLength(5);
+});
+
+test("draws the time series from dated data", () => {
+  const { container } = render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Time series" }));
+  expect(screen.getByRole("button", { name: "Quality level" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(container.querySelectorAll("path.point")).toHaveLength(14);
+});
+
+test("the force graph turns the animation off and names nodes and links", () => {
+  const { container } = render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Animation ON" }));
+  fireEvent.click(screen.getByRole("button", { name: "Force graph" }));
+  const animate = screen.getByRole("button", { name: "Animation ON" });
+  expect(animate).toBeDisabled();
+  expect(container.querySelectorAll("g.node")).toHaveLength(21);
+  expect(
+    screen.getByRole("img", {
+      name: /^Force graph of 21 nodes and \d+ links$/,
+    }),
+  ).toBeInTheDocument();
+});

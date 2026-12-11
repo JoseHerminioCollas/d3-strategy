@@ -1,15 +1,62 @@
 // The data sets and chart sizes the demo can show. Like the chart registry
 // (src/charts/registry.ts), each entry has a label for the UI. Each data set
 // is tagged with its shape (src/charts/shapes.ts), and is offered only to
-// charts that draw that shape.
+// charts that draw that shape. Data sets from goatstone/d3-frame: line
+// quality, letter frequency.
 import type { ChartSize } from "@charts/contract";
 import type { ChartType, OptionsOf } from "@charts/registry";
-import type { Shape, Shapes } from "@charts/shapes";
+import type { DatedValue, Shape, ShapedData, Shapes } from "@charts/shapes";
 
-/** A data set entry: its data must match the entry's shape. */
+/**
+ * A data set entry: its data must match the entry's shape. `maxStep`
+ * replaces `animation.maxStep` for data whose values need a smaller or
+ * larger step.
+ */
 type DatasetEntry = {
-  [S in Shape]: { label: string; shape: S; data: Shapes[S] };
+  [S in Shape]: { label: string; shape: S; data: Shapes[S]; maxStep?: number };
 }[Shape];
+
+/** One value per day from `start` (year, month, day), in local time. */
+const daily = (
+  [year, month, day]: [number, number, number],
+  values: number[],
+): DatedValue[] =>
+  values.map((value, i) => ({
+    date: new Date(year, month - 1, day + i),
+    value,
+  }));
+
+/** D3's modules and the D3 modules each one imports. */
+const d3Modules = {
+  array: [],
+  axis: [],
+  brush: ["dispatch", "drag", "interpolate", "selection", "transition"],
+  color: [],
+  dispatch: [],
+  drag: ["dispatch", "selection"],
+  ease: [],
+  force: ["dispatch", "quadtree", "timer"],
+  format: [],
+  hierarchy: [],
+  interpolate: ["color"],
+  path: [],
+  quadtree: [],
+  scale: ["array", "format", "interpolate", "time", "time-format"],
+  selection: [],
+  shape: ["path"],
+  time: ["array"],
+  "time-format": ["time"],
+  timer: [],
+  transition: [
+    "color",
+    "dispatch",
+    "ease",
+    "interpolate",
+    "selection",
+    "timer",
+  ],
+  zoom: ["dispatch", "drag", "interpolate", "selection", "transition"],
+};
 
 export const datasets = {
   sample: {
@@ -54,6 +101,58 @@ export const datasets = {
       { label: "Sun", value: 190 },
     ],
   },
+  letters: {
+    label: "Letter frequency (%)",
+    shape: "labelled",
+    maxStep: 1,
+    data: Object.entries({
+      A: 8.167,
+      B: 1.492,
+      C: 2.782,
+      D: 4.253,
+      E: 12.702,
+      F: 2.288,
+      G: 2.015,
+      H: 6.094,
+      I: 6.966,
+      J: 0.153,
+      K: 0.772,
+      L: 4.025,
+      M: 2.406,
+      N: 6.749,
+      O: 7.507,
+      P: 1.929,
+      Q: 0.095,
+      R: 5.987,
+      S: 6.327,
+      T: 9.056,
+      U: 2.758,
+      V: 0.978,
+      W: 2.36,
+      X: 0.15,
+      Y: 1.974,
+      Z: 0.074,
+    }).map(([label, value]) => ({ label, value })),
+  },
+  quality: {
+    label: "Quality level",
+    shape: "dated",
+    maxStep: 0.3,
+    data: daily(
+      [2017, 4, 18],
+      [2.8, 2.9, 2.7, 4.3, 4.6, 5, 5.2, 5.1, 4.8, 4.9, 5.1, 5.3, 5.6, 6.2],
+    ),
+  },
+  d3: {
+    label: "D3 modules",
+    shape: "graph",
+    data: {
+      nodes: Object.keys(d3Modules).map((id) => ({ id })),
+      links: Object.entries(d3Modules).flatMap(([source, imports]) =>
+        imports.map((target) => ({ source, target })),
+      ),
+    },
+  },
 } satisfies Record<string, DatasetEntry>;
 
 export type DatasetKey = keyof typeof datasets;
@@ -77,18 +176,30 @@ export const chartOptions: {
   histogram: { margin: 30, duration: 750, thresholds: 5 },
   line: { margin: 30, duration: 750 },
   bar: { margin: 30, duration: 750 },
+  pie: { margin: 20, duration: 750 },
+  timeSeries: { margin: 30, duration: 750, symbol: "circle" },
+  force: { margin: 20, duration: 750 },
 };
 
 /** Text the app builds from data, kept here so a locale can replace it. */
 export const messages = {
-  /** The chart's accessible name, such as "Histogram of 14 values". */
-  chartName: (chart: string, count: number) => `${chart} of ${count} values`,
+  /**
+   * The chart's accessible name, such as "Histogram of 14 values" or
+   * "Force graph of 21 nodes and 26 links".
+   */
+  chartName: (chart: string, { shape, data }: ShapedData) =>
+    shape === "graph"
+      ? `${chart} of ${data.nodes.length} nodes and ${data.links.length} links`
+      : `${chart} of ${data.length} values`,
 };
 
 /** How the demo animation changes the data. */
 export const animation = {
   /** Time between updates, in milliseconds. */
   intervalMs: 3000,
-  /** Each update moves every value by a random whole step up to this size, up or down. */
+  /**
+   * Each update moves every value by a random step up to this size, up or
+   * down, in whole units of the step's size (a data set's `maxStep` replaces it).
+   */
   maxStep: 5,
 };

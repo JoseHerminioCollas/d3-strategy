@@ -31,3 +31,66 @@
 .chart .line {
   stroke-width: 3;
 }
+
+/* Text written on the chart: bar values, slice labels, node names. */
+.chart {
+  --chart-text: #333;
+  --chart-link: #999;
+  --chart-label-size: 10px;
+}
+.chart .bar-value,
+.chart .slice-label,
+.chart .node text {
+  fill: var(--chart-text);
+  font-size: var(--chart-label-size);
+}
+.chart .points {
+  color: var(--chart-mark);
+}
+.chart .point {
+  fill: currentcolor;
+}
+
+/* Pie slices take their colors in turn from this palette, by the index the
+   chart puts in data-color. Neighbors differ in hue, and the colors are
+   light, so the dark label text reads on every slice. */
+.chart {
+  --chart-slice-1: #6fa8dc;
+  --chart-slice-2: #f6b26b;
+  --chart-slice-3: #93c47d;
+  --chart-slice-4: #b4a7d6;
+  --chart-slice-5: #ffd966;
+  --chart-slice-6: #e6a0a0;
+}
+.chart .slice {
+  fill: currentcolor;
+  stroke: var(--chart-background);
+  stroke-width: 1;
+}
+.chart .slice[data-color="1"] {
+  color: var(--chart-slice-1);
+}
+.chart .slice[data-color="2"] {
+  color: var(--chart-slice-2);
+}
+.chart .slice[data-color="3"] {
+  color: var(--chart-slice-3);
+}
+.chart .slice[data-color="4"] {
+  color: var(--chart-slice-4);
+}
+.chart .slice[data-color="5"] {
+  color: var(--chart-slice-5);
+}
+.chart .slice[data-color="6"] {
+  color: var(--chart-slice-6);
+}
+
+/* Force graph: links under the nodes. */
+.chart .links {
+  color: var(--chart-link);
+  stroke-width: 1;
+}
+.chart .nodes {
+  color: var(--chart-mark);
+}
