@@ -9,7 +9,7 @@ Every way of combining them answers one question: **who owns which part of the D
 | [D3 owns the DOM](#d3-owns-the-dom) | **Default.** In use. | `src/dom-strategies/D3OwnsDom.tsx`, `src/charts/` |
 | [React renders, D3 computes](#react-renders-d3-computes) | Contrast. Described, no working example. | — |
 | [Hybrid](#hybrid) | Contrast. Planned ([#5](https://github.com/goatstone/d3-strategy/issues/5)). | — |
-| [Build time](#build-time) | Contrast. Planned ([#5](https://github.com/goatstone/d3-strategy/issues/5)). | — |
+| [Build time](#build-time) | Contrast. Used by collasenglish.xyz with `hierarchyLayout.ts`; an example in this repo is planned ([#5](https://github.com/goatstone/d3-strategy/issues/5)). | `src/charts/hierarchyLayout.ts` |
 
 Each strategy's React code is a file in `src/dom-strategies/`, named after the strategy (`D3OwnsDom.tsx`, and later `ReactRenders.tsx`, `Hybrid.tsx`, `BuildTime.tsx`). Shared chart code is in `src/charts/`, shared controls in `src/components/`.
 
@@ -153,12 +153,12 @@ The planned example documents where this works and where the two collide.
 
 ## Build time
 
-**A contrast, planned in [#5](https://github.com/goatstone/d3-strategy/issues/5).** The layout is computed before publishing (for example a tree with `d3-hierarchy`) and the page ships static SVG with real links. No D3 and no JavaScript run in the browser. The grammar map on collasenglish.xyz uses this strategy.
+**A contrast.** The layout is computed before publishing (for example a tree with `d3-hierarchy`) and the page ships static SVG with real links. No D3 and no JavaScript run in the browser. The grammar map on collasenglish.xyz does this with this repo's `src/charts/hierarchyLayout.ts`, the same layout the hierarchy map chart uses: the site copies the file and draws the SVG from its result (see [Only a layout, for a page drawn at build time](README.md#only-a-layout-for-a-page-drawn-at-build-time)).
 
 - **For:** works without JavaScript; fast; links and text are real HTML, so they can be indexed and followed.
 - **Against:** the data must be known before publishing; no animation or interaction beyond links and CSS.
 
-The planned example tries producing the static SVG by running a contract chart in Node with jsdom, so the same chart code serves both live and build-time output.
+A layout file shares only the layout: the site writes its own drawing code. The example planned in [#5](https://github.com/goatstone/d3-strategy/issues/5) tries sharing the drawing too, by running a whole contract chart in Node with jsdom, so the same chart code serves both live and build-time output.
 
 ## How to choose
 
