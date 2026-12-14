@@ -30,6 +30,11 @@ export function useChart<D, O extends ChartOptions>(
   const applied = useRef<{ data?: D; options?: O }>({});
   // The size the host asked for, read by the ResizeObserver for the aspect ratio.
   const appliedSize = useRef<ChartSize>(size);
+  // The size the chart was last given, by creation or resize(). The
+  // ResizeObserver skips widths the chart already has: it reports once as
+  // soon as it starts watching, and again after every resize the host
+  // makes, and a needless resize() would cut short running transitions.
+  const givenSize = useRef<ChartSize>(size);
   const { width, height } = size;
 
   // Create the chart once per factory, at the current size.
@@ -40,6 +45,7 @@ export function useChart<D, O extends ChartOptions>(
     chartRef.current = chart;
     applied.current = { options };
     appliedSize.current = size;
+    givenSize.current = size;
     container.replaceChildren(chart);
 
     // Tell the chart when its container changes width, keeping the aspect
@@ -50,7 +56,12 @@ export function useChart<D, O extends ChartOptions>(
       observer = new ResizeObserver(([entry]) => {
         const shown = entry.contentRect.width;
         const aspect = appliedSize.current.height / appliedSize.current.width;
-        if (shown > 0) chart.resize?.({ width: shown, height: shown * aspect });
+        // Less than half a pixel is rounding, not a new size.
+        if (!(shown > 0) || Math.abs(shown - givenSize.current.width) < 0.5) {
+          return;
+        }
+        givenSize.current = { width: shown, height: shown * aspect };
+        chart.resize?.(givenSize.current);
       });
       observer.observe(container);
     }
@@ -72,6 +83,7 @@ export function useChart<D, O extends ChartOptions>(
     const previous = appliedSize.current;
     if (previous.width === width && previous.height === height) return;
     appliedSize.current = { width, height };
+    givenSize.current = { width, height };
     chart.resize?.({ width, height });
   }, [factory, width, height]);
 

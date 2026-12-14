@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import type { ChartSize } from "@charts/contract";
 import histogram from "@charts/histogram";
 import type { OptionsOf } from "@charts/registry";
@@ -77,4 +77,74 @@ test("does not resize for an equal size written inline", () => {
   const before = container.innerHTML;
   rerender(<View size={{ width: 300, height: 300 }} />);
   expect(container.innerHTML).toBe(before);
+});
+
+describe("with a ResizeObserver", () => {
+  /** Reports a width for every observer, as the browser would. */
+  let report: (width: number) => void;
+  const resized = vi.fn();
+
+  beforeEach(() => {
+    const observers: ResizeObserverCallback[] = [];
+    report = (width) =>
+      act(() =>
+        observers.forEach((callback) =>
+          callback(
+            [{ contentRect: { width } } as ResizeObserverEntry],
+            {} as ResizeObserver,
+          ),
+        ),
+      );
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          observers.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    resized.mockClear();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A histogram whose resize() calls are counted. */
+  const counted: typeof histogram = (init) => {
+    const chart = histogram(init);
+    const resize = chart.resize!;
+    return Object.assign(chart, {
+      resize: (size: ChartSize) => {
+        resized(size);
+        resize(size);
+      },
+    });
+  };
+  function Counted({ size }: { size: ChartSize }) {
+    const ref = useChart(counted, size, data, histogramOptions);
+    return <div ref={ref} />;
+  }
+
+  test("the first report, at the chart's own width, does not resize it", () => {
+    render(<Counted size={{ width: 300, height: 300 }} />);
+    report(300);
+    report(300.2);
+    expect(resized).not.toHaveBeenCalled();
+  });
+
+  test("a narrower container resizes the chart, keeping its shape", () => {
+    const { container } = render(
+      <Counted size={{ width: 600, height: 300 }} />,
+    );
+    report(400);
+    expect(resized).toHaveBeenCalledTimes(1);
+    expect(viewBoxOf(container)).toEqual([0, 0, 400, 200]);
+  });
+
+  test("a new size from the host resizes once, not again on the report", () => {
+    const { rerender } = render(<Counted size={{ width: 300, height: 300 }} />);
+    rerender(<Counted size={{ width: 600, height: 300 }} />);
+    report(600);
+    expect(resized).toHaveBeenCalledTimes(1);
+  });
 });
