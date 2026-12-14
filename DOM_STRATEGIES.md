@@ -71,7 +71,7 @@ The contract fixes each of these: the chart builds its elements once, `update` j
 
 `src/dom-strategies/D3OwnsDom.tsx` is the whole strategy on the React side: it takes `data`, a chart type and the chart's options as props and hosts the chart through `useChart`. Nothing else in it is specific to D3.
 
-The charts: histogram, line, bar (with each value written at its bar), pie, time series (a line over dates with a symbol at each value) and force graph. The bar, pie, time series and force graph are ported from the earlier `goatstone/d3-frame`, rewritten as contract charts. The force graph's simulation moves its own elements on every tick; React does not re-render, and `destroy()` stops the simulation.
+The charts: histogram, line, bar (with each value written at its bar), pie, time series (a line over dates with a symbol at each value), force graph and hierarchy map. The bar, pie, time series and force graph are ported from the earlier `goatstone/d3-frame`, rewritten as contract charts. The force graph's simulation moves its own elements on every tick; React does not re-render, and `destroy()` stops the simulation. The hierarchy map is a two-sided mind map of a tree: `d3.tree()` places the nodes, `d3.linkHorizontal()` draws the links, every node can be a link with hover text, and below a width set in `chart.css` (a container query) the same tree is shown as nested lists. It is the model for the collasenglish.xyz grammar map ([#26](https://github.com/goatstone/d3-strategy/issues/26)).
 
 `App.tsx` owns the data, the size and the controls, so the same controls can drive any strategy. Three rows of buttons (`ChoiceControl`) choose the chart type, the data set and the size. The data sets, sizes and animation settings are defined in `src/presets.ts`, the chart types in `src/charts/registry.ts`.
 
@@ -88,7 +88,7 @@ Charts draw different kinds of data: a histogram draws a list of numbers, a bar 
 - **Charts and data sets declare their shape.** Each entry in `src/charts/registry.ts` names the shape its chart draws, and each data set in `src/presets.ts` names the shape of its data. The types check both: a chart entry whose factory draws a different shape, or a data set whose data does not match its tag, fails to compile.
 - **Only fitting data is offered.** The Data buttons show only the data sets with the chart's shape (`src/matching.ts`). Changing to a chart that cannot draw the current data set selects the first one it can, so every chart type stays selectable.
 - **The data keeps its tag.** `App` holds the data together with its shape (`ShapedData`), and `D3OwnsDom` checks that the shape is the one the chart draws before passing the data on.
-- **Each shape has its own animation.** `jitterShaped` (`src/jitter.ts`) moves the values and keeps everything else: labels and dates stay, so a bar or a point keeps its node. A graph has no values to move, so `animates("graph")` is false: choosing the force graph turns the animation off and disables its button.
+- **Each shape has its own animation.** `jitterShaped` (`src/jitter.ts`) moves the values and keeps everything else: labels and dates stay, so a bar or a point keeps its node. A graph or a tree has no values to move, so `animates` is false for both shapes: choosing the force graph or the hierarchy map turns the animation off and disables its button.
 
 ### Trade-offs
 
@@ -100,7 +100,7 @@ Charts draw different kinds of data: a histogram draws a list of numbers, a bar 
 | File | Role |
 |---|---|
 | `src/charts/contract.ts` | The contract's types |
-| `src/charts/histogram.ts`, `lineChart.ts`, `barChart.ts`, `pieChart.ts`, `timeSeries.ts`, `forceGraph.ts` | Charts that follow the contract |
+| `src/charts/histogram.ts`, `lineChart.ts`, `barChart.ts`, `pieChart.ts`, `timeSeries.ts`, `forceGraph.ts`, `hierarchyMap.ts` | Charts that follow the contract |
 | `src/charts/format.ts` | Number and date formats for axes and labels, in the `locale` option's language |
 | `src/charts/shapes.ts` | The data shapes, by name ([Data shapes](#data-shapes)) |
 | `src/charts/registry.ts` | The list of charts, with labels for the UI and the shape each one draws |

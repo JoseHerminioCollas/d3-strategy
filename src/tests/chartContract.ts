@@ -11,6 +11,11 @@ export type ContractFixture<D> = {
   empty: D;
   /** CSS selector for the chart's data marks, such as "rect.bin". */
   marks: string;
+  /**
+   * The chart's height follows its content with these options (rule 10),
+   * so only the viewBox width is checked against the size.
+   */
+  contentHeight?: boolean;
 };
 
 const size = { width: 300, height: 300 };
@@ -37,6 +42,13 @@ export function describeChartContract<D, O extends ChartOptions>(
     ...more,
   });
   const make = () => factory({ ...size, ...options() });
+  /** The viewBox the size gives: its height may follow the content. */
+  const expectViewBox = (svg: Element, width: number, height: number) => {
+    const [x, y, w, h] = viewBoxOf(svg);
+    expect([x, y, w]).toEqual([0, 0, width]);
+    if (fixture.contentHeight) expect(h).toBeGreaterThan(0);
+    else expect(h).toBe(height);
+  };
   const marksOf = (chart: Element) =>
     Array.from(chart.querySelectorAll(fixture.marks));
 
@@ -158,7 +170,7 @@ export function describeChartContract<D, O extends ChartOptions>(
     test("an <svg> gets its viewBox from width and height (rule 10)", (ctx) => {
       const svg = make().querySelector("svg");
       if (!svg) return ctx.skip();
-      expect(viewBoxOf(svg)).toEqual([0, 0, size.width, size.height]);
+      expectViewBox(svg, size.width, size.height);
     });
 
     test("resize() re-lays out and keeps the marks (rule 10)", (ctx) => {
@@ -169,7 +181,7 @@ export function describeChartContract<D, O extends ChartOptions>(
       chart.resize({ width: size.width * 2, height: size.height });
       const svg = chart.querySelector("svg");
       if (svg) {
-        expect(viewBoxOf(svg)).toEqual([0, 0, size.width * 2, size.height]);
+        expectViewBox(svg, size.width * 2, size.height);
       }
       const after = marksOf(chart);
       expect(after).toHaveLength(marks.length);

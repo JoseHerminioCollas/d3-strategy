@@ -19,6 +19,17 @@ export type GraphLink = { source: string; target: string };
 /** Nodes and the links between them. */
 export type Graph = { nodes: GraphNode[]; links: GraphLink[] };
 
+/**
+ * A node in a tree, with its children. `href` makes the node a link and
+ * `description` is its hover text.
+ */
+export type TreeNode = {
+  name: string;
+  href?: string;
+  description?: string;
+  children?: TreeNode[];
+};
+
 export type Shapes = {
   /** A list of numbers, such as measurements. */
   numbers: number[];
@@ -28,6 +39,8 @@ export type Shapes = {
   dated: DatedValue[];
   /** Nodes and links, such as packages and their dependencies. */
   graph: Graph;
+  /** A tree from one root, such as a topic and its parts. */
+  hierarchy: TreeNode;
 };
 
 export type Shape = keyof Shapes;

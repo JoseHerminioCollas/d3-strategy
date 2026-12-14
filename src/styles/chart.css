@@ -94,3 +94,77 @@
 .chart .nodes {
   color: var(--chart-mark);
 }
+
+/* Hierarchy map: pills for the root and branches, dots for the leaves.
+   Below the width set here the map gives way to the same tree as nested
+   lists; the chart is a size container, so the query uses its own width. */
+.chart.hierarchy-map {
+  --chart-pill: var(--chart-mark);
+  --chart-pill-text: #fff;
+  --chart-hover: rgb(0 0 139 / 0.08);
+
+  container-type: inline-size;
+}
+/* A branch's box is invisible but takes the pointer, so hovering anywhere
+   in the branch, or focusing one of its links, tints it. */
+.chart .branch .box {
+  fill: transparent;
+  transition: fill 150ms;
+}
+.chart .branch:hover .box,
+.chart .branch:focus-within .box {
+  fill: var(--chart-hover);
+}
+.chart .map .links {
+  color: var(--chart-link);
+  stroke-width: 1;
+}
+.chart .node-root rect,
+.chart .node-branch rect {
+  fill: var(--chart-pill);
+}
+.chart .node-root text,
+.chart .node-branch text {
+  fill: var(--chart-pill-text);
+  font-weight: 600;
+}
+.chart .node-leaf circle {
+  fill: var(--chart-mark);
+}
+.chart .node-leaf text {
+  fill: var(--chart-text);
+}
+.chart a.node[href]:hover rect,
+.chart a.node[href]:focus-visible rect {
+  opacity: 0.8;
+}
+.chart a.node[href]:hover text,
+.chart a.node[href]:focus-visible text {
+  text-decoration: underline;
+}
+.chart .tree-list {
+  display: none;
+  padding: 0.5em 1em;
+  text-align: start;
+  background: var(--chart-background);
+  border-radius: 0.5em;
+}
+.chart .tree-list a {
+  color: var(--chart-mark);
+}
+.chart .tree-list p {
+  margin: 0;
+  font-weight: 600;
+}
+.chart .tree-list ul {
+  margin: 0.25em 0 0.5em;
+  padding-left: 1.25em;
+}
+@container (width < 320px) {
+  .chart.hierarchy-map svg {
+    display: none;
+  }
+  .chart .tree-list {
+    display: block;
+  }
+}

@@ -45,10 +45,11 @@ export const jitterDated = (
   data.map((d) => ({ ...d, value: jitterOne(d.value, maxStep, random) }));
 
 /**
- * Whether the demo animation can change data of this shape. A graph has
- * no values to move, so its charts are not animated.
+ * Whether the demo animation can change data of this shape. A graph and a
+ * hierarchy have no values to move, so their charts are not animated.
  */
-export const animates = (shape: Shape) => shape !== "graph";
+export const animates = (shape: Shape) =>
+  shape !== "graph" && shape !== "hierarchy";
 
 /**
  * The demo animation for data of any shape: moves the values and keeps
@@ -74,6 +75,7 @@ export const jitterShaped = (
         data: jitterDated(shaped.data, maxStep, random),
       };
     case "graph":
+    case "hierarchy":
       return shaped;
   }
 };

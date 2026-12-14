@@ -20,3 +20,12 @@ export const timeSeriesOptions: OptionsOf<"timeSeries"> = {
   ...testOptions,
   symbol: "circle",
 };
+
+export const hierarchyMapOptions: OptionsOf<"hierarchy"> = {
+  ...testOptions,
+  fontSize: 10,
+  wrapWidth: 7,
+  measure: (text, fontSize) => text.length * fontSize * 0.5,
+  fitHeight: true,
+  paddingY: 10,
+};

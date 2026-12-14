@@ -4,6 +4,7 @@
 import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
 import barChart from "./barChart";
 import forceGraph from "./forceGraph";
+import hierarchyMap from "./hierarchyMap";
 import histogram from "./histogram";
 import lineChart from "./lineChart";
 import pieChart from "./pieChart";
@@ -35,6 +36,11 @@ export const charts = {
     factory: timeSeries,
   }),
   force: entry({ label: "Force graph", shape: "graph", factory: forceGraph }),
+  hierarchy: entry({
+    label: "Hierarchy map",
+    shape: "hierarchy",
+    factory: hierarchyMap,
+  }),
 };
 
 export type ChartType = keyof typeof charts;

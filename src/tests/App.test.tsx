@@ -139,3 +139,16 @@ test("credits the author in the footer, with links to their site and the code", 
     screen.getByRole("link", { name: "Source on GitHub" }),
   ).toHaveAttribute("href", "https://github.com/goatstone/d3-strategy");
 });
+
+test("the hierarchy map draws D3's modules by purpose, without animation", () => {
+  const { container } = render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Hierarchy map" }));
+  expect(
+    screen.getByRole("button", { name: "D3 modules by purpose" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Animation ON" })).toBeDisabled();
+  expect(container.querySelectorAll("a.node-leaf")).toHaveLength(21);
+  expect(
+    screen.getByRole("img", { name: "Hierarchy map of 28 nodes" }),
+  ).toBeInTheDocument();
+});
