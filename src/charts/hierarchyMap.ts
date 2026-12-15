@@ -139,10 +139,10 @@ const hierarchyMap: ChartFactory<TreeNode, HierarchyMapOptions> = ({
         ? s.transition().duration(duration)
         : s) as unknown as S;
 
-    const { top, groups, bounds } = hierarchyLayout(data, opts);
+    const layout = hierarchyLayout(data, opts);
     // A map drawn on an empty chart is placed at once and fades in; a map
     // that changes moves to its new place.
-    const fitted = fit(bounds);
+    const fitted = fit(layout.bounds);
     viewHeight = fitted.height;
     (drawn ? animate(plot) : plot).attr("transform", fitted.transform);
     (drawn ? animate(svg) : svg).attr("viewBox", [
@@ -151,7 +151,7 @@ const hierarchyMap: ChartFactory<TreeNode, HierarchyMapOptions> = ({
       size.width,
       viewHeight,
     ]);
-    drawn = groups.length > 0 || top !== undefined;
+    drawn = layout.groups.length > 0 || layout.root !== undefined;
     const position = (d: Placed) => `translate(${d.x},${d.y})`;
 
     /** Joins the nodes `nodes` gives for each parent's datum. */
@@ -209,7 +209,7 @@ const hierarchyMap: ChartFactory<TreeNode, HierarchyMapOptions> = ({
 
     const branchGroups = branchLayer
       .selectAll<SVGGElement, Group>("g.branch")
-      .data(groups, (d) => d.key)
+      .data(layout.groups, (d) => d.key)
       .join((enter) => {
         const g = enter.append("g").attr("class", "branch");
         g.append("rect").attr("class", "box");
@@ -246,10 +246,10 @@ const hierarchyMap: ChartFactory<TreeNode, HierarchyMapOptions> = ({
       .attr("opacity", 1);
 
     drawNodes(branchGroups.select<SVGGElement>("g.nodes"), (d) => d.nodes);
-    drawNodes(rootLayer, () => (top ? [top] : []));
+    drawNodes(rootLayer, () => (layout.root ? [layout.root] : []));
 
     // The same tree as nested lists.
-    const shown = top ? [data] : [];
+    const shown = layout.root ? [data] : [];
     list
       .selectAll("p.tree-root")
       .data(shown)

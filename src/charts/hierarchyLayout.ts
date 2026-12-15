@@ -105,7 +105,7 @@ const drop = (top: number, x: number, y: number) =>
 export function hierarchyLayout(
   data: TreeNode,
   { fontSize: fs, wrapWidth, measure }: HierarchyLayoutOptions,
-): { top?: Placed; groups: Group[]; bounds: Bounds } {
+): { root?: Placed; groups: Group[]; bounds: Bounds } {
   const branches = data.children ?? [];
   if (!data.name && branches.length === 0) {
     return { groups: [], bounds: { left: 0, right: 0, top: 0, bottom: 0 } };
@@ -155,7 +155,7 @@ export function hierarchyLayout(
   // The root's pill sits above the first row; branches leave from its bottom.
   const rootBottom = -pad.gap;
   const rootY = rootBottom - rootHeight / 2;
-  const top: Placed = {
+  const root: Placed = {
     key: `root:${data.name}`,
     kind: "root",
     node: data,
@@ -289,12 +289,12 @@ export function hierarchyLayout(
   }
 
   return {
-    top,
+    root,
     groups,
     bounds: {
       left: Math.max(extent[-1], rootWidth / 2),
       right: Math.max(extent[1], rootWidth / 2),
-      top: rootY - top.height / 2,
+      top: rootY - root.height / 2,
       bottom,
     },
   };

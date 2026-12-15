@@ -33,9 +33,9 @@ const allNodes = (groups: { nodes: Placed[] }[]) =>
 
 describe("hierarchyLayout", () => {
   it("places the root, every branch and every leaf", () => {
-    const { top, groups } = hierarchyLayout(tree, options);
-    expect(top?.kind).toBe("root");
-    expect(top?.x).toBe(0);
+    const { root, groups } = hierarchyLayout(tree, options);
+    expect(root?.kind).toBe("root");
+    expect(root?.x).toBe(0);
     expect(groups.map((g) => g.nodes[0].node.name)).toEqual(
       tree.children!.map((b) => b.name),
     );
@@ -83,8 +83,8 @@ describe("hierarchyLayout", () => {
   });
 
   it("gives every node but the root a link from its parent", () => {
-    const { top, groups } = hierarchyLayout(tree, options);
-    expect(top?.path).toBeUndefined();
+    const { root, groups } = hierarchyLayout(tree, options);
+    expect(root?.path).toBeUndefined();
     for (const n of allNodes(groups)) {
       expect(n.path).toMatch(/^M/);
     }
