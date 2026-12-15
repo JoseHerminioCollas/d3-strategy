@@ -57,9 +57,14 @@ Some charts keep their layout in a file of its own: the positions, sizes and lin
 | `src/charts/shapes.ts` | The data types, including the `TreeNode` the layout takes. It imports nothing. |
 
 2. **Copy the files** in the table above into the site, side by side, without changes.
-3. **Install the D3 modules** they import: `npm install d3-hierarchy d3-shape`.
+3. **Install the D3 modules** they import: `npm install d3-hierarchy d3-shape`. These packages ship no TypeScript types, so a TypeScript site also needs `npm install -D @types/d3-hierarchy @types/d3-shape`.
 4. **Write `measure`** for the site's font (see rule 2 below).
-5. **Draw the chart.** Write the site's own components (React server components, for example) that call the layout at build time and turn its result into SVG: a group per branch, its link paths, and text and links for each node. This is the chart's drawing code; this repo supplies only the layout. The layout's `bounds` give the SVG's `viewBox`: `-left top left+right bottom-top`.
+5. **Draw the chart.** Write the site's own components (React server components, for example) that call the layout at build time and turn its result into SVG. This is the chart's drawing code; this repo supplies only the layout. `hierarchyLayout(tree, options)` returns:
+   - `top`: the root node.
+   - `groups`: one per branch, each with `nodes` (the branch first, then its leaves) and `box`, the rectangle behind them that hover can tint.
+   - `bounds`: `left`, `right`, `top` and `bottom`. They give the SVG's `viewBox`: `-left top left+right bottom-top`.
+
+   Each node (`Placed`) has its position (`x`, `y`), `kind` (`root`, `branch` or `leaf`), `side` (`1` right of the root, `-1` left), its label as `lines` (one or two, with their `y`), the size of its label's pill (`width`, `height`) and `fontSize`, the `TreeNode` it came from (`node`, for `href` and `description`), and `path`, the link from its parent (the root has none). The types in `hierarchyLayout.ts` describe every field, and `src/charts/hierarchyMap.ts` draws the same result with D3, so it shows what goes where.
 
 Rules for a layout file:
 
