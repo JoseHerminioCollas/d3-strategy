@@ -5,7 +5,7 @@
  * can also call it at build time and draw static SVG from the result.
  *
  * Another project can copy it unchanged, with shapes.ts for the `TreeNode`
- * type (as collasenglish.xyz does): it needs only d3-hierarchy and d3-shape.
+ * type: it needs only d3-hierarchy and d3-shape.
  */
 import { hierarchy, tree } from "d3-hierarchy";
 import { linkHorizontal } from "d3-shape";

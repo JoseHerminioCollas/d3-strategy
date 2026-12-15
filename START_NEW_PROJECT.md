@@ -1,4 +1,4 @@
-# Starting a new project from this repo
+# Starting a new project or adding to an existing project from this repo
 
 This repository is meant to be the starting point for new D3 projects. Starting a real project from it is how that is being tested, so expect the steps below to change.
 
@@ -23,7 +23,7 @@ Then remove the demo parts you don't need:
 
 A chart can be drawn at one of two times. At **runtime** it is drawn in the visitor's browser on every page load: the page ships D3 and the chart code, and the chart can update, animate and respond to the user. On a server-rendered page, such as a Next.js page, the chart's space is reserved and the chart draws on the client. At **build time** it is drawn once, in Node, while the site is built: the page ships plain SVG with real links, needs no JavaScript, and its data is fixed until the next build. [Build time](DOM_STRATEGIES.md#build-time) compares the two.
 
-## Add a chart to an existing project at runtime
+### Add a chart to an existing project at runtime
 
 1. **Copy the core files.** They import only D3, React (the adapter) and Vitest (the tests), plus the chart's own helper files named in the last row:
 
@@ -43,7 +43,7 @@ A chart can be drawn at one of two times. At **runtime** it is drawn in the visi
 7. **Get the data ready and pass it in.** Each chart takes one data shape and knows nothing about the app: the histogram and line chart take `number[]`, the others the types in `shapes.ts` (`LabelledValue[]`, `DatedValue[]`, `Graph`, `TreeNode`). The app's own code turns its API results, files or state into that shape, and chooses the labels. Then it shows the chart with `const ref = useChart(histogram, { width: 600, height: 300 }, data, options)` on a `<div ref={ref} />`. To update the chart, pass a new array or object: `useChart` compares data by reference, so a change made in place is not drawn.
 8. **Write each chart** as described in [CONTRACT.md](CONTRACT.md), and port D3 examples with [Porting a D3 example](CONTRACT.md#porting-a-d3-example).
 
-## Add a chart to an existing project at build time
+### Add a chart to an existing project at build time
 
 Steps:
 
@@ -66,5 +66,3 @@ Rules for a layout file:
 1. **It stands alone.** It imports only D3 modules and `shapes.ts`, so the two files are copied without changes. The chart (`hierarchyMap.ts`) imports it, so the demo and its tests cover the same code.
 2. **It never measures the page.** The host passes a `measure(text, fontSize, kind)` function: an estimate in the demo, or widths from the font's own metrics in a site.
 3. **The copy is not edited.** When the layout changes here, copy the file again. Changes the site needs go into this repo first.
-
-[collasenglish.xyz](https://github.com/JoseHerminioCollas/collasenglish.xyz) is the first project to use this. Its grammar mind map (`/en/grammar/map/`) builds the map's `TreeNode` from its grammar content (`app/_lib/sectionTree.ts`) and copies `hierarchyLayout.ts` and `shapes.ts` to `app/_lib/`. It measures labels with Geist's character widths and draws the SVG in a React server component.
