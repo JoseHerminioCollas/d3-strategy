@@ -25,7 +25,8 @@ A chart can be drawn at one of two times. At **runtime** it is drawn in the visi
 
 ### Add a chart to an existing project at runtime
 
-1. **Copy the core files.** They import only D3, React (the adapter) and Vitest (the tests), plus the chart's own helper files named in the last row:
+1. **Add a placeholder for the chart.** Make the page or component where the chart will go, with its route, title and text, and an empty element sized for the chart. Check that it loads, links and builds before any chart code goes in; each later step then adds one piece to a page that already works.
+2. **Copy the core files.** They import only D3, React (the adapter) and Vitest (the tests), plus the chart's own helper files named in the last row:
 
 | File | Role |
 |---|---|
@@ -35,19 +36,20 @@ A chart can be drawn at one of two times. At **runtime** it is drawn in the visi
 | `src/styles/chart.css` | Chart colors as CSS custom properties |
 | `src/charts/histogram.ts` with `src/charts/format.ts`, or another chart in `src/charts/` | A chart to use as a pattern. Copy the files it imports with it: `format.ts` for the histogram, line chart and time series; `shapes.ts` for the bar chart (which needs `format.ts` too), pie chart and force graph; `hierarchyLayout.ts` and `shapes.ts` for the hierarchy map. |
 
-2. **Install D3 and the test tools:** `npm install d3` and `npm install -D @types/d3 vitest jsdom`.
-3. **Add the `@charts` alias.** `useChart.ts` and `chartContract.ts` import `@charts/contract`. Add it in both `vite.config.ts` (`resolve.alias`) and `tsconfig.json` (`paths`), as this repo does, or change the imports to relative paths. With the alias only in Vite, `tsc` fails.
-4. **Set up Vitest** as in this repo's `vite.config.ts`: `test: { globals: true, environment: "jsdom" }`, and add `"vitest/globals"` to `types` in `tsconfig.json`. The conformance suite creates elements with `document`, so it needs jsdom.
-5. **Write a test for each chart.** `src/tests/histogram.test.ts` is the pattern, but it imports `./options`, which depends on this repo's chart registry; write the options in the test instead. Charts hold no defaults (CONTRACT.md rule 4), so pass every option, for example `{ margin: 30, duration: 0, label: "Histogram", thresholds: 5 }`.
-6. **Import `chart.css`** once in the app (this repo does it in `src/App.tsx`). Charts draw a `.chart` element and take their colors from its custom properties.
-7. **Get the data ready and pass it in.** Each chart takes one data shape and knows nothing about the app: the histogram and line chart take `number[]`, the others the types in `shapes.ts` (`LabelledValue[]`, `DatedValue[]`, `Graph`, `TreeNode`). The app's own code turns its API results, files or state into that shape, and chooses the labels. Then it shows the chart with `const ref = useChart(histogram, { width: 600, height: 300 }, data, options)` on a `<div ref={ref} />`. To update the chart, pass a new array or object: `useChart` compares data by reference, so a change made in place is not drawn.
-8. **Write each chart** as described in [CONTRACT.md](CONTRACT.md), and port D3 examples with [Porting a D3 example](CONTRACT.md#porting-a-d3-example).
+3. **Install D3 and the test tools:** `npm install d3` and `npm install -D @types/d3 vitest jsdom`.
+4. **Add the `@charts` alias.** `useChart.ts` and `chartContract.ts` import `@charts/contract`. Add it in both `vite.config.ts` (`resolve.alias`) and `tsconfig.json` (`paths`), as this repo does, or change the imports to relative paths. With the alias only in Vite, `tsc` fails.
+5. **Set up Vitest** as in this repo's `vite.config.ts`: `test: { globals: true, environment: "jsdom" }`, and add `"vitest/globals"` to `types` in `tsconfig.json`. The conformance suite creates elements with `document`, so it needs jsdom.
+6. **Write a test for each chart.** `src/tests/histogram.test.ts` is the pattern, but it imports `./options`, which depends on this repo's chart registry; write the options in the test instead. Charts hold no defaults (CONTRACT.md rule 4), so pass every option, for example `{ margin: 30, duration: 0, label: "Histogram", thresholds: 5 }`.
+7. **Import `chart.css`** once in the app (this repo does it in `src/App.tsx`). Charts draw a `.chart` element and take their colors from its custom properties.
+8. **Get the data ready and pass it in.** Each chart takes one data shape and knows nothing about the app: the histogram and line chart take `number[]`, the others the types in `shapes.ts` (`LabelledValue[]`, `DatedValue[]`, `Graph`, `TreeNode`). The app's own code turns its API results, files or state into that shape, and chooses the labels. Then it shows the chart with `const ref = useChart(histogram, { width: 600, height: 300 }, data, options)` on a `<div ref={ref} />`. To update the chart, pass a new array or object: `useChart` compares data by reference, so a change made in place is not drawn.
+9. **Write each chart** as described in [CONTRACT.md](CONTRACT.md), and port D3 examples with [Porting a D3 example](CONTRACT.md#porting-a-d3-example).
 
 ### Add a chart to an existing project at build time
 
 Steps:
 
-1. **Get the data ready.** The layout takes only its data shape, here a `TreeNode` (`name`, and optionally `href`, `description` and `children`), and knows nothing about the site. The site's own code turns its content, files or database into that shape first, before any D3 runs: it chooses the labels, the links and the hover text. Build this and check it before going further.
+1. **Add a placeholder for the chart.** Make the page where the chart will go, with its route, title, description and text, and no chart yet. Check that it loads, links and builds (a static export included) before any layout code goes in; each later step then adds one piece to a page that already works.
+2. **Get the data ready.** The layout takes only its data shape, here a `TreeNode` (`name`, and optionally `href`, `description` and `children`), and knows nothing about the site. The site's own code turns its content, files or database into that shape first, before any D3 runs: it chooses the labels, the links and the hover text. Build this and check it before going further.
 
 Some charts keep their layout in a file of its own: the positions, sizes and link paths, computed with no DOM. A site that renders its pages at build time, such as a Next.js static export, can copy only that file. It computes the layout while building, and the site's own components (React, for example) draw static SVG from the result, so the page works without JavaScript. The demo's chart calls the same layout at runtime, in the browser, and draws it with D3; [Build time](DOM_STRATEGIES.md#build-time) explains the difference and why the layout takes a `measure` function.
 
@@ -56,10 +58,10 @@ Some charts keep their layout in a file of its own: the positions, sizes and lin
 | `src/charts/hierarchyLayout.ts` | The hierarchy map's layout: `hierarchyLayout(tree, options)` returns the root, each branch with its leaves and hover box, and the map's bounds. It needs only `d3-hierarchy` and `d3-shape`. |
 | `src/charts/shapes.ts` | The data types, including the `TreeNode` the layout takes. It imports nothing. |
 
-2. **Copy the files** in the table above into the site, side by side, without changes.
-3. **Install the D3 modules** they import: `npm install d3-hierarchy d3-shape`. These packages ship no TypeScript types, so a TypeScript site also needs `npm install -D @types/d3-hierarchy @types/d3-shape`.
-4. **Write `measure`** for the site's font (see rule 2 below).
-5. **Draw the chart.** Write the site's own components (React server components, for example) that call the layout at build time and turn its result into SVG. This is the chart's drawing code; this repo supplies only the layout. `hierarchyLayout(tree, options)` returns:
+3. **Copy the files** in the table above into the site, side by side, without changes.
+4. **Install the D3 modules** they import: `npm install d3-hierarchy d3-shape`. These packages ship no TypeScript types, so a TypeScript site also needs `npm install -D @types/d3-hierarchy @types/d3-shape`.
+5. **Write `measure`** for the site's font (see rule 2 below).
+6. **Draw the chart.** Write the site's own components (React server components, for example) that call the layout at build time and turn its result into SVG. This is the chart's drawing code; this repo supplies only the layout. `hierarchyLayout(tree, options)` returns:
    - `top`: the root node.
    - `groups`: one per branch, each with `nodes` (the branch first, then its leaves) and `box`, the rectangle behind them that hover can tint.
    - `bounds`: `left`, `right`, `top` and `bottom`. They give the SVG's `viewBox`: `-left top left+right bottom-top`.
