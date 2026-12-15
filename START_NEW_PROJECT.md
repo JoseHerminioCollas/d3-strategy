@@ -21,6 +21,8 @@ Then remove the demo parts you don't need:
 
 ## Add a chart to an existing project
 
+A chart's work is divided into layout and drawing. The layout turns data into positions, sizes and paths, with no DOM, so the same code runs at runtime, in the browser, and at build time, in Node. The drawing turns that result into elements, and depends on when it runs: D3 draws in the browser, and a site's framework (React, for example) draws while the site is built. This separation is what lets a site copy the layout file unchanged into a build-time framework and write only its own drawing.
+
 A chart can be drawn at one of two times. At **runtime** it is drawn in the visitor's browser on every page load: the page ships D3 and the chart code, and the chart can update, animate and respond to the user. On a server-rendered page, such as a Next.js page, the chart's space is reserved and the chart draws on the client. At **build time** it is drawn once, in Node, while the site is built: the page ships plain SVG with real links, needs no JavaScript, and its data is fixed until the next build. [Build time](DOM_STRATEGIES.md#build-time) compares the two.
 
 ### Add a chart to an existing project at runtime
@@ -49,24 +51,25 @@ A chart can be drawn at one of two times. At **runtime** it is drawn in the visi
 Steps:
 
 1. **Add a placeholder for the chart.** Make the page where the chart will go, with its route, title, description and text, and no chart yet. Check that it loads, links and builds (a static export included) before any layout code goes in; each later step then adds one piece to a page that already works.
-2. **Get the data ready.** The layout takes only its data shape, here a `TreeNode` (`name`, and optionally `href`, `description` and `children`), and knows nothing about the site. The site's own code turns its content, files or database into that shape first, before any D3 runs: it chooses the labels, the links and the hover text. Build this and check it before going further.
+2. **Get the data ready.** The layout takes only its data shape and knows nothing about the site. The shapes are types in `src/charts/shapes.ts`, which imports nothing: copy it into the site now, without changes, for the type. For the hierarchy map the shape is a `TreeNode` (`name`, and optionally `href`, `description` and `children`). The site's own code turns its content, files or database into that shape first, before any D3 runs: it chooses the labels, the links and the hover text. Build this and check it before going further.
 
-Some charts keep their layout in a file of its own: the positions, sizes and link paths, computed with no DOM. A site that renders its pages at build time, such as a Next.js static export, can copy only that file. It computes the layout while building, and the site's own components (React, for example) draw static SVG from the result, so the page works without JavaScript. The demo's chart calls the same layout at runtime, in the browser, and draws it with D3; [Build time](DOM_STRATEGIES.md#build-time) explains the difference and why the layout takes a `measure` function.
+A chart can keep its layout in a file of its own: the positions, sizes and link paths, computed with no DOM. A site that renders its pages at build time, such as a Next.js static export, can copy only that file. It computes the layout while building, and the site's own components (React, for example) draw static SVG from the result, so the page works without JavaScript. The demo's chart calls the same layout at runtime, in the browser, and draws it with D3; [Build time](DOM_STRATEGIES.md#build-time) explains the difference and why the layout takes a `measure` function.
 
-| File | Role |
+Only the hierarchy map has a layout file so far. Every other chart in `src/charts/` computes its layout and draws it in one file, so to use one at build time, split its layout into a file of its own in this repo first, following the rules below, as [#26](https://github.com/goatstone/d3-strategy/issues/26) did for the hierarchy map. The steps are the same for any layout file; the hierarchy map's names are given as the example.
+
+| Layout file | Role |
 |---|---|
 | `src/charts/hierarchyLayout.ts` | The hierarchy map's layout: `hierarchyLayout(tree, options)` returns the root, each branch with its leaves and hover box, and the map's bounds. It needs only `d3-hierarchy` and `d3-shape`. |
-| `src/charts/shapes.ts` | The data types, including the `TreeNode` the layout takes. It imports nothing. |
 
-3. **Copy the files** in the table above into the site, side by side, without changes.
-4. **Install the D3 modules** they import: `npm install d3-hierarchy d3-shape`. These packages ship no TypeScript types, so a TypeScript site also needs `npm install -D @types/d3-hierarchy @types/d3-shape`.
+3. **Copy the layout file** into the site next to `shapes.ts` (copied in step 2), without changes. For the hierarchy map: `src/charts/hierarchyLayout.ts`.
+4. **Install the D3 modules** the layout file imports. For the hierarchy map: `npm install d3-hierarchy d3-shape`. These packages ship no TypeScript types, so a TypeScript site also needs `npm install -D @types/d3-hierarchy @types/d3-shape`.
 5. **Write `measure`** for the site's font (see rule 2 below).
-6. **Draw the chart.** Write the site's own components (React server components, for example) that call the layout at build time and turn its result into SVG. This is the chart's drawing code; this repo supplies only the layout. `hierarchyLayout(tree, options)` returns:
+6. **Draw the chart.** Write the site's own components (React server components, for example) that call the layout at build time and turn its result into SVG. This is the chart's drawing code; this repo supplies only the layout. The layout file's types describe what it returns, and the chart that uses it in `src/charts/` draws the same result with D3, so it shows what goes where. For the hierarchy map, `hierarchyLayout(tree, options)` returns:
    - `top`: the root node.
    - `groups`: one per branch, each with `nodes` (the branch first, then its leaves) and `box`, the rectangle behind them that hover can tint.
    - `bounds`: `left`, `right`, `top` and `bottom`. They give the SVG's `viewBox`: `-left top left+right bottom-top`.
 
-   Each node (`Placed`) has its position (`x`, `y`), `kind` (`root`, `branch` or `leaf`), `side` (`1` right of the root, `-1` left), its label as `lines` (one or two, with their `y`), the size of its label's pill (`width`, `height`) and `fontSize`, the `TreeNode` it came from (`node`, for `href` and `description`), and `path`, the link from its parent (the root has none). The types in `hierarchyLayout.ts` describe every field, and `src/charts/hierarchyMap.ts` draws the same result with D3, so it shows what goes where.
+   Each node (`Placed`) has its position (`x`, `y`), `kind` (`root`, `branch` or `leaf`), `side` (`1` right of the root, `-1` left), its label as `lines` (one or two, with their `y`), the size of its label's pill (`width`, `height`) and `fontSize`, the `TreeNode` it came from (`node`, for `href` and `description`), and `path`, the link from its parent (the root has none). `src/charts/hierarchyMap.ts` is the chart that draws it with D3.
 
 Rules for a layout file:
 
