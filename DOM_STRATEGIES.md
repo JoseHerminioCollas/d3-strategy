@@ -17,14 +17,14 @@ Each strategy's React code is a file in `src/dom-strategies/`, named after the s
 
 | | D3 owns the DOM | React renders, D3 computes | Hybrid | Build time |
 |---|---|---|---|---|
-| **Who creates the chart's elements** | D3, inside a root element the chart returns | React, as JSX | React for the marks, D3 for the axes | D3, ahead of time; the page ships static SVG |
-| **What D3 is used for** | Everything: scales, shapes, joins, axes, transitions | Scales and shapes only (math) | Math, axes and transitions | Layout and drawing, once |
+| **Who creates the chart's elements** | D3, inside a root element the chart returns | React, as JSX | React for the marks, D3 for the axes | The site's own components (React, for example), while the site is built; the page ships static SVG |
+| **What D3 is used for** | Everything: scales, shapes, joins, axes, transitions | Scales and shapes only (math) | Math, axes and transitions | Layout math only (positions, sizes, link paths), once per build |
 | **Transitions** | D3 transitions, from the previous state | Not D3's; CSS or a React animation library | D3 transitions on elements React also renders, which needs care | None (static) |
-| **D3 examples carry over** | Yes, after splitting into build-once and per-update parts ([Porting a D3 example](CONTRACT.md#porting-a-d3-example)) | No; marks are rewritten as JSX | Partly (axes, transitions) | Yes, run once in Node |
+| **D3 examples carry over** | Yes, after splitting into build-once and per-update parts ([Porting a D3 example](CONTRACT.md#porting-a-d3-example)) | No; marks are rewritten as JSX | Partly (axes, transitions) | The layout does; the drawing is rewritten for the site |
 | **Works without React** | Yes: the chart is a plain module; React is one host | No | No | Yes: the output is plain SVG |
 | **Needs JavaScript in the browser** | Yes | Yes | Yes | No |
 | **Server rendering** | Not directly; reserve the chart's space and draw on the client | Yes | Partly | Yes, it is already rendered |
-| **Testing** | Call the chart and check its DOM; one shared conformance suite | Render components and check the output | Both | Check the generated SVG |
+| **Testing** | Call the chart and check its DOM; one shared conformance suite | Render components and check the output | Both | Call the layout and check its result, with no DOM (`src/tests/hierarchyLayout.test.ts`) |
 | **Use it when** | By default, for any chart that updates, animates or is interactive | A few static marks inside React UI, or the page must be server rendered | Rarely; only when marks must be React components and axes or transitions should stay D3 | The data is known before publishing and the chart must work without JavaScript |
 
 ## D3 owns the DOM
@@ -153,10 +153,19 @@ The planned example documents where this works and where the two collide.
 
 ## Build time
 
-**A contrast.** The layout is computed before publishing (for example a tree with `d3-hierarchy`) and the page ships static SVG with real links. No D3 and no JavaScript run in the browser. The grammar map on collasenglish.xyz does this with this repo's `src/charts/hierarchyLayout.ts`, the same layout the hierarchy map chart uses: the site copies the file and draws the SVG from its result (see [Only a layout, for a page drawn at build time](README.md#only-a-layout-for-a-page-drawn-at-build-time)).
+**A contrast.** The other strategies answer *who* owns the DOM; this one answers *when* the chart is drawn.
+
+- **Runtime:** the chart runs in the visitor's browser on every page load. The page ships D3 and the chart code; the chart draws into the real DOM and can update, animate and respond to the user. Every chart in this repo's demo works this way, the hierarchy map included.
+- **Build time:** the work is done once, in Node, while the site is built (for example a Next.js static export). The result is written into the HTML as plain SVG. The data is fixed until the next build.
+
+So build time combines with an answer to *who*: a layout file drawn by the site's own components is [React renders, D3 computes](#react-renders-d3-computes) run at build time, which is how that strategy meets "the chart must be server rendered". The plan in [#5](https://github.com/goatstone/d3-strategy/issues/5), a whole contract chart run in jsdom, would be [D3 owns the DOM](#d3-owns-the-dom) run at build time. The comparison table above describes the first, which is the one in use.
+
+In practice: the layout is computed before publishing (for example a tree with `d3-hierarchy`) and the page ships static SVG with real links. No D3 and no JavaScript run in the browser. The grammar map on collasenglish.xyz does this with this repo's `src/charts/hierarchyLayout.ts`, the same layout the hierarchy map chart uses: the site copies the file and draws the SVG from its result (see [Add a chart to an existing project at build time](START_NEW_PROJECT.md#add-a-chart-to-an-existing-project-at-build-time)).
 
 - **For:** works without JavaScript; fast; links and text are real HTML, so they can be indexed and followed.
 - **Against:** the data must be known before publishing; no animation or interaction beyond links and CSS.
+
+One layout serves both times. `hierarchyMap.ts` calls `hierarchyLayout()` in the browser and draws the result with D3; collasenglish.xyz calls the same function in Node and draws the result with React server components. This is why the layout takes a `measure` function instead of measuring text itself: at build time there is no page to measure in, so a site passes widths from its font's metrics, and the demo passes an estimate (CONTRACT.md rule 10).
 
 A layout file shares only the layout: the site writes its own drawing code. The example planned in [#5](https://github.com/goatstone/d3-strategy/issues/5) tries sharing the drawing too, by running a whole contract chart in Node with jsdom, so the same chart code serves both live and build-time output.
 
