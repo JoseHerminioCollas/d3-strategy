@@ -63,8 +63,7 @@ Only the hierarchy map has a layout file so far. Every other chart in `src/chart
 
 3. **Copy the layout file** into the site next to `shapes.ts` (copied in step 2), without changes. For the hierarchy map: `src/charts/hierarchyLayout.ts`.
 4. **Install the D3 modules** the layout file imports. For the hierarchy map: `npm install d3-hierarchy d3-shape`. These packages ship no TypeScript types, so a TypeScript site also needs `npm install -D @types/d3-hierarchy @types/d3-shape`.
-5. **Write `measure`** for the site's font (see rule 2 below).
-6. **Draw the chart.** Write the site's own components (React server components, for example) that call the layout at build time and turn its result into SVG. This is the chart's drawing code; this repo supplies only the layout. The layout file's types describe what it returns, and the chart that uses it in `src/charts/` draws the same result with D3, so it shows what goes where. For the hierarchy map, `hierarchyLayout(tree, options)` returns:
+5. **Draw the chart.** Write the site's own components (React server components, for example) that call the layout at build time and turn its result into SVG. This is the chart's drawing code; this repo supplies only the layout. The layout's options include `measure`, which the site writes for its own font (see rule 2 below); nothing uses it until the layout is called, so write it in this step and check it on the page, where each label should fit its pill. The layout file's types describe what it returns, and the chart that uses it in `src/charts/` draws the same result with D3, so it shows what goes where. For the hierarchy map, `hierarchyLayout(tree, options)` returns:
    - `top`: the root node.
    - `groups`: one per branch, each with `nodes` (the branch first, then its leaves) and `box`, the rectangle behind them that hover can tint.
    - `bounds`: `left`, `right`, `top` and `bottom`. They give the SVG's `viewBox`: `-left top left+right bottom-top`.
