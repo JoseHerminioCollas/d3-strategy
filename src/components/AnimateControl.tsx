@@ -1,46 +1,44 @@
-/**
- * @fileoverview Receive React state variables for control
- *
- * @param {boolean} animationOn
- * @param {(value: boolean) => void} setAnimationOn
- * @param {boolean} [disabled] The current data cannot be animated
- * @returns {JSX.Element}
- */
-
 type AnimateControlProps = {
+  label: string;
   animationOn: boolean;
   setAnimationOn: (value: boolean) => void;
-  /** The current data cannot be animated: the button is shown but off. */
-  disabled?: boolean;
 };
 
-const text = {
-  on: "Animation ON",
-  off: "Animation OFF",
-  disabled: "This chart's data has no animation",
-};
+/** Play when off (what a click does), pause when on. Hidden from screen readers. */
+const Icon = ({ on }: { on: boolean }) => (
+  <svg className="icon" viewBox="0 0 10 10" aria-hidden="true">
+    {on ? (
+      <>
+        <rect x="1.5" y="1" width="2.5" height="8" />
+        <rect x="6" y="1" width="2.5" height="8" />
+      </>
+    ) : (
+      <path d="M2 1 L9 5 L2 9 Z" />
+    )}
+  </svg>
+);
 
-const AnimateControl: React.FC<AnimateControlProps> = ({
+/**
+ * A label like the drop-downs' titles, and a button that is only the symbol.
+ * The label names the button; aria-pressed says whether the animation is on,
+ * and the filled background and the play/pause icon show it.
+ */
+const AnimateControl = ({
+  label,
   animationOn,
   setAnimationOn,
-  disabled = false,
-}) => {
-  return (
-    <section>
-      {!animationOn && (
-        <button
-          onClick={() => setAnimationOn(true)}
-          disabled={disabled}
-          title={disabled ? text.disabled : undefined}
-        >
-          {text.on}
-        </button>
-      )}
-      {animationOn && (
-        <button onClick={() => setAnimationOn(false)}>{text.off}</button>
-      )}
-    </section>
-  );
-};
+}: AnimateControlProps) => (
+  <label className="control">
+    <span className="control-title">{label}</span>
+    <button
+      type="button"
+      className="icon-button"
+      aria-pressed={animationOn}
+      onClick={() => setAnimationOn(!animationOn)}
+    >
+      <Icon on={animationOn} />
+    </button>
+  </label>
+);
 
 export default AnimateControl;

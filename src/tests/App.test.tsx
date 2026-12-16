@@ -1,23 +1,27 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import App from "../App";
 
+const select = (name: string) => screen.getByRole("combobox", { name });
+const option = (name: string) => screen.getByRole("option", { name });
+const choose = (control: string, label: string) =>
+  fireEvent.change(select(control), {
+    target: { value: (option(label) as HTMLOptionElement).value },
+  });
+const expectSelected = (label: string) =>
+  expect((option(label) as HTMLOptionElement).selected).toBe(true);
+const animate = () => screen.getByRole("button", { name: "Animate" });
+
 test("shows the histogram first", () => {
   const { container } = render(<App />);
-  expect(screen.getByRole("button", { name: "Histogram" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  expectSelected("Histogram");
   expect(container.querySelectorAll(".chart")).toHaveLength(1);
   expect(container.querySelectorAll("rect.bin").length).toBeGreaterThan(0);
 });
 
 test("switches to the line chart", () => {
   const { container } = render(<App />);
-  fireEvent.click(screen.getByRole("button", { name: "Line" }));
-  expect(screen.getByRole("button", { name: "Line" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  choose("Chart", "Line");
+  expectSelected("Line");
   expect(container.querySelectorAll(".chart")).toHaveLength(1);
   expect(container.querySelector("path.line")).not.toBeNull();
   expect(container.querySelector("rect.bin")).toBeNull();
@@ -30,20 +34,19 @@ test("labels the chart for screen readers", () => {
   ).toBeInTheDocument();
 });
 
-test("has a control to turn the animation on", () => {
+test("toggles the animation with one button", () => {
   render(<App />);
-  expect(
-    screen.getByRole("button", { name: "Animation ON" }),
-  ).toBeInTheDocument();
+  expect(animate()).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(animate());
+  expect(animate()).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(animate());
+  expect(animate()).toHaveAttribute("aria-pressed", "false");
 });
 
 test("switches the data set", () => {
   render(<App />);
-  fireEvent.click(screen.getByRole("button", { name: "Test scores" }));
-  expect(screen.getByRole("button", { name: "Test scores" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  choose("Data", "Test scores");
+  expectSelected("Test scores");
   expect(
     screen.getByRole("img", { name: "Histogram of 25 values" }),
   ).toBeInTheDocument();
@@ -52,11 +55,11 @@ test("switches the data set", () => {
 test("switches the size without replacing the chart", () => {
   const { container } = render(<App />);
   const chart = container.querySelector(".chart");
-  fireEvent.click(screen.getByRole("button", { name: "Wide" }));
+  choose("Size", "Wide");
   expect(container.querySelector(".chart")).toBe(chart);
   expect(
     container
-      .querySelector("svg")!
+      .querySelector(".chart svg")!
       .getAttribute("viewBox")!
       .split(/[\s,]+/)
       .map(Number),
@@ -66,19 +69,16 @@ test("switches the size without replacing the chart", () => {
 test("offers only the data sets the chart can draw", () => {
   render(<App />);
   expect(
-    screen.getByRole("button", { name: "Test scores" }),
+    screen.getByRole("option", { name: "Test scores" }),
   ).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Fruit sales" })).toBeNull();
+  expect(screen.queryByRole("option", { name: "Fruit sales" })).toBeNull();
 });
 
 test("switching to the bar chart switches to data it can draw", () => {
   const { container } = render(<App />);
-  fireEvent.click(screen.getByRole("button", { name: "Bar" }));
-  expect(screen.getByRole("button", { name: "Fruit sales" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  expect(screen.queryByRole("button", { name: "Sample" })).toBeNull();
+  choose("Chart", "Bar");
+  expectSelected("Fruit sales");
+  expect(screen.queryByRole("option", { name: "Sample" })).toBeNull();
   expect(container.querySelectorAll("rect.bar")).toHaveLength(5);
   expect(
     screen.getByRole("img", { name: "Bar of 5 values" }),
@@ -87,36 +87,33 @@ test("switching to the bar chart switches to data it can draw", () => {
 
 test("keeps the data set when the new chart can draw it", () => {
   render(<App />);
-  fireEvent.click(screen.getByRole("button", { name: "Test scores" }));
-  fireEvent.click(screen.getByRole("button", { name: "Line" }));
-  expect(screen.getByRole("button", { name: "Test scores" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  choose("Data", "Test scores");
+  choose("Chart", "Line");
+  expectSelected("Test scores");
 });
 
 test("draws the pie chart from labelled data", () => {
   const { container } = render(<App />);
-  fireEvent.click(screen.getByRole("button", { name: "Pie" }));
+  choose("Chart", "Pie");
   expect(container.querySelectorAll("path.slice")).toHaveLength(5);
 });
 
 test("draws the time series from dated data", () => {
   const { container } = render(<App />);
-  fireEvent.click(screen.getByRole("button", { name: "Time series" }));
-  expect(screen.getByRole("button", { name: "Quality level" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  choose("Chart", "Time series");
+  expectSelected("Quality level");
   expect(container.querySelectorAll("path.point")).toHaveLength(14);
 });
 
-test("the force graph turns the animation off and names nodes and links", () => {
+test("the force graph hides the animation control and names nodes and links", () => {
   const { container } = render(<App />);
-  fireEvent.click(screen.getByRole("button", { name: "Animation ON" }));
-  fireEvent.click(screen.getByRole("button", { name: "Force graph" }));
-  const animate = screen.getByRole("button", { name: "Animation ON" });
-  expect(animate).toBeDisabled();
+  fireEvent.click(animate());
+  choose("Chart", "Force graph");
+  expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
+  // Back on a chart that animates, the control returns, switched off.
+  choose("Chart", "Histogram");
+  expect(animate()).toHaveAttribute("aria-pressed", "false");
+  choose("Chart", "Force graph");
   expect(container.querySelectorAll("g.node")).toHaveLength(21);
   expect(
     screen.getByRole("img", {
@@ -142,11 +139,9 @@ test("credits the author in the footer, with links to their site and the code", 
 
 test("the hierarchy map draws D3's modules by purpose, without animation", () => {
   const { container } = render(<App />);
-  fireEvent.click(screen.getByRole("button", { name: "Hierarchy map" }));
-  expect(
-    screen.getByRole("button", { name: "D3 modules by purpose" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("button", { name: "Animation ON" })).toBeDisabled();
+  choose("Chart", "Hierarchy map");
+  expectSelected("D3 modules by purpose");
+  expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
   expect(container.querySelectorAll("a.node-leaf")).toHaveLength(21);
   expect(
     screen.getByRole("img", { name: "Hierarchy map of 28 nodes" }),

@@ -300,6 +300,14 @@ export const messages = {
         return `${chart} of ${data.length} values`;
     }
   },
+  /** The titles of the drop-downs in the control bar. */
+  chart: "Chart",
+  data: "Data",
+  size: "Size",
+  /** The animation toggle's name; aria-pressed tells whether it is on. */
+  animate: "Animate",
+  /** The name of the group that holds the controls. */
+  controls: "Chart controls",
 };
 
 /** Who made the site and where its code lives, shown in the footer. */

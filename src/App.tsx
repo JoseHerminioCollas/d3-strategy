@@ -3,6 +3,7 @@ import { charts, type ChartType } from "@charts/registry";
 import type { ShapedData } from "@charts/shapes";
 import AnimateControl from "@components/AnimateControl";
 import Footer from "@components/Footer";
+import Reveal from "@components/Reveal";
 import ChoiceControl from "@components/ChoiceControl";
 import { choicesFrom } from "@components/choices";
 import D3OwnsDom from "./dom-strategies/D3OwnsDom";
@@ -68,14 +69,47 @@ const App = () => {
 
   return (
     <>
-      <h1>
-        <img
-          className="logo"
-          src={`${import.meta.env.BASE_URL}logo.svg`}
-          alt=""
-        />
-        D3 Strategy
-      </h1>
+      <header className="site-header">
+        <h1>
+          <img
+            className="logo"
+            src={`${import.meta.env.BASE_URL}logo.svg`}
+            alt=""
+          />
+          D3 Strategy
+        </h1>
+        <div id="controls" role="group" aria-label={messages.controls}>
+          <ChoiceControl
+            title={messages.chart}
+            choices={chartChoices}
+            selected={chartType}
+            onSelect={selectChart}
+          />
+          <ChoiceControl
+            title={messages.data}
+            choices={datasetChoices.filter(({ value }) =>
+              fits(chartType, value),
+            )}
+            allChoices={datasetChoices}
+            selected={datasetKey}
+            onSelect={selectDataset}
+          />
+          <ChoiceControl
+            title={messages.size}
+            choices={sizeChoices}
+            selected={sizeKey}
+            onSelect={setSizeKey}
+          />
+          {/* Only charts whose data can move offer the animation. */}
+          <Reveal open={animates(charts[chartType].shape)}>
+            <AnimateControl
+              label={messages.animate}
+              animationOn={animationOn}
+              setAnimationOn={setAnimationOn}
+            />
+          </Reveal>
+        </div>
+      </header>
       <main className="layout">
         <D3OwnsDom
           data={data}
@@ -86,33 +120,6 @@ const App = () => {
           }}
           size={sizes[sizeKey].size}
         />
-        <section id="controls">
-          <ChoiceControl
-            title="Chart type"
-            choices={chartChoices}
-            selected={chartType}
-            onSelect={selectChart}
-          />
-          <ChoiceControl
-            title="Data"
-            choices={datasetChoices.filter(({ value }) =>
-              fits(chartType, value),
-            )}
-            selected={datasetKey}
-            onSelect={selectDataset}
-          />
-          <ChoiceControl
-            title="Size"
-            choices={sizeChoices}
-            selected={sizeKey}
-            onSelect={setSizeKey}
-          />
-          <AnimateControl
-            animationOn={animationOn}
-            setAnimationOn={setAnimationOn}
-            disabled={!animates(charts[chartType].shape)}
-          />
-        </section>
       </main>
       <Footer {...site} />
     </>
