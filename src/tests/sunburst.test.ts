@@ -40,3 +40,58 @@ test("writes a name only where it fits", () => {
   small.update(tree);
   expect(shown(big)).toBeGreaterThan(shown(small));
 });
+
+const lopsided = {
+  name: "Life",
+  children: [
+    { name: "Bacteria" },
+    {
+      name: "Eukaryotes",
+      children: [
+        { name: "Plants", children: [{ name: "Mosses" }, { name: "Ferns" }] },
+        {
+          name: "Animals",
+          children: [{ name: "Fish" }, { name: "Birds" }, { name: "Bats" }],
+        },
+      ],
+    },
+  ],
+};
+
+const segments = (chart: Element) =>
+  Object.fromEntries(
+    Array.from(chart.querySelectorAll("path.segment"), (p) => [
+      p.querySelector("title")!.textContent!.replace(/ \(\d+\)$/, ""),
+      p,
+    ]),
+  );
+
+test("colors by the level below a child that holds nearly every leaf", () => {
+  const chart = sunburst({ width: 300, height: 300, ...testOptions });
+  chart.update(lopsided);
+  const color = (name: string) =>
+    segments(chart)[name].getAttribute("data-color");
+  // Eukaryotes holds 5 of 6 leaves, so its children are the groups.
+  expect(color("Eukaryotes")).toBeNull();
+  expect(
+    new Set([color("Bacteria"), color("Plants"), color("Animals")]).size,
+  ).toBe(3);
+  expect(color("Mosses")).toBe(color("Plants"));
+  expect(color("Bats")).toBe(color("Animals"));
+});
+
+test("runs a shallow leaf's segment out to the edge", () => {
+  const chart = sunburst({ width: 300, height: 300, ...testOptions });
+  chart.update(lopsided);
+  const outer = (name: string) => {
+    // The arc's outer radius is the largest distance in its path.
+    const d = segments(chart)[name].getAttribute("d")!;
+    const numbers = d.match(/-?[\d.]+(e-?\d+)?/g)!.map(Number);
+    let most = 0;
+    for (let i = 0; i + 1 < numbers.length; i++) {
+      most = Math.max(most, Math.hypot(numbers[i], numbers[i + 1]));
+    }
+    return most;
+  };
+  expect(outer("Bacteria")).toBeCloseTo(outer("Bats"), 0);
+});

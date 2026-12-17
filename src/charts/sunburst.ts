@@ -36,9 +36,10 @@ const segmentOf = (p: Part): Segment => ({
 /**
  * The tree as rings: the root a disc in the middle, each level a ring
  * further out, each node a segment spanning its leaves, every leaf the same
- * angle. Segments take the color of their top-level group. A segment's name
- * runs outward along it where it fits; every segment has its name as hover
- * text.
+ * angle. A leaf's segment reaches the outer edge, however deep it is.
+ * Segments take the color of their group (treeParts.ts). A segment's name
+ * runs outward along it where it fits, or else along its ring; every
+ * segment has its name as hover text.
  */
 const sunburst: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
   const root = d3.create("div").attr("class", "chart").attr("role", "img");
@@ -78,6 +79,9 @@ const sunburst: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
     const placed = tree
       ? d3.partition<TreeNode>().size([2 * Math.PI, radius])(tree)
       : null;
+    // Leaves above the deepest level reach the edge too, so the rim is
+    // whole and a shallow leaf has room for its name.
+    for (const leaf of placed?.leaves() ?? []) leaf.y1 = radius;
     const parts = placed?.descendants() ?? [];
 
     const paths = segments
@@ -118,18 +122,27 @@ const sunburst: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
     // the left half so it reads left to right. The root's sits flat in the
     // middle.
     const middle = (p: Part) => (p.x0 + p.x1) / 2;
-    const fits = (p: Part) =>
-      !p.parent
-        ? textWidth(p.data.name) <= 2 * p.y1
-        : textWidth(p.data.name) + 2 * inset <= p.y1 - p.y0 &&
-          (p.x1 - p.x0) * ((p.y0 + p.y1) / 2) >= minNameArc;
+    const thickness = (p: Part) => p.y1 - p.y0;
+    const arcLength = (p: Part) => (p.x1 - p.x0) * ((p.y0 + p.y1) / 2);
+    /** How the name fits: out along the segment, along its ring, or not. */
+    const fit = (p: Part): "out" | "along" | null => {
+      const w = textWidth(p.data.name) + 2 * inset;
+      if (!p.parent) return textWidth(p.data.name) <= 2 * p.y1 ? "out" : null;
+      if (w <= thickness(p) && arcLength(p) >= minNameArc) return "out";
+      if (w <= arcLength(p) && thickness(p) >= minNameArc) return "along";
+      return null;
+    };
     const place = (p: Part) => {
       if (!p.parent) return null;
       const degrees = (middle(p) * 180) / Math.PI;
       const r = (p.y0 + p.y1) / 2;
-      return `rotate(${degrees - 90}) translate(${r},0) rotate(${
-        degrees < 180 ? 0 : 180
-      })`;
+      const at = `rotate(${degrees - 90}) translate(${r},0)`;
+      // Along the ring the name is turned across the segment, and on the
+      // lower half turned the other way, so it is never upside down.
+      if (fit(p) === "along") {
+        return `${at} rotate(${degrees > 90 && degrees < 270 ? -90 : 90})`;
+      }
+      return `${at} rotate(${degrees < 180 ? 0 : 180})`;
     };
     const texts = names
       .selectAll<SVGTextElement, Part>("text")
@@ -143,7 +156,7 @@ const sunburst: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
           .attr("transform", place),
       )
       .text((p) => p.data.name)
-      .attr("display", (p) => (fits(p) ? null : "none"));
+      .attr("display", (p) => (fit(p) ? null : "none"));
     (smooth ? texts.transition().duration(duration) : texts).attr(
       "transform",
       place,

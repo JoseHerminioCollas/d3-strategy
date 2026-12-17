@@ -37,16 +37,55 @@ export const nodeKey = (node: d3.HierarchyNode<TreeNode>) =>
     .map((n) => n.data.name)
     .join("/");
 
+/** A node holding more than this share of the leaves is split into groups. */
+const dominantShare = 0.75;
+
+/** Each tree's group depth, worked out once per tree. */
+const groupDepths = new WeakMap<d3.HierarchyNode<TreeNode>, number>();
+
 /**
- * The palette color, 1 to paletteSize, of the top-level group a node is
- * in: each child of the root and everything under it share one color. The
- * root itself has none.
+ * The level whose nodes are the color groups: the shallowest one where no
+ * node holds nearly all the leaves (dominantShare). In most trees that is
+ * the root's children; in one where a single child holds nearly everything,
+ * such as Eukaryotes in a tree of life, it is a level further down.
+ */
+function groupDepth(root: d3.HierarchyNode<TreeNode>): number {
+  let depth = groupDepths.get(root);
+  if (depth === undefined) {
+    const total = root.leaves().length;
+    const nodes = root.descendants();
+    depth = 1;
+    while (
+      nodes.some(
+        (n) =>
+          n.depth === depth &&
+          n.children &&
+          n.leaves().length > total * dominantShare,
+      )
+    ) {
+      depth++;
+    }
+    groupDepths.set(root, depth);
+  }
+  return depth;
+}
+
+/**
+ * The palette color, 1 to paletteSize, of the group a node is in: each
+ * node at the group depth (see groupDepth) and everything under it share
+ * one color, as does each leaf above that depth. The nodes above the
+ * groups, the root among them, have none.
  */
 export function groupColor(node: d3.HierarchyNode<TreeNode>): number | null {
-  if (!node.parent) return null;
   const path = node.ancestors();
-  const top = path[path.length - 2];
-  return (top.parent!.children!.indexOf(top) % paletteSize) + 1;
+  const root = path[path.length - 1];
+  const depth = groupDepth(root);
+  const group = path.find((n) => n.depth <= depth)!;
+  if (group.depth < depth && group.children) return null;
+  const groups = root
+    .descendants()
+    .filter((n) => n.depth === depth || (n.depth < depth && !n.children));
+  return (groups.indexOf(group) % paletteSize) + 1;
 }
 
 /** A node's name and the number of leaves under it, as hover text. */
