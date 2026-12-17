@@ -135,4 +135,101 @@ describe("hierarchyLayout", () => {
       bounds: { left: 0, right: 0, top: 0, bottom: 0 },
     });
   });
+
+  describe("a deeper tree, with leaves at different depths", () => {
+    const deep: TreeNode = {
+      name: "Life",
+      children: [
+        { name: "Bacteria" },
+        { name: "Archaea" },
+        {
+          name: "Eukaryotes",
+          children: [
+            {
+              name: "Plants",
+              children: [{ name: "Mosses" }, { name: "Ferns" }],
+            },
+            {
+              name: "Animals",
+              children: [
+                { name: "Insects" },
+                {
+                  name: "Mammals",
+                  children: [{ name: "Primates" }, { name: "Bats" }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const { groups, bounds } = hierarchyLayout(deep, options);
+    const nodes = allNodes(groups);
+    const byName = new Map(nodes.map((n) => [n.node.name, n]));
+
+    it("places every node, a pill for each parent and a dot for each leaf", () => {
+      expect(nodes).toHaveLength(11);
+      for (const n of nodes) {
+        expect(n.kind).toBe(n.node.children ? "branch" : "leaf");
+      }
+      expect(groups.map((g) => g.nodes.length)).toEqual([1, 1, 9]);
+    });
+
+    it("puts each level a column further out", () => {
+      const out = (name: string) => Math.abs(byName.get(name)!.x);
+      expect(out("Plants")).toBeGreaterThan(out("Eukaryotes"));
+      expect(out("Mammals")).toBeGreaterThan(out("Insects"));
+      expect(out("Primates")).toBeGreaterThan(out("Mammals"));
+    });
+
+    it("keeps nodes in the same column apart", () => {
+      for (const side of [1, -1]) {
+        const columns = d3Group(
+          nodes.filter((n) => n.side === side),
+          (n) => Math.round(Math.abs(n.x)),
+        );
+        for (const column of columns) {
+          const ys = column.map((n) => n.y).sort((a, b) => a - b);
+          for (let i = 1; i < ys.length; i++) {
+            expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(
+              options.fontSize * 1.4 - 1e-9,
+            );
+          }
+        }
+      }
+    });
+
+    it("keeps every node inside its box, and the boxes apart and in bounds", () => {
+      for (const { box, nodes } of groups) {
+        for (const n of nodes) {
+          expect(n.y).toBeGreaterThan(box.y);
+          expect(n.y).toBeLessThan(box.y + box.height);
+          expect(n.x).toBeGreaterThanOrEqual(box.x);
+          expect(n.x).toBeLessThanOrEqual(box.x + box.width);
+        }
+        expect(box.x).toBeGreaterThanOrEqual(-bounds.left);
+        expect(box.x + box.width).toBeLessThanOrEqual(bounds.right);
+        expect(box.y + box.height).toBeLessThanOrEqual(bounds.bottom);
+      }
+      for (const side of [1, -1]) {
+        const boxes = groups
+          .filter((g) => g.nodes[0].side === side)
+          .map((g) => g.box);
+        for (let i = 1; i < boxes.length; i++) {
+          expect(boxes[i].y).toBeGreaterThanOrEqual(
+            boxes[i - 1].y + boxes[i - 1].height,
+          );
+        }
+      }
+    });
+  });
 });
+
+/** Items grouped by a key, in the order the keys first appear. */
+function d3Group<T>(items: T[], key: (item: T) => number): T[][] {
+  const groups = new Map<number, T[]>();
+  for (const item of items) {
+    groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);
+  }
+  return [...groups.values()];
+}

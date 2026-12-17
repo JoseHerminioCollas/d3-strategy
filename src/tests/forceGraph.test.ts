@@ -61,14 +61,25 @@ test("keeps every node inside the margin", () => {
   }
 });
 
-test("resize moves the graph with its center, without a new layout", () => {
+test("resize stretches the graph to the new box", () => {
   const chart = make();
   chart.update(graph);
-  const node = chart.querySelector("g.node")!;
-  const [x] = /translate\(([-\d.e]+)/.exec(positionOf(node)!)!.slice(1);
-  chart.resize?.({ width: 400, height: 300 });
-  const [moved] = /translate\(([-\d.e]+)/.exec(positionOf(node)!)!.slice(1);
-  expect(Number(moved)).toBeCloseTo(Number(x) + 50);
+  const xs = () =>
+    Array.from(chart.querySelectorAll("g.node"), (g) =>
+      Number(/translate\(([-\d.e]+)/.exec(positionOf(g)!)![1]),
+    );
+  const before = xs();
+  chart.resize?.({ width: 600, height: 200 });
+  const after = xs();
+  // Wider: the graph spreads out across the new width.
+  expect(Math.max(...after) - Math.min(...after)).toBeGreaterThan(
+    Math.max(...before) - Math.min(...before),
+  );
+  // Every node is inside the new box.
+  for (const x of after) {
+    expect(x).toBeGreaterThan(0);
+    expect(x).toBeLessThan(600);
+  }
 });
 
 test("the simulation stops ticking after destroy() (rule 8)", async () => {

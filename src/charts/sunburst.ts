@@ -1,0 +1,180 @@
+// src/charts/sunburst.ts
+import * as d3 from "d3";
+import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
+import type { TreeNode } from "./shapes";
+import {
+  groupColor,
+  nodeKey,
+  nodeTitle,
+  textWidth,
+  toHierarchy,
+} from "./treeParts";
+
+type Part = d3.HierarchyRectangularNode<TreeNode>;
+
+/** The shape of one ring segment, as d3.arc draws it. */
+type Segment = {
+  startAngle: number;
+  endAngle: number;
+  innerRadius: number;
+  outerRadius: number;
+};
+
+/** The least arc length, at a segment's middle, for its name to fit across. */
+const minNameArc = 11;
+
+/** Space at each end of a segment's name. */
+const inset = 3;
+
+const segmentOf = (p: Part): Segment => ({
+  startAngle: p.x0,
+  endAngle: p.x1,
+  innerRadius: p.y0,
+  outerRadius: p.y1,
+});
+
+/**
+ * The tree as rings: the root a disc in the middle, each level a ring
+ * further out, each node a segment spanning its leaves, every leaf the same
+ * angle. Segments take the color of their top-level group. A segment's name
+ * runs outward along it where it fits; every segment has its name as hover
+ * text.
+ */
+const sunburst: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
+  const root = d3.create("div").attr("class", "chart").attr("role", "img");
+  const svg = root.append("svg");
+  const plot = svg.append("g");
+  const segments = plot.append("g").attr("class", "segments");
+  const names = plot.append("g").attr("class", "segment-labels");
+
+  const arc = d3.arc<Segment>().padAngle(0.004).padRadius(100);
+
+  // The shape each segment was last drawn with, so a transition starts there.
+  const drawn = new WeakMap<SVGPathElement, Segment>();
+
+  let size: ChartSize = { width, height };
+  let opts: ChartOptions = initial;
+  let current: TreeNode = { name: "" };
+  let destroyed = false;
+
+  // Rule 4: new options replace the current ones as a whole.
+  function setOptions(options: ChartOptions) {
+    opts = options;
+    root.attr("aria-label", opts.label);
+  }
+
+  function layout() {
+    svg.attr("viewBox", [0, 0, size.width, size.height]);
+    plot.attr("transform", `translate(${size.width / 2},${size.height / 2})`);
+  }
+
+  function render(data: TreeNode, animated: boolean) {
+    current = data;
+    const { duration, margin } = opts;
+    const smooth = animated && duration > 0;
+
+    const radius = Math.max(0, Math.min(size.width, size.height) / 2 - margin);
+    const tree = toHierarchy(data);
+    const placed = tree
+      ? d3.partition<TreeNode>().size([2 * Math.PI, radius])(tree)
+      : null;
+    const parts = placed?.descendants() ?? [];
+
+    const paths = segments
+      .selectAll<SVGPathElement, Part>("path")
+      .data(parts, nodeKey)
+      .join((enter) =>
+        enter
+          .append("path")
+          .attr("class", "segment")
+          .call((p) => p.append("title"))
+          .each(function (p) {
+            // A new segment grows from nothing at its start angle.
+            drawn.set(this, { ...segmentOf(p), endAngle: p.x0 });
+          }),
+      )
+      .attr("data-color", groupColor);
+    paths.select("title").text(nodeTitle);
+    if (smooth) {
+      paths
+        .transition()
+        .duration(duration)
+        .attrTween("d", function (p) {
+          const next = segmentOf(p);
+          const turn = d3.interpolate(drawn.get(this) ?? next, next);
+          drawn.set(this, next);
+          return (t) => arc(turn(t)) ?? "";
+        });
+    } else {
+      paths.each(function (p) {
+        drawn.set(this, segmentOf(p));
+      });
+      paths.attr("d", function () {
+        return arc(drawn.get(this)!);
+      });
+    }
+
+    // A name runs outward from the middle of its segment, turned round on
+    // the left half so it reads left to right. The root's sits flat in the
+    // middle.
+    const middle = (p: Part) => (p.x0 + p.x1) / 2;
+    const fits = (p: Part) =>
+      !p.parent
+        ? textWidth(p.data.name) <= 2 * p.y1
+        : textWidth(p.data.name) + 2 * inset <= p.y1 - p.y0 &&
+          (p.x1 - p.x0) * ((p.y0 + p.y1) / 2) >= minNameArc;
+    const place = (p: Part) => {
+      if (!p.parent) return null;
+      const degrees = (middle(p) * 180) / Math.PI;
+      const r = (p.y0 + p.y1) / 2;
+      return `rotate(${degrees - 90}) translate(${r},0) rotate(${
+        degrees < 180 ? 0 : 180
+      })`;
+    };
+    const texts = names
+      .selectAll<SVGTextElement, Part>("text")
+      .data(parts, nodeKey)
+      .join((enter) =>
+        enter
+          .append("text")
+          .attr("class", "segment-label")
+          .attr("dy", "0.35em")
+          .attr("text-anchor", "middle")
+          .attr("transform", place),
+      )
+      .text((p) => p.data.name)
+      .attr("display", (p) => (fits(p) ? null : "none"));
+    (smooth ? texts.transition().duration(duration) : texts).attr(
+      "transform",
+      place,
+    );
+  }
+
+  function update(data: TreeNode, options?: ChartOptions) {
+    if (destroyed) return;
+    if (options) {
+      setOptions(options);
+      layout();
+    }
+    render(data, true);
+  }
+
+  function resize(next: ChartSize) {
+    if (destroyed) return;
+    size = next;
+    root.selectAll("*").interrupt();
+    layout();
+    render(current, false);
+  }
+
+  function destroy() {
+    destroyed = true;
+    root.selectAll("*").interrupt();
+  }
+
+  setOptions(initial);
+  layout();
+  return Object.assign(root.node()!, { update, resize, destroy });
+};
+
+export default sunburst;

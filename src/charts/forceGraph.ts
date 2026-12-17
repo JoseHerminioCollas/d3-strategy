@@ -2,12 +2,31 @@
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
 import type { Graph } from "./shapes";
+import { textWidth } from "./treeParts";
 
 type SimNode = d3.SimulationNodeDatum & { id: string };
 type SimLink = d3.SimulationLinkDatum<SimNode> & { key: string };
 
 /** Radius of a node's circle. */
 const nodeRadius = 6;
+
+/** How hard nodes are pulled toward the middle of the box. */
+const centerPull = 0.08;
+
+/** Push between nodes, per unit of the box's area each node has. */
+const chargePerArea = 0.02;
+
+/** Nodes closer than this to the margin are pushed back in. */
+const edgeGap = 15;
+
+/** Least distance, up and down, between two names that would overlap. */
+const lineHeight = 14;
+
+/** Space between a node's dot and its name. */
+const nameGap = 3;
+
+/** How much a resize stirs the layout before it settles again. */
+const settleAlpha = 0.3;
 
 /** Ticks run at once when the layout is not animated. */
 const staticTicks = 300;
@@ -34,17 +53,20 @@ const forceGraph: ChartFactory<Graph> = ({ width, height, ...initial }) => {
     .forceLink<SimNode, SimLink>()
     .id((d) => d.id)
     .distance(40);
-  const centerX = d3.forceX<SimNode>().strength(0.08);
-  const centerY = d3.forceY<SimNode>().strength(0.08);
+  const centerX = d3.forceX<SimNode>();
+  const centerY = d3.forceY<SimNode>();
+  const charge = d3.forceManyBody<SimNode>();
   // forceSimulation starts a timer at once; it is stopped until update().
   const simulation = d3
     .forceSimulation<SimNode>()
     .stop()
-    .force("charge", d3.forceManyBody().strength(-120))
+    .force("charge", charge)
     .force("link", link)
     .force("collide", d3.forceCollide(nodeRadius * 2))
     .force("x", centerX)
     .force("y", centerY)
+    .force("labels", labelGap)
+    .force("edges", edgeRoom)
     .on("tick", draw);
 
   let size: ChartSize = { width, height };
@@ -62,18 +84,76 @@ const forceGraph: ChartFactory<Graph> = ({ width, height, ...initial }) => {
 
   function layout() {
     svg.attr("viewBox", [0, 0, size.width, size.height]);
-    centerX.x(size.width / 2);
-    centerY.y(size.height / 2);
+    // The nodes spread to fill the box: they push apart harder in a larger
+    // box, and are pulled to the middle less along its longer side.
+    const { width: w, height: h } = size;
+    centerX.x(w / 2).strength(centerPull * Math.min(1, h / w));
+    centerY.y(h / 2).strength(centerPull * Math.min(1, w / h));
+    charge.strength(-chargePerArea * ((w * h) / Math.max(1, nodes.length)));
+  }
+
+  /**
+   * Pushes nodes near an edge of the box back in, before they reach it,
+   * so they are not pressed flat against the margin.
+   */
+  function edgeRoom(alpha: number) {
+    const { margin } = opts;
+    const room = margin + edgeGap;
+    for (const n of nodes) {
+      const x = n.x ?? 0;
+      const y = n.y ?? 0;
+      const right = x + nodeRadius + nameGap + textWidth(n.id);
+      n.vx =
+        (n.vx ?? 0) +
+        Math.max(0, room - x) * alpha -
+        Math.max(0, right - (size.width - room)) * alpha;
+      n.vy =
+        (n.vy ?? 0) +
+        Math.max(0, room - y) * alpha -
+        Math.max(0, y - (size.height - room)) * alpha;
+    }
+  }
+
+  /**
+   * Pushes apart, up and down, two nodes whose names would overlap: on
+   * about the same line, with the dot-and-name spans meeting.
+   */
+  function labelGap(alpha: number) {
+    const span = (n: SimNode) => [
+      (n.x ?? 0) - nodeRadius,
+      (n.x ?? 0) + nodeRadius + nameGap + textWidth(n.id),
+    ];
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i];
+        const b = nodes[j];
+        const dy = (b.y ?? 0) - (a.y ?? 0);
+        if (Math.abs(dy) >= lineHeight) continue;
+        const [aLeft, aRight] = span(a);
+        const [bLeft, bRight] = span(b);
+        if (aLeft >= bRight || bLeft >= aRight) continue;
+        const push = (lineHeight - Math.abs(dy)) * alpha;
+        const way = dy < 0 ? -1 : 1;
+        a.vy = (a.vy ?? 0) - way * push;
+        b.vy = (b.vy ?? 0) + way * push;
+      }
+    }
   }
 
   /** Moves the elements to the nodes' current positions. */
   function draw() {
     const { margin } = opts;
-    const clamp = (v: number | undefined, max: number) =>
-      Math.max(margin, Math.min(max - margin, v ?? 0));
+    // A node's dot and name stay inside the margin: the dot on every side,
+    // the name to its right.
+    const clamp = (v: number | undefined, lo: number, hi: number) =>
+      Math.max(lo, Math.min(hi, v ?? 0));
     for (const n of nodes) {
-      n.x = clamp(n.x, size.width);
-      n.y = clamp(n.y, size.height);
+      n.x = clamp(
+        n.x,
+        margin + nodeRadius,
+        size.width - margin - nodeRadius - nameGap - textWidth(n.id),
+      );
+      n.y = clamp(n.y, margin + nodeRadius, size.height - margin - nodeRadius);
     }
     nodeGroup
       .selectAll<SVGGElement, SimNode>("g.node")
@@ -95,6 +175,8 @@ const forceGraph: ChartFactory<Graph> = ({ width, height, ...initial }) => {
       .filter((l) => ids.has(l.source) && ids.has(l.target))
       .map((l) => ({ ...l, key: `${l.source}→${l.target}` }));
 
+    // The push between nodes depends on how many there are.
+    layout();
     simulation.nodes(nodes);
     link.links(links);
     // New nodes start near the center rather than at the origin.
@@ -117,7 +199,7 @@ const forceGraph: ChartFactory<Graph> = ({ width, height, ...initial }) => {
         const g = enter.append("g").attr("class", "node");
         g.append("circle").attr("r", nodeRadius).attr("fill", "currentcolor");
         g.append("text")
-          .attr("x", nodeRadius + 3)
+          .attr("x", nodeRadius + nameGap)
           .attr("dy", "0.35em")
           .text((d) => d.id);
         return g;
@@ -148,18 +230,21 @@ const forceGraph: ChartFactory<Graph> = ({ width, height, ...initial }) => {
     render(data, true);
   }
 
-  // A new size moves the whole graph with its center; it is not laid out
-  // again, so nothing jumps.
+  // A new size stretches the graph to the new box, keeping every node's
+  // place relative to the others, then lets it settle a little, without
+  // animation, so the forces fit the new shape: nothing jumps, and a
+  // smaller box does not pin nodes to its edges.
   function resize(next: ChartSize) {
     if (destroyed) return;
-    const dx = (next.width - size.width) / 2;
-    const dy = (next.height - size.height) / 2;
-    size = next;
+    const kx = next.width / Math.max(1, size.width);
+    const ky = next.height / Math.max(1, size.height);
     for (const n of nodes) {
-      n.x = (n.x ?? 0) + dx;
-      n.y = (n.y ?? 0) + dy;
+      n.x = ((n.x ?? 0) - size.width / 2) * kx + next.width / 2;
+      n.y = ((n.y ?? 0) - size.height / 2) * ky + next.height / 2;
     }
+    size = next;
     layout();
+    simulation.stop().alpha(settleAlpha).tick(staticTicks);
     draw();
   }
 

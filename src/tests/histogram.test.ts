@@ -63,3 +63,16 @@ test("leaves a gap between neighboring bars", () => {
   for (let i = 1; i < bars.length; i++)
     expect(bars[i].x - (bars[i - 1].x + bars[i - 1].width)).toBeCloseTo(2);
 });
+
+test("ends the last bin at the largest value's nice tick, not past it", () => {
+  const chart = histogram({ width: 300, height: 300, ...histogramOptions });
+  // The Sample data set: 0 to 100.
+  chart.update([0, 1, 1, 1, 1, 20, 2, 90, 4, 6, 4, 4, 60, 100]);
+  expect(chart.querySelectorAll("rect.bin")).toHaveLength(5);
+  const ticks = Array.from(
+    chart.querySelectorAll(".tick text"),
+    (t) => t.textContent,
+  );
+  expect(ticks).toContain("100");
+  expect(ticks).not.toContain("120");
+});

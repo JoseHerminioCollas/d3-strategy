@@ -42,8 +42,20 @@ test("groups the charts by data shape, alphabetical in each group", () => {
     ["Numbers", ["Beeswarm", "Box plot", "Density", "Histogram"]],
     ["Labelled values", ["Bar", "Donut", "Pie", "Radial bar"]],
     ["Values over time", ["Area", "Calendar heatmap", "Line", "Time series"]],
-    ["Networks", ["Force graph"]],
-    ["Trees", ["Hierarchy map"]],
+    ["Networks", ["Adjacency matrix", "Arc diagram", "Force graph"]],
+    [
+      "Trees",
+      [
+        "Circle packing",
+        "Dendrogram",
+        "Hierarchy map",
+        "Icicle",
+        "Radial tree",
+        "Sunburst",
+        "Tidy tree",
+        "Treemap",
+      ],
+    ],
   ]);
 });
 
@@ -145,6 +157,22 @@ test.each([
   ["Area", "path.area", 1],
   ["Calendar heatmap", "rect.day", 14],
 ])("draws the %s from dated data", (chart, marks, count) => {
+  const { container } = render(<App />);
+  choose("Chart", chart);
+  expect(container.querySelectorAll(marks)).toHaveLength(count);
+});
+
+test.each([
+  ["Arc diagram", "g.arc-node", 21],
+  ["Adjacency matrix", "text.matrix-row", 21],
+  ["Tidy tree", "g.tree-node", 28],
+  ["Dendrogram", "g.tree-node", 28],
+  ["Radial tree", "g.tree-node", 28],
+  ["Treemap", "g.cell", 27],
+  ["Circle packing", "g.pack-node", 28],
+  ["Sunburst", "path.segment", 28],
+  ["Icicle", "g.icicle-node", 28],
+])("draws the %s", (chart, marks, count) => {
   const { container } = render(<App />);
   choose("Chart", chart);
   expect(container.querySelectorAll(marks)).toHaveLength(count);

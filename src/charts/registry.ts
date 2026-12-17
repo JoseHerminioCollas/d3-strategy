@@ -10,11 +10,19 @@ import calendarHeatmap from "./calendarHeatmap";
 import densityChart from "./densityChart";
 import forceGraph from "./forceGraph";
 import hierarchyMap from "./hierarchyMap";
+import adjacencyMatrix from "./adjacencyMatrix";
+import arcDiagram from "./arcDiagram";
+import circlePacking from "./circlePacking";
 import histogram from "./histogram";
+import icicle from "./icicle";
 import pieChart from "./pieChart";
 import radialBar from "./radialBar";
+import radialTree from "./radialTree";
 import type { Shape, Shapes } from "./shapes";
+import sunburst from "./sunburst";
+import tidyTree from "./tidyTree";
 import timeSeries from "./timeSeries";
+import treemap from "./treemap";
 
 /**
  * A chart entry: its factory must draw data of the entry's shape. The
@@ -58,11 +66,45 @@ export const charts = {
     factory: calendarHeatmap,
   }),
   force: entry({ label: "Force graph", shape: "graph", factory: forceGraph }),
+  arcDiagram: entry({
+    label: "Arc diagram",
+    shape: "graph",
+    factory: arcDiagram,
+  }),
+  adjacencyMatrix: entry({
+    label: "Adjacency matrix",
+    shape: "graph",
+    factory: adjacencyMatrix,
+  }),
   hierarchy: entry({
     label: "Hierarchy map",
     shape: "hierarchy",
     factory: hierarchyMap,
   }),
+  tidyTree: entry({
+    label: "Tidy tree",
+    shape: "hierarchy",
+    factory: tidyTree,
+  }),
+  // The same chart as the tidy tree, with every leaf in the last column.
+  dendrogram: entry({
+    label: "Dendrogram",
+    shape: "hierarchy",
+    factory: tidyTree,
+  }),
+  radialTree: entry({
+    label: "Radial tree",
+    shape: "hierarchy",
+    factory: radialTree,
+  }),
+  treemap: entry({ label: "Treemap", shape: "hierarchy", factory: treemap }),
+  circlePacking: entry({
+    label: "Circle packing",
+    shape: "hierarchy",
+    factory: circlePacking,
+  }),
+  sunburst: entry({ label: "Sunburst", shape: "hierarchy", factory: sunburst }),
+  icicle: entry({ label: "Icicle", shape: "hierarchy", factory: icicle }),
 };
 
 export type ChartType = keyof typeof charts;

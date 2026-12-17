@@ -33,16 +33,16 @@ const linkTo = <P extends d3.BaseType, PD>(
     .text((d) => d.name);
 
 /**
- * A two-sided mind map of a tree. The root sits on top, centred; its
- * children (the branches) are split between the right and the left, with
- * about as many leaves on each side, and each branch's children (the
- * leaves) form a column beside it. Every column is only as wide as its
- * longest label, measured with the `measure` option, and long branch
- * labels wrap onto two lines.
+ * A two-sided mind map of a tree of any depth. The root sits on top,
+ * centred; its children are split between the right and the left, with
+ * about as many leaves on each side, and each level under them is a column
+ * further out. A node with children is a pill, one without a dot. Every
+ * column is only as wide as its longest label, measured with the `measure`
+ * option, and long pill labels wrap onto two lines.
  *
  * Every node with an `href` is a link, and its `description` is its hover
- * text. Hovering a branch or any of its leaves tints the box behind them.
- * New nodes and links fade in where they belong; nodes that stay move to
+ * text. Hovering one of the root's children, or anything under it, tints
+ * the box behind them. New nodes and links fade in where they belong; nodes that stay move to
  * their new places.
  *
  * The map is laid out in its own units and scaled to fit inside the
@@ -67,7 +67,8 @@ const hierarchyMap: ChartFactory<TreeNode, HierarchyMapOptions> = ({
     .attr("role", "img");
   const svg = root.append("svg");
   const plot = svg.append("g").attr("class", "map");
-  // Each branch is a group with its box, links and nodes, so hovering
+  // Each of the root's children is a group with its box, links and the
+  // nodes under it, so hovering
   // anywhere in it tints its box (chart.css). The root is drawn on top.
   const branchLayer = plot.append("g").attr("class", "branches");
   const rootLayer = plot.append("g").attr("class", "root-node");
@@ -273,22 +274,26 @@ const hierarchyMap: ChartFactory<TreeNode, HierarchyMapOptions> = ({
         return li;
       });
     branchItems.select<HTMLAnchorElement>("a").call(linkTo);
-    branchItems
-      .selectAll("ul.tree-leaves")
-      .data((d) => (d.children?.length ? [d] : []))
-      .join((enter) => enter.append("ul").attr("class", "tree-leaves"))
-      .selectAll<HTMLLIElement, TreeNode>("li")
-      .data(
-        (d) => d.children ?? [],
-        (d) => d.name,
-      )
-      .join((enter) => {
-        const li = enter.append("li");
-        li.append("a");
-        return li;
-      })
-      .select<HTMLAnchorElement>("a")
-      .call(linkTo);
+    // Each item's children in a list inside it, to any depth.
+    branchItems.each(function nest(d) {
+      const items = d3
+        .select(this)
+        .selectChildren<HTMLUListElement, TreeNode>("ul.tree-leaves")
+        .data(d.children?.length ? [d] : [])
+        .join((enter) => enter.append("ul").attr("class", "tree-leaves"))
+        .selectChildren<HTMLLIElement, TreeNode>("li")
+        .data(
+          (p) => p.children ?? [],
+          (c) => c.name,
+        )
+        .join((enter) => {
+          const li = enter.append("li");
+          li.append("a");
+          return li;
+        });
+      items.select<HTMLAnchorElement>("a").call(linkTo);
+      items.each(nest);
+    });
   }
 
   function update(data: TreeNode, options?: HierarchyMapOptions) {

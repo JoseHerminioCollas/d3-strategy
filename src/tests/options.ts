@@ -40,3 +40,13 @@ export const hierarchyMapOptions: OptionsOf<"hierarchy"> = {
   fitHeight: true,
   paddingY: 10,
 };
+
+export const tidyTreeOptions: OptionsOf<"tidyTree"> = {
+  ...testOptions,
+  layout: "tree",
+};
+
+export const adjacencyMatrixOptions: OptionsOf<"adjacencyMatrix"> = {
+  ...testOptions,
+  caption: "Each row links to the columns marked",
+};

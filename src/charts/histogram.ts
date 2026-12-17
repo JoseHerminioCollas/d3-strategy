@@ -73,8 +73,15 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
         ? s.transition().duration(duration)
         : s) as unknown as S;
 
-    const bins = d3.bin().thresholds(opts.thresholds)(data);
-    x.domain([bins[0]?.x0 ?? 0, bins[bins.length - 1]?.x1 ?? 1]);
+    // The bins share the axis's nice domain and ticks, so they end where
+    // the axis does: the largest value falls in the last bin, not in an
+    // extra one past it.
+    const [lo = 0, hi = 1] = d3.extent(data);
+    x.domain(lo === hi ? [lo - 1, hi + 1] : [lo, hi]).nice(opts.thresholds);
+    const [x0, x1] = x.domain();
+    // A tick at the domain's end would start a bin of its own.
+    const thresholds = x.ticks(opts.thresholds).filter((t) => t < x1);
+    const bins = d3.bin().domain([x0, x1]).thresholds(thresholds)(data);
     y.domain([0, d3.max(bins, (d) => d.length) ?? 1]);
 
     const rects = bars

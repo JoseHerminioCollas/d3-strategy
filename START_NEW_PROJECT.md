@@ -13,11 +13,11 @@ Don't fork it: a fork stays linked to this repository and is meant for contribut
 
 Then remove the demo parts you don't need:
 
-| Demo only | Keep |
-|---|---|
-| `src/App.tsx`, `src/components/`, `src/presets.ts`, `src/matching.ts`, `src/jitter.ts` | `src/charts/contract.ts`, `src/hooks/useChart.ts` |
-| `src/tests/App.test.tsx`, `src/tests/matching.test.ts`, `src/tests/jitter.test.ts` | `src/tests/chartContract.ts` and the chart tests |
-| `src/charts/registry.ts` and `src/charts/shapes.ts`, if the project has one chart (keep `shapes.ts` with the hierarchy map or its layout, which import it) | `src/styles/chart.css` |
+| Demo only                                                                                                                                                  | Keep                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `src/App.tsx`, `src/components/`, `src/presets.ts`, `src/matching.ts`, `src/jitter.ts`                                                                     | `src/charts/contract.ts`, `src/hooks/useChart.ts` |
+| `src/tests/App.test.tsx`, `src/tests/matching.test.ts`, `src/tests/jitter.test.ts`                                                                         | `src/tests/chartContract.ts` and the chart tests  |
+| `src/charts/registry.ts` and `src/charts/shapes.ts`, if the project has one chart (keep `shapes.ts` with the hierarchy map or its layout, which import it) | `src/styles/chart.css`                            |
 
 ## Add a chart to an existing project
 
@@ -30,12 +30,12 @@ A chart can be drawn at one of two times. At **runtime** it is drawn in the visi
 1. **Add a placeholder for the chart.** Make the page or component where the chart will go, with its route, title and text, and an empty element sized for the chart. Check that it loads, links and builds before any chart code goes in; each later step then adds one piece to a page that already works.
 2. **Copy the core files.** They import only D3, React (the adapter) and Vitest (the tests), plus the chart's own helper files named in the last row:
 
-| File | Role |
-|---|---|
-| `src/charts/contract.ts` | The contract's types |
-| `src/hooks/useChart.ts` | The React adapter |
-| `src/tests/chartContract.ts` | The conformance suite every chart runs |
-| `src/styles/chart.css` | Chart colors as CSS custom properties |
+| File                                                                                     | Role                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/charts/contract.ts`                                                                 | The contract's types                                                                                                                                                                                                                                                           |
+| `src/hooks/useChart.ts`                                                                  | The React adapter                                                                                                                                                                                                                                                              |
+| `src/tests/chartContract.ts`                                                             | The conformance suite every chart runs                                                                                                                                                                                                                                         |
+| `src/styles/chart.css`                                                                   | Chart colors as CSS custom properties                                                                                                                                                                                                                                          |
 | `src/charts/histogram.ts` with `src/charts/format.ts`, or another chart in `src/charts/` | A chart to use as a pattern. Copy the files it imports with it: `format.ts` for the histogram, line chart and time series; `shapes.ts` for the bar chart (which needs `format.ts` too), pie chart and force graph; `hierarchyLayout.ts` and `shapes.ts` for the hierarchy map. |
 
 3. **Install D3 and the test tools:** `npm install d3` and `npm install -D @types/d3 vitest jsdom`.
@@ -57,18 +57,19 @@ A chart can keep its layout in a file of its own: the positions, sizes and link 
 
 Only the hierarchy map has a layout file so far. Every other chart in `src/charts/` computes its layout and draws it in one file, so to use one at build time, split its layout into a file of its own in this repo first, following the rules below, as [#26](https://github.com/goatstone/d3-strategy/issues/26) did for the hierarchy map. The steps are the same for any layout file; the hierarchy map's names are given as the example.
 
-| Layout file | Role |
-|---|---|
-| `src/charts/hierarchyLayout.ts` | The hierarchy map's layout: `hierarchyLayout(tree, options)` returns the root, each branch with its leaves and hover box, and the map's bounds. It needs only `d3-hierarchy` and `d3-shape`. |
+| Layout file                     | Role                                                                                                                                                                                                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/charts/hierarchyLayout.ts` | The hierarchy map's layout: `hierarchyLayout(tree, options)` returns the root, each of the root's children with the nodes under it and a hover box, and the map's bounds. It lays out a tree of any depth. It needs only `d3-hierarchy` and `d3-shape`. |
 
 3. **Copy the layout file** into the site next to `shapes.ts` (copied in step 2), without changes. For the hierarchy map: `src/charts/hierarchyLayout.ts`.
 4. **Install the D3 modules** the layout file imports. For the hierarchy map: `npm install d3-hierarchy d3-shape`. These packages ship no TypeScript types, so a TypeScript site also needs `npm install -D @types/d3-hierarchy @types/d3-shape`.
 5. **Draw the chart.** Write the site's own components (React server components, for example) that call the layout at build time and turn its result into SVG. This is the chart's drawing code; this repo supplies only the layout. The layout's options include `measure`, which the site writes for its own font (see rule 2 below); nothing uses it until the layout is called, so write it in this step and check it on the page, where each label should fit its pill. The layout file's types describe what it returns, and the chart that uses it in `src/charts/` draws the same result with D3, so it shows what goes where. For the hierarchy map, `hierarchyLayout(tree, options)` returns:
+
    - `root`: the root node.
-   - `groups`: one per branch, each with `nodes` (the branch first, then its leaves) and `box`, the rectangle behind them that hover can tint.
+   - `groups`: one per child of the root, each with `nodes` (that child first, then every node under it, parents before children) and `box`, the rectangle behind them that hover can tint.
    - `bounds`: `left`, `right`, `top` and `bottom`. They give the SVG's `viewBox`: `-left top left+right bottom-top`.
 
-   Each node (`Placed`) has its position (`x`, `y`), `kind` (`root`, `branch` or `leaf`), `side` (`1` right of the root, `-1` left), its label as `lines` (one or two, with their `y`), the size of its label's pill (`width`, `height`) and `fontSize`, the `TreeNode` it came from (`node`, for `href` and `description`), and `path`, the link from its parent (the root has none). `src/charts/hierarchyMap.ts` is the chart that draws it with D3.
+   Each node (`Placed`) has its position (`x`, `y`), `kind` (`root`; `branch`, a node with children, drawn as a pill; or `leaf`, a node without, drawn as a dot), `side` (`1` right of the root, `-1` left), its label as `lines` (one or two, with their `y`), the size of its label's pill (`width`, `height`; 0 for a leaf) and `fontSize`, the `TreeNode` it came from (`node`, for `href` and `description`), and `path`, the link from its parent (the root has none). `src/charts/hierarchyMap.ts` is the chart that draws it with D3.
 
 Rules for a layout file:
 

@@ -142,6 +142,70 @@ const d3Groups: { name: string; description: string; modules: D3Module[] }[] = [
   },
 ];
 
+/**
+ * A much simplified tree of life, with leaves at different depths, from
+ * Bacteria one level down to Primates five. Common groupings, not a
+ * current classification.
+ */
+const lifeTree: TreeNode = {
+  name: "Life",
+  children: [
+    { name: "Bacteria" },
+    { name: "Archaea" },
+    {
+      name: "Eukaryotes",
+      children: [
+        {
+          name: "Plants",
+          children: [
+            { name: "Mosses" },
+            { name: "Ferns" },
+            { name: "Conifers" },
+            {
+              name: "Flowering plants",
+              children: [{ name: "Monocots" }, { name: "Eudicots" }],
+            },
+          ],
+        },
+        {
+          name: "Fungi",
+          children: [
+            { name: "Yeasts" },
+            { name: "Mushrooms" },
+            { name: "Molds" },
+          ],
+        },
+        {
+          name: "Animals",
+          children: [
+            { name: "Sponges" },
+            { name: "Jellyfish" },
+            { name: "Insects" },
+            {
+              name: "Vertebrates",
+              children: [
+                { name: "Fish" },
+                { name: "Amphibians" },
+                { name: "Reptiles" },
+                { name: "Birds" },
+                {
+                  name: "Mammals",
+                  children: [
+                    { name: "Primates" },
+                    { name: "Rodents" },
+                    { name: "Bats" },
+                    { name: "Whales" },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 const d3Tree: TreeNode = {
   name: "D3",
   href: "https://d3js.org",
@@ -268,6 +332,11 @@ export const datasets = {
     shape: "hierarchy",
     data: d3Tree,
   },
+  life: {
+    label: "Tree of life (simplified)",
+    shape: "hierarchy",
+    data: lifeTree,
+  },
 } satisfies Record<string, DatasetEntry>;
 
 export type DatasetKey = keyof typeof datasets;
@@ -302,6 +371,19 @@ export const chartOptions: {
   area: { margin: 30, duration: 750 },
   calendar: { margin: 10, duration: 750 },
   force: { margin: 20, duration: 750 },
+  arcDiagram: { margin: 20, duration: 750 },
+  adjacencyMatrix: {
+    margin: 10,
+    duration: 750,
+    caption: "Each row imports the columns marked",
+  },
+  tidyTree: { margin: 10, duration: 750, layout: "tree" },
+  dendrogram: { margin: 10, duration: 750, layout: "cluster" },
+  radialTree: { margin: 10, duration: 750 },
+  treemap: { margin: 10, duration: 750 },
+  circlePacking: { margin: 10, duration: 750 },
+  sunburst: { margin: 10, duration: 750 },
+  icicle: { margin: 10, duration: 750 },
   hierarchy: {
     margin: 10,
     duration: 750,

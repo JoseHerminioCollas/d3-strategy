@@ -222,3 +222,37 @@ test("with fitHeight, the chart takes the map's shape at any given height", () =
     (h - 2 * marginY) * scale + 2 * marginY,
   );
 });
+
+test("draws a deeper tree to its last level, on the map and in the list", () => {
+  const chart = make();
+  const deep: TreeNode = {
+    name: "Life",
+    children: [
+      { name: "Bacteria" },
+      {
+        name: "Animals",
+        children: [
+          { name: "Insects" },
+          { name: "Mammals", children: [{ name: "Bats" }, { name: "Whales" }] },
+        ],
+      },
+    ],
+  };
+  chart.update(deep);
+  // Bacteria and the three leaves are dots; Animals and Mammals are pills.
+  expect(chart.querySelectorAll("a.node-leaf")).toHaveLength(4);
+  expect(chart.querySelectorAll("a.node-branch")).toHaveLength(2);
+  expect(chart.querySelectorAll("g.branch")).toHaveLength(2);
+  // Whales, under Mammals, is a column further out than Mammals.
+  const [mammals] = translate(node(chart, "Mammals"));
+  const [whales] = translate(node(chart, "Whales"));
+  expect(Math.abs(whales)).toBeGreaterThan(Math.abs(mammals));
+  // The list nests to the same depth.
+  const list = chart.querySelector("nav.tree-list")!;
+  expect(
+    Array.from(
+      list.querySelectorAll("ul.tree-leaves ul.tree-leaves a"),
+      (a) => a.textContent,
+    ),
+  ).toEqual(["Bats", "Whales"]);
+});

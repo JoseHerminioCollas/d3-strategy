@@ -49,6 +49,15 @@
 }
 .chart .axis-title,
 .chart .bar-value,
+.chart .tree-node text,
+.chart .cell text,
+.chart .pack-name,
+.chart .segment-label,
+.chart .icicle-node text,
+.chart .arc-node text,
+.chart .matrix-row,
+.chart .matrix-caption,
+.chart .matrix-column,
 .chart .box-value text,
 .chart .slice-label,
 .chart .month-label,
@@ -66,8 +75,9 @@
   fill: currentcolor;
 }
 
-/* Pie slices take their colors in turn from this palette, by the index the
-   chart puts in data-color: ColorBrewer's Set3, twelve light colors made to
+/* Pie slices, and marks colored by their group in the tree charts, take
+   their colors from this palette, by the index the chart puts in
+   data-color: ColorBrewer's Set3, twelve light colors made to
    tell categories apart. Neighbors differ in hue, and the colors are light,
    so the dark label text reads on every slice. */
 .chart {
@@ -89,40 +99,40 @@
   stroke: var(--chart-background);
   stroke-width: 1;
 }
-.chart .slice[data-color="1"] {
+.chart [data-color="1"] {
   color: var(--chart-slice-1);
 }
-.chart .slice[data-color="2"] {
+.chart [data-color="2"] {
   color: var(--chart-slice-2);
 }
-.chart .slice[data-color="3"] {
+.chart [data-color="3"] {
   color: var(--chart-slice-3);
 }
-.chart .slice[data-color="4"] {
+.chart [data-color="4"] {
   color: var(--chart-slice-4);
 }
-.chart .slice[data-color="5"] {
+.chart [data-color="5"] {
   color: var(--chart-slice-5);
 }
-.chart .slice[data-color="6"] {
+.chart [data-color="6"] {
   color: var(--chart-slice-6);
 }
-.chart .slice[data-color="7"] {
+.chart [data-color="7"] {
   color: var(--chart-slice-7);
 }
-.chart .slice[data-color="8"] {
+.chart [data-color="8"] {
   color: var(--chart-slice-8);
 }
-.chart .slice[data-color="9"] {
+.chart [data-color="9"] {
   color: var(--chart-slice-9);
 }
-.chart .slice[data-color="10"] {
+.chart [data-color="10"] {
   color: var(--chart-slice-10);
 }
-.chart .slice[data-color="11"] {
+.chart [data-color="11"] {
   color: var(--chart-slice-11);
 }
-.chart .slice[data-color="12"] {
+.chart [data-color="12"] {
   color: var(--chart-slice-12);
 }
 
@@ -199,6 +209,69 @@
 }
 .chart .day[data-level="5"] {
   fill: var(--chart-level-5);
+}
+
+/* Tree charts: links and dots in the mark color; boxes, circles and
+   segments in their group's color (data-color), parents lighter. */
+.chart .tree-link {
+  /* The radial tree stretches its links to an ellipse; the line keeps its width. */
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke: var(--chart-link);
+  stroke-width: 1.5;
+}
+.chart .tree-node circle {
+  fill: var(--chart-mark);
+}
+.chart .tree-node text,
+.chart .parent-name {
+  paint-order: stroke;
+  stroke: var(--chart-background);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.chart .tree-node.leaf circle {
+  fill: var(--chart-background);
+  stroke: var(--chart-mark);
+  stroke-width: 1.5;
+}
+.chart .cells,
+.chart .circles,
+.chart .segments,
+.chart .icicle {
+  color: var(--chart-mark);
+}
+.chart .cell rect,
+.chart .pack-node circle,
+.chart .segment,
+.chart .icicle-node rect {
+  fill: currentcolor;
+}
+.chart .cell:not(.leaf) rect,
+.chart .pack-node:not(.leaf) circle {
+  fill-opacity: 0.25;
+  stroke: currentcolor;
+}
+/* The root, which has no group: a faint disc or column. */
+.chart .pack-node:not([data-color]) circle,
+.chart .segment:not([data-color]),
+.chart .icicle-node:not([data-color]) rect {
+  fill-opacity: 0.12;
+}
+
+/* Arc diagram and adjacency matrix. */
+.chart .arc {
+  fill: none;
+  stroke: var(--chart-link);
+  stroke-width: 1.5;
+}
+.chart .arc-node circle,
+.chart .matrix-cell {
+  fill: var(--chart-mark);
+}
+.chart .matrix-grid {
+  fill: var(--chart-mark);
+  fill-opacity: 0.06;
 }
 
 /* Force graph: links under the nodes. */
