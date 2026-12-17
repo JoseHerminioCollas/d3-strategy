@@ -27,10 +27,17 @@ const ringCount = 3;
 const labelGap = 6;
 
 /**
+ * An empty wedge at the top, in radians, where the rings' values are
+ * written, clear of the bars and their labels.
+ */
+const topGap = 0.4;
+
+/**
  * One bar per labelled value, in the order given, going clockwise from the
  * top. Each bar's length is its value on a radial scale, so its area grows
- * with the value. Rings behind the bars mark values; each bar's label sits
- * outside the plot, in the margin. Negative values count as zero.
+ * with the value. Rings behind the bars mark values, written in an empty
+ * wedge at the top; each bar's label sits outside the plot, in the margin.
+ * Negative values count as zero.
  */
 const radialBar: ChartFactory<LabelledValue[], RadialBarOptions> = ({
   width,
@@ -46,7 +53,7 @@ const radialBar: ChartFactory<LabelledValue[], RadialBarOptions> = ({
 
   const angle = d3
     .scaleBand<string>()
-    .range([0, 2 * Math.PI])
+    .range([topGap / 2, 2 * Math.PI - topGap / 2])
     .padding(0.1);
   const radius = d3.scaleRadial();
   const arc = d3.arc<Bar>();

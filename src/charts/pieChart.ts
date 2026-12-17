@@ -1,6 +1,7 @@
 // src/charts/pieChart.ts
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
+import { valueFormat } from "./format";
 import type { LabelledValue } from "./shapes";
 
 type Slice = d3.PieArcDatum<LabelledValue>;
@@ -19,24 +20,43 @@ const labelRadius = 0.7;
 /** Slices narrower than this angle, in radians, get no label. */
 const minLabelAngle = 0.2;
 
-/** The number of slice colors in the CSS palette (`--chart-slice-1..6`). */
-const paletteSize = 6;
+/** The number of slice colors in the CSS palette (`--chart-slice-1..12`). */
+const paletteSize = 12;
+
+/** Slices this many places apart or closer never share a color. */
+const colorReach = 2;
 
 /**
- * The palette color, 1 to paletteSize, for slice i of n. Colors go round
- * in turn; the last slice skips the first slice's color, since the two
- * meet where the circle closes.
+ * The palette color, 1 to paletteSize, for each of n slices. Colors go
+ * round in turn. Where the circle closes, the last slices sit next to the
+ * first ones, so a slice skips any color used within colorReach places of
+ * it: a thin slice between two others then never hides two of the same
+ * color meeting.
  */
-function sliceColor(i: number, n: number): number {
-  const color = (i % paletteSize) + 1;
-  return i === n - 1 && i > 0 && color === 1 ? 2 : color;
+function sliceColors(n: number): number[] {
+  const colors: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const near = new Set<number>();
+    for (let k = 1; k <= colorReach; k++) {
+      if (i - k >= 0) near.add(colors[i - k]);
+      // Past the end, the circle goes on with the first slices.
+      const ahead = (i + k) % n;
+      if (i + k >= n && ahead < i) near.add(colors[ahead]);
+    }
+    let color = (i % paletteSize) + 1;
+    for (let t = 1; near.has(color) && t < paletteSize; t++)
+      color = ((i + t) % paletteSize) + 1;
+    colors.push(color);
+  }
+  return colors;
 }
 
 /**
  * One slice per labelled value, in the order given, each labelled with its
  * name. Negative values count as zero. Each slice gets a palette index in
- * `data-color`; the colors themselves come from CSS (rule 9). With a
- * `hole`, the same chart is a donut.
+ * `data-color`; the colors themselves come from CSS (rule 9). Each
+ * slice's name and value are its hover text, so a slice too narrow for a
+ * label can still be read. With a `hole`, the same chart is a donut.
  */
 const pieChart: ChartFactory<LabelledValue[], PieOptions> = ({
   width,
@@ -90,6 +110,8 @@ const pieChart: ChartFactory<LabelledValue[], PieOptions> = ({
     const { duration } = opts;
     const smooth = animated && duration > 0;
     const arcs = pie(data);
+    const colors = sliceColors(arcs.length);
+    const format = valueFormat(opts.locale);
 
     // Keyed by label, so a slice keeps its node when its value changes.
     const paths = slices
@@ -99,13 +121,17 @@ const pieChart: ChartFactory<LabelledValue[], PieOptions> = ({
         enter
           .append("path")
           .attr("class", "slice")
+          .call((p) => p.append("title"))
           .each(function (d) {
             // A new slice grows from zero width at its start angle.
             drawn.set(this, { ...d, endAngle: d.startAngle });
           }),
       )
       .order()
-      .attr("data-color", (_, i) => sliceColor(i, arcs.length));
+      .attr("data-color", (_, i) => colors[i]);
+    paths
+      .select("title")
+      .text((d) => `${d.data.label}: ${format(d.data.value)}`);
 
     if (smooth) {
       paths

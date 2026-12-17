@@ -1,5 +1,33 @@
 import type { Choice } from "./choices";
 
+const option = <T extends string>({ value, label }: Choice<T>) => (
+  <option key={value} value={value}>
+    {label}
+  </option>
+);
+
+/**
+ * The choices as options, with each run of choices that share a group
+ * under one heading.
+ */
+const options = <T extends string>(choices: Choice<T>[]) =>
+  choices
+    .reduce<{ group?: string; choices: Choice<T>[] }[]>((runs, choice) => {
+      const last = runs[runs.length - 1];
+      if (last && last.group === choice.group) last.choices.push(choice);
+      else runs.push({ group: choice.group, choices: [choice] });
+      return runs;
+    }, [])
+    .flatMap(({ group, choices }) =>
+      group === undefined
+        ? choices.map(option)
+        : [
+            <optgroup key={group} label={group}>
+              {choices.map(option)}
+            </optgroup>,
+          ],
+    );
+
 type ChoiceControlProps<T extends string> = {
   title: string;
   choices: Choice<T>[];
@@ -14,6 +42,7 @@ type ChoiceControlProps<T extends string> = {
 
 /**
  * A labelled drop-down list of the choices; the selected one is shown.
+ * Choices with a group are listed under its heading.
  *
  * Hidden copies of every name share a grid cell with the drop-down, so the
  * browser makes the cell as wide as the longest name and the drop-down fills
@@ -38,11 +67,7 @@ const ChoiceControl = <T extends string>({
         value={selected}
         onChange={(event) => onSelect(event.target.value as T)}
       >
-        {choices.map(({ value, label }) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
+        {options(choices)}
       </select>
     </span>
   </label>

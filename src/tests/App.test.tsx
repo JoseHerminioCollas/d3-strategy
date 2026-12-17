@@ -18,13 +18,33 @@ test("shows the histogram first", () => {
   expect(container.querySelectorAll("rect.bin").length).toBeGreaterThan(0);
 });
 
-test("switches to the line chart", () => {
+test("switches to the line chart: dated data, with no symbols", () => {
   const { container } = render(<App />);
   choose("Chart", "Line");
   expectSelected("Line");
+  expectSelected("Quality level");
   expect(container.querySelectorAll(".chart")).toHaveLength(1);
   expect(container.querySelector("path.line")).not.toBeNull();
+  expect(container.querySelector("path.point")).toBeNull();
   expect(container.querySelector("rect.bin")).toBeNull();
+});
+
+test("groups the charts by data shape, alphabetical in each group", () => {
+  render(<App />);
+  const groups = Array.from(
+    select("Chart").querySelectorAll("optgroup"),
+    (g) => [
+      g.label,
+      Array.from(g.querySelectorAll("option"), (o) => o.textContent),
+    ],
+  );
+  expect(groups).toEqual([
+    ["Numbers", ["Beeswarm", "Box plot", "Density", "Histogram"]],
+    ["Labelled values", ["Bar", "Donut", "Pie", "Radial bar"]],
+    ["Values over time", ["Area", "Calendar heatmap", "Line", "Time series"]],
+    ["Networks", ["Force graph"]],
+    ["Trees", ["Hierarchy map"]],
+  ]);
 });
 
 test("labels the chart for screen readers", () => {
@@ -88,7 +108,7 @@ test("switching to the bar chart switches to data it can draw", () => {
 test("keeps the data set when the new chart can draw it", () => {
   render(<App />);
   choose("Data", "Test scores");
-  choose("Chart", "Line");
+  choose("Chart", "Box plot");
   expectSelected("Test scores");
 });
 
@@ -109,6 +129,25 @@ test("draws the radial bar chart from labelled data", () => {
   const { container } = render(<App />);
   choose("Chart", "Radial bar");
   expect(container.querySelectorAll("path.radial-bar")).toHaveLength(5);
+});
+
+test.each([
+  ["Box plot", "rect.box", 1],
+  ["Density", "path.density", 1],
+  ["Beeswarm", "circle.point", 14],
+])("draws the %s from numbers", (chart, marks, count) => {
+  const { container } = render(<App />);
+  choose("Chart", chart);
+  expect(container.querySelectorAll(marks)).toHaveLength(count);
+});
+
+test.each([
+  ["Area", "path.area", 1],
+  ["Calendar heatmap", "rect.day", 14],
+])("draws the %s from dated data", (chart, marks, count) => {
+  const { container } = render(<App />);
+  choose("Chart", chart);
+  expect(container.querySelectorAll(marks)).toHaveLength(count);
 });
 
 test("draws the time series from dated data", () => {

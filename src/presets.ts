@@ -32,6 +32,22 @@ const daily = (
     value,
   }));
 
+/**
+ * Made-up daily step counts, in thousands, for 16 weeks from Monday 1
+ * January 2024: a monthly rhythm, more on weekends and a small fixed
+ * wiggle. A formula rather than random numbers, so the data set is the
+ * same on every load.
+ */
+const steps = daily(
+  [2024, 1, 1],
+  Array.from({ length: 16 * 7 }, (_, i) => {
+    const weekend = i % 7 >= 5 ? 2.5 : 0;
+    const rhythm = 2.5 * Math.sin((i / 30) * 2 * Math.PI);
+    const wiggle = ((i * 37) % 10) / 10;
+    return Math.round((7 + rhythm + weekend + wiggle) * 10) / 10;
+  }),
+);
+
 /** D3's modules and the D3 modules each one imports. */
 const d3Modules = {
   array: [],
@@ -231,6 +247,12 @@ export const datasets = {
       [2.8, 2.9, 2.7, 4.3, 4.6, 5, 5.2, 5.1, 4.8, 4.9, 5.1, 5.3, 5.6, 6.2],
     ),
   },
+  steps: {
+    label: "Steps per day (thousands)",
+    shape: "dated",
+    maxStep: 0.5,
+    data: steps,
+  },
   d3: {
     label: "D3 modules",
     shape: "graph",
@@ -266,14 +288,19 @@ export type SizeKey = keyof typeof sizes;
 export const chartOptions: {
   [K in ChartType]: Omit<OptionsOf<K>, "label">;
 } = {
-  histogram: { margin: 30, duration: 750, thresholds: 5 },
-  line: { margin: 30, duration: 750 },
+  histogram: { margin: 30, duration: 750, thresholds: 5, yLabel: "Count" },
+  boxPlot: { margin: 30, duration: 750 },
+  density: { margin: 30, duration: 750 },
+  beeswarm: { margin: 30, duration: 750 },
   bar: { margin: 30, duration: 750 },
   pie: { margin: 20, duration: 750, hole: 0 },
   donut: { margin: 20, duration: 750, hole: 0.5 },
   // The margin holds the labels, written outside the plot.
   radialBar: { margin: 50, duration: 750, hole: 0.25 },
   timeSeries: { margin: 30, duration: 750, symbol: "circle" },
+  line: { margin: 30, duration: 750, symbol: "none" },
+  area: { margin: 30, duration: 750 },
+  calendar: { margin: 10, duration: 750 },
   force: { margin: 20, duration: 750 },
   hierarchy: {
     margin: 10,
@@ -303,6 +330,17 @@ export const messages = {
         return `${chart} of ${data.length} values`;
     }
   },
+  /**
+   * The headings the Chart drop-down groups charts under, one per data
+   * shape, in the order they are listed.
+   */
+  chartGroups: {
+    numbers: "Numbers",
+    labelled: "Labelled values",
+    dated: "Values over time",
+    graph: "Networks",
+    hierarchy: "Trees",
+  } satisfies Record<Shape, string>,
   /** The titles of the drop-downs in the control bar. */
   chart: "Chart",
   data: "Data",

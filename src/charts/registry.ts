@@ -2,11 +2,15 @@
 // shape each one draws (shapes.ts). The options each chart is drawn with
 // live in src/presets.ts.
 import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
+import areaChart from "./areaChart";
 import barChart from "./barChart";
+import beeswarm from "./beeswarm";
+import boxPlot from "./boxPlot";
+import calendarHeatmap from "./calendarHeatmap";
+import densityChart from "./densityChart";
 import forceGraph from "./forceGraph";
 import hierarchyMap from "./hierarchyMap";
 import histogram from "./histogram";
-import lineChart from "./lineChart";
 import pieChart from "./pieChart";
 import radialBar from "./radialBar";
 import type { Shape, Shapes } from "./shapes";
@@ -28,7 +32,9 @@ export const charts = {
     shape: "numbers",
     factory: histogram,
   }),
-  line: entry({ label: "Line", shape: "numbers", factory: lineChart }),
+  boxPlot: entry({ label: "Box plot", shape: "numbers", factory: boxPlot }),
+  density: entry({ label: "Density", shape: "numbers", factory: densityChart }),
+  beeswarm: entry({ label: "Beeswarm", shape: "numbers", factory: beeswarm }),
   bar: entry({ label: "Bar", shape: "labelled", factory: barChart }),
   pie: entry({ label: "Pie", shape: "labelled", factory: pieChart }),
   // The same chart as the pie, drawn with a hole (presets.ts).
@@ -42,6 +48,14 @@ export const charts = {
     label: "Time series",
     shape: "dated",
     factory: timeSeries,
+  }),
+  // The same chart as the time series, drawn with no symbols (presets.ts).
+  line: entry({ label: "Line", shape: "dated", factory: timeSeries }),
+  area: entry({ label: "Area", shape: "dated", factory: areaChart }),
+  calendar: entry({
+    label: "Calendar heatmap",
+    shape: "dated",
+    factory: calendarHeatmap,
   }),
   force: entry({ label: "Force graph", shape: "graph", factory: forceGraph }),
   hierarchy: entry({

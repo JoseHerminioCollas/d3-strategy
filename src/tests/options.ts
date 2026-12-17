@@ -14,6 +14,7 @@ export const testOptions: ChartOptions = {
 export const histogramOptions: OptionsOf<"histogram"> = {
   ...testOptions,
   thresholds: 5,
+  yLabel: "Count",
 };
 
 export const timeSeriesOptions: OptionsOf<"timeSeries"> = {

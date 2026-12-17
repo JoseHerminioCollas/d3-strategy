@@ -1,0 +1,62 @@
+import areaChart from "@charts/areaChart";
+import { describeChartContract } from "./chartContract";
+import { testOptions } from "./options";
+
+const day = (d: number) => new Date(2017, 3, d);
+const quality = [
+  { date: day(18), value: 2.8 },
+  { date: day(19), value: 2.9 },
+  { date: day(20), value: 2.7 },
+];
+
+describeChartContract(
+  "areaChart",
+  areaChart,
+  {
+    data: quality,
+    changed: quality.map((d) => ({ ...d, value: d.value + 1 })),
+    empty: [],
+    marks: "path.area",
+  },
+  testOptions,
+);
+
+const make = () => areaChart({ width: 300, height: 300, ...testOptions });
+
+/** The y of each point a path's outline passes through. */
+const ysOf = (path: Element) =>
+  Array.from(
+    path.getAttribute("d")!.matchAll(/[ML,]?([-\d.e]+),([-\d.e]+)/g),
+  ).map((m) => Number(m[2]));
+
+test("draws one area with a line along its top", () => {
+  const chart = make();
+  chart.update(quality);
+  expect(chart.querySelectorAll("path.area")).toHaveLength(1);
+  expect(chart.querySelectorAll("path.area-line")).toHaveLength(1);
+});
+
+test("fills down to zero, which the y axis always includes", () => {
+  const chart = make();
+  chart.update(quality);
+  // Zero is the bottom of the plot, at height - margin.
+  const bottom = 300 - testOptions.margin;
+  expect(Math.max(...ysOf(chart.querySelector("path.area")!))).toBeCloseTo(
+    bottom,
+  );
+  const ticks = Array.from(
+    chart.querySelectorAll(".tick text"),
+    (t) => t.textContent,
+  );
+  expect(ticks).toContain("0.0");
+});
+
+test("draws values in date order whatever order they come in", () => {
+  const sorted = make();
+  sorted.update(quality);
+  const shuffled = make();
+  shuffled.update([quality[2], quality[0], quality[1]]);
+  expect(shuffled.querySelector("path.area")!.getAttribute("d")).toBe(
+    sorted.querySelector("path.area")!.getAttribute("d"),
+  );
+});

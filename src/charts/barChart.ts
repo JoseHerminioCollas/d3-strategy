@@ -5,8 +5,20 @@ import { numberFormat, valueFormat } from "./format";
 import type { LabelledValue } from "./shapes";
 
 /**
+ * An estimate of a character's width in the chart's 10px label text, used
+ * to decide what fits without measuring the page.
+ */
+const charWidth = 6;
+
+/** The least space between two axis labels. */
+const labelGap = 4;
+
+/**
  * One bar per labelled value, in the order given, with the value written
- * above it (below it for negative values). Values may be negative.
+ * above it (below it for negative values). Values may be negative. When
+ * any value is too wide for its bar, none are written; every bar's label
+ * and value are its hover text. When the labels on the axis would touch, only every second
+ * (or third, and so on) one is written.
  */
 const barChart: ChartFactory<LabelledValue[]> = ({
   width,
@@ -70,6 +82,7 @@ const barChart: ChartFactory<LabelledValue[]> = ({
         enter
           .append("rect")
           .attr("class", "bar")
+          .call((r) => r.append("title"))
           .attr("x", (d) => x(d.label)!)
           .attr("width", x.bandwidth())
           .attr("y", y(0))
@@ -82,8 +95,15 @@ const barChart: ChartFactory<LabelledValue[]> = ({
       .attr("y", (d) => y(Math.max(0, d.value)))
       .attr("height", (d) => Math.abs(y(d.value) - y(0)));
 
-    // Each value is written just outside its bar's end, keyed like the bars.
     const format = valueFormat(opts.locale);
+    rects.select("title").text((d) => `${d.label}: ${format(d.value)}`);
+
+    // Each value is written just outside its bar's end, keyed like the bars.
+    // Values are written only when all of them fit their bars: a few
+    // scattered values would read as noise.
+    const allFit = data.every(
+      (d) => format(d.value).length * charWidth <= x.bandwidth(),
+    );
     const valueY = (d: LabelledValue) =>
       d.value < 0 ? y(d.value) + 12 : y(d.value) - 4;
     const texts = values
@@ -97,16 +117,25 @@ const barChart: ChartFactory<LabelledValue[]> = ({
           .attr("x", (d) => x(d.label)! + x.bandwidth() / 2)
           .attr("y", y(0)),
       )
-      .text((d) => format(d.value));
+      .text((d) => format(d.value))
+      .attr("display", allFit ? null : "none");
 
     animate(texts)
       .attr("x", (d) => x(d.label)! + x.bandwidth() / 2)
       .attr("y", valueY);
 
     // The label axis sits on the zero line.
+    // Write every k-th label, k as small as lets the longest one fit.
+    const widest = (d3.max(data, (d) => d.label.length) ?? 0) * charWidth;
+    const every = Math.max(1, Math.ceil((widest + labelGap) / x.step()));
     animate(xAxis)
       .attr("transform", `translate(0,${y(0)})`)
-      .call(d3.axisBottom(x).tickSizeOuter(0));
+      .call(
+        d3
+          .axisBottom(x)
+          .tickSizeOuter(0)
+          .tickValues(x.domain().filter((_, i) => i % every === 0)),
+      );
     animate(yAxis).call(
       d3.axisLeft(y).tickFormat(numberFormat(y, opts.locale)),
     );

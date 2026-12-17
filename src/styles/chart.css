@@ -11,6 +11,10 @@
   color: var(--chart-axis);
 }
 .chart svg {
+  /* Its own layer, so Chrome draws the small chart text in grey: with
+     subpixel anti-aliasing, letters at fractional positions come out in
+     different tints. */
+  will-change: transform;
   display: block;
   width: 100%;
   height: auto;
@@ -25,6 +29,11 @@
 }
 .chart .bins,
 .chart .bars,
+.chart .areas,
+.chart .box-plots,
+.chart .outliers,
+.chart .densities,
+.chart .rug,
 .chart .line {
   color: var(--chart-mark);
 }
@@ -38,8 +47,12 @@
   --chart-link: #999;
   --chart-label-size: 10px;
 }
+.chart .axis-title,
 .chart .bar-value,
+.chart .box-value text,
 .chart .slice-label,
+.chart .month-label,
+.chart .weekday-label,
 .chart .radial-bar-label,
 .chart .ring text,
 .chart .node text {
@@ -54,15 +67,22 @@
 }
 
 /* Pie slices take their colors in turn from this palette, by the index the
-   chart puts in data-color. Neighbors differ in hue, and the colors are
-   light, so the dark label text reads on every slice. */
+   chart puts in data-color: ColorBrewer's Set3, twelve light colors made to
+   tell categories apart. Neighbors differ in hue, and the colors are light,
+   so the dark label text reads on every slice. */
 .chart {
-  --chart-slice-1: #6fa8dc;
-  --chart-slice-2: #f6b26b;
-  --chart-slice-3: #93c47d;
-  --chart-slice-4: #b4a7d6;
-  --chart-slice-5: #ffd966;
-  --chart-slice-6: #e6a0a0;
+  --chart-slice-1: #8dd3c7;
+  --chart-slice-2: #ffffb3;
+  --chart-slice-3: #bebada;
+  --chart-slice-4: #fb8072;
+  --chart-slice-5: #80b1d3;
+  --chart-slice-6: #fdb462;
+  --chart-slice-7: #b3de69;
+  --chart-slice-8: #fccde5;
+  --chart-slice-9: #d9d9d9;
+  --chart-slice-10: #bc80bd;
+  --chart-slice-11: #ccebc5;
+  --chart-slice-12: #ffed6f;
 }
 .chart .slice {
   fill: currentcolor;
@@ -87,6 +107,24 @@
 .chart .slice[data-color="6"] {
   color: var(--chart-slice-6);
 }
+.chart .slice[data-color="7"] {
+  color: var(--chart-slice-7);
+}
+.chart .slice[data-color="8"] {
+  color: var(--chart-slice-8);
+}
+.chart .slice[data-color="9"] {
+  color: var(--chart-slice-9);
+}
+.chart .slice[data-color="10"] {
+  color: var(--chart-slice-10);
+}
+.chart .slice[data-color="11"] {
+  color: var(--chart-slice-11);
+}
+.chart .slice[data-color="12"] {
+  color: var(--chart-slice-12);
+}
 
 /* Radial bar: value rings behind the bars. */
 .chart .radial-bar {
@@ -96,6 +134,71 @@
   fill: none;
   stroke: var(--chart-axis);
   stroke-opacity: 0.25;
+}
+
+/* Area and density: a light fill under a line in the mark color. */
+.chart .area,
+.chart .density {
+  fill: currentcolor;
+  fill-opacity: 0.3;
+}
+.chart .area-line,
+.chart .density-line {
+  stroke: currentcolor;
+  stroke-width: 2;
+}
+.chart .rug-tick {
+  stroke: currentcolor;
+  stroke-opacity: 0.6;
+}
+
+/* Box plot: an outlined box, its median and whiskers in the mark color. */
+.chart .box {
+  fill: currentcolor;
+  fill-opacity: 0.2;
+  stroke: currentcolor;
+}
+.chart .median,
+.chart .whisker,
+.chart .whisker-cap {
+  stroke: currentcolor;
+  stroke-width: 1.5;
+}
+.chart .median {
+  stroke-width: 3;
+}
+.chart .box-value-leader {
+  stroke: var(--chart-text);
+  stroke-opacity: 0.4;
+}
+.chart .outlier {
+  fill: none;
+  stroke: currentcolor;
+}
+
+/* Calendar heatmap: days take one of five levels, light to dark, by the
+   index the chart puts in data-level. */
+.chart {
+  --chart-level-1: #deebf7;
+  --chart-level-2: #9ecae1;
+  --chart-level-3: #6baed6;
+  --chart-level-4: #3182bd;
+  --chart-level-5: #08519c;
+}
+.chart .day[data-level="1"] {
+  fill: var(--chart-level-1);
+}
+.chart .day[data-level="2"] {
+  fill: var(--chart-level-2);
+}
+.chart .day[data-level="3"] {
+  fill: var(--chart-level-3);
+}
+.chart .day[data-level="4"] {
+  fill: var(--chart-level-4);
+}
+.chart .day[data-level="5"] {
+  fill: var(--chart-level-5);
 }
 
 /* Force graph: links under the nodes. */

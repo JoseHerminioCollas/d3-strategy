@@ -5,7 +5,7 @@ import AnimateControl from "@components/AnimateControl";
 import Footer from "@components/Footer";
 import Reveal from "@components/Reveal";
 import ChoiceControl from "@components/ChoiceControl";
-import { choicesFrom } from "@components/choices";
+import { choicesFrom, groupedChoices } from "@components/choices";
 import D3OwnsDom from "./dom-strategies/D3OwnsDom";
 import { animates, jitterShaped } from "./jitter";
 import { datasetsFor, fits } from "./matching";
@@ -22,7 +22,11 @@ import {
 import "@styles/App.css";
 import "@styles/chart.css";
 
-const chartChoices = choicesFrom(charts);
+const chartChoices = groupedChoices(
+  charts,
+  (type) => charts[type].shape,
+  messages.chartGroups,
+);
 const datasetChoices = choicesFrom(datasets);
 const sizeChoices = choicesFrom(sizes);
 

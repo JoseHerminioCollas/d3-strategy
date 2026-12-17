@@ -85,3 +85,37 @@ test("writes each value at its bar, keyed like the bars", () => {
   chart.update([fruit[1], fruit[0]]);
   expect(chart.querySelector("text.bar-value")).toBe(texts[1]);
 });
+
+const letters = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (label, i) => ({
+  label,
+  value: 1000 + i,
+}));
+
+test("writes the values only when all fit their bars, and each as hover text", () => {
+  const chart = barChart({ width: 240, height: 240, ...testOptions });
+  chart.update(letters);
+  const shown = Array.from(chart.querySelectorAll("text.bar-value")).filter(
+    (t) => t.getAttribute("display") !== "none",
+  );
+  expect(shown).toHaveLength(0);
+  expect(chart.querySelectorAll("rect.bar title")[4].textContent).toBe(
+    "E: 1,004",
+  );
+  // Wide enough, every value is written.
+  chart.update(fruit);
+  for (const t of chart.querySelectorAll("text.bar-value"))
+    expect(t.getAttribute("display")).toBeNull();
+});
+
+test("writes every k-th axis label when they would touch", () => {
+  const labelsAt = (width: number) => {
+    const chart = barChart({ width, height: 240, ...testOptions });
+    chart.update(letters);
+    return Array.from(
+      chart.querySelectorAll(".tick text"),
+      (t) => t.textContent,
+    ).filter((t) => /^[A-Z]$/.test(t ?? ""));
+  };
+  expect(labelsAt(240)).toEqual(Array.from("ACEGIKMOQSUWY"));
+  expect(labelsAt(600)).toHaveLength(26);
+});

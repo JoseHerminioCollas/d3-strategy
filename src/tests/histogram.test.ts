@@ -44,3 +44,22 @@ test("resize keeps the bars and redraws them at the new size", () => {
   expect(chart.querySelector("rect.bin")).toBe(bar);
   expect(Number(bar.getAttribute("width"))).toBeGreaterThan(before);
 });
+
+test("titles the y axis from the yLabel option", () => {
+  const chart = histogram({ width: 300, height: 300, ...histogramOptions });
+  chart.update([1, 2, 3]);
+  expect(chart.querySelector("text.axis-title")!.textContent).toBe("Count");
+  chart.update([1, 2, 3], { ...histogramOptions, yLabel: "Frequency" });
+  expect(chart.querySelector("text.axis-title")!.textContent).toBe("Frequency");
+});
+
+test("leaves a gap between neighboring bars", () => {
+  const chart = histogram({ width: 300, height: 300, ...histogramOptions });
+  chart.update([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  const bars = Array.from(chart.querySelectorAll("rect.bin"), (r) => ({
+    x: Number(r.getAttribute("x")),
+    width: Number(r.getAttribute("width")),
+  }));
+  for (let i = 1; i < bars.length; i++)
+    expect(bars[i].x - (bars[i - 1].x + bars[i - 1].width)).toBeCloseTo(2);
+});

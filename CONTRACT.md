@@ -31,7 +31,7 @@ A chart is a **factory function**. The host calls it once and gets back a root `
 In plain JavaScript the whole lifecycle is a few lines:
 
 ```js
-const options = { margin: 30, duration: 750, label: "Values", thresholds: 5 };
+const options = { margin: 30, duration: 750, label: "Values", thresholds: 5, yLabel: "Count" };
 const chart = histogram({ width: 360, height: 360, ...options }); // create
 container.append(chart);                              // mount
 chart.update(data);                                   // update, as often as needed
@@ -154,7 +154,12 @@ import { numberFormat } from "./format";
 type HistogramOptions = ChartOptions & {
   /** Approximate number of bins. */
   thresholds: number;
+  /** The y axis's title, such as "Count", written above the axis. */
+  yLabel: string;
 };
+
+/** The space between neighboring bars, in the chart's units. */
+const binGap = 2;
 
 const histogram: ChartFactory<number[], HistogramOptions> = ({
   width,
@@ -174,6 +179,10 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
     .attr("fill", "currentcolor");
   const xAxis = svg.append("g");
   const yAxis = svg.append("g");
+  const yTitle = svg
+    .append("text")
+    .attr("class", "axis-title")
+    .attr("text-anchor", "middle");
 
   let size: ChartSize = { width, height };
   let opts: HistogramOptions = initial;
@@ -184,6 +193,7 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
   function setOptions(options: HistogramOptions) {
     opts = options;
     root.attr("aria-label", opts.label);
+    yTitle.text(opts.yLabel);
   }
 
   // Everything that depends on size or margin lives here.
@@ -194,6 +204,8 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
     y.range([size.height - margin, margin]);
     xAxis.attr("transform", `translate(0,${size.height - margin})`);
     yAxis.attr("transform", `translate(${margin},0)`);
+    // The title sits above the axis's top tick, in the top margin.
+    yTitle.attr("x", margin).attr("y", margin - 12);
   }
 
   function render(data: number[], animated: boolean) {
@@ -225,8 +237,8 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
       );
 
     animate(rects)
-      .attr("x", (d) => x(d.x0!) + 1)
-      .attr("width", (d) => Math.max(0, x(d.x1!) - x(d.x0!) - 1))
+      .attr("x", (d) => x(d.x0!) + binGap / 2)
+      .attr("width", (d) => Math.max(0, x(d.x1!) - x(d.x0!) - binGap))
       .attr("y", (d) => y(d.length))
       .attr("height", (d) => y(0) - y(d.length));
 
@@ -331,7 +343,7 @@ Most of what surrounds the D3 code (the root, the options, `update`, `resize`, `
 The same chart in plain HTML:
 
 ```js
-const options = { margin: 30, duration: 750, label: "Values", thresholds: 5 };
+const options = { margin: 30, duration: 750, label: "Values", thresholds: 5, yLabel: "Count" };
 const chart = histogram({ width: 360, height: 360, ...options });
 document.querySelector("#app").append(chart);
 chart.update([1, 2, 2, 3, 8]);
