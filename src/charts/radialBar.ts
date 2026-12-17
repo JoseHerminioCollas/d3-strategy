@@ -1,0 +1,211 @@
+// src/charts/radialBar.ts
+import * as d3 from "d3";
+import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
+import { numberFormat } from "./format";
+import type { LabelledValue } from "./shapes";
+
+type RadialBarOptions = ChartOptions & {
+  /**
+   * The radius the bars start from, as a fraction of the chart's radius,
+   * from 0 to 1.
+   */
+  hole: number;
+};
+
+/** The shape of one bar, as d3.arc draws it. */
+type Bar = {
+  startAngle: number;
+  endAngle: number;
+  innerRadius: number;
+  outerRadius: number;
+};
+
+/** The number of value rings drawn behind the bars. */
+const ringCount = 3;
+
+/** Space between the end of the plot and the labels, in the chart's units. */
+const labelGap = 6;
+
+/**
+ * One bar per labelled value, in the order given, going clockwise from the
+ * top. Each bar's length is its value on a radial scale, so its area grows
+ * with the value. Rings behind the bars mark values; each bar's label sits
+ * outside the plot, in the margin. Negative values count as zero.
+ */
+const radialBar: ChartFactory<LabelledValue[], RadialBarOptions> = ({
+  width,
+  height,
+  ...initial
+}) => {
+  const root = d3.create("div").attr("class", "chart").attr("role", "img");
+  const svg = root.append("svg");
+  const plot = svg.append("g");
+  const rings = plot.append("g").attr("class", "rings");
+  const bars = plot.append("g").attr("class", "bars");
+  const labels = plot.append("g").attr("class", "radial-bar-labels");
+
+  const angle = d3
+    .scaleBand<string>()
+    .range([0, 2 * Math.PI])
+    .padding(0.1);
+  const radius = d3.scaleRadial();
+  const arc = d3.arc<Bar>();
+
+  // The shape each bar was last drawn with, so a transition starts there.
+  const drawn = new WeakMap<SVGPathElement, Bar>();
+
+  let size: ChartSize = { width, height };
+  let opts: RadialBarOptions = initial;
+  let current: LabelledValue[] = [];
+  let destroyed = false;
+
+  // Rule 4: new options replace the current ones as a whole.
+  function setOptions(options: RadialBarOptions) {
+    opts = options;
+    root.attr("aria-label", opts.label);
+  }
+
+  function layout() {
+    const outer = Math.max(
+      0,
+      Math.min(size.width, size.height) / 2 - opts.margin,
+    );
+    const hole = Math.min(1, Math.max(0, opts.hole));
+    svg.attr("viewBox", [0, 0, size.width, size.height]);
+    plot.attr("transform", `translate(${size.width / 2},${size.height / 2})`);
+    radius.range([outer * hole, outer]);
+  }
+
+  /** The point at angle a (0 at the top, clockwise) and distance r. */
+  const at = (a: number, r: number): [number, number] => [
+    Math.sin(a) * r,
+    -Math.cos(a) * r,
+  ];
+
+  function render(data: LabelledValue[], animated: boolean) {
+    current = data;
+    const { duration } = opts;
+    const smooth = animated && duration > 0;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
+      (smooth ? s.transition().duration(duration) : s) as unknown as S;
+
+    const value = (d: LabelledValue) => Math.max(0, d.value);
+    const hi = d3.max(data, value) ?? 0;
+    angle.domain(data.map((d) => d.label));
+    radius.domain([0, hi > 0 ? hi : 1]).nice();
+    const [inner, outer] = radius.range();
+
+    const shape = (d: LabelledValue): Bar => {
+      const start = angle(d.label)!;
+      return {
+        startAngle: start,
+        endAngle: start + angle.bandwidth(),
+        innerRadius: inner,
+        outerRadius: radius(value(d)),
+      };
+    };
+
+    // Rings at round values, each with its value written at the top.
+    const format = numberFormat(radius, opts.locale);
+    const ticks = radius.ticks(ringCount).filter((t) => t > 0);
+    const ring = rings
+      .selectAll<SVGGElement, number>("g.ring")
+      .data(ticks, (t) => t)
+      .join((enter) => {
+        const g = enter.append("g").attr("class", "ring");
+        g.append("circle");
+        g.append("text").attr("dy", "-0.3em").attr("text-anchor", "middle");
+        return g;
+      });
+    ring.select("circle").attr("r", (t) => radius(t));
+    ring
+      .select("text")
+      .attr("y", (t) => -radius(t))
+      .text(format);
+
+    // Keyed by label, so a bar keeps its node when its value changes.
+    const paths = bars
+      .selectAll<SVGPathElement, LabelledValue>("path")
+      .data(data, (d) => d.label)
+      .join((enter) =>
+        enter
+          .append("path")
+          .attr("class", "radial-bar")
+          .each(function (d) {
+            // A new bar grows outward from the inner radius.
+            drawn.set(this, { ...shape(d), outerRadius: inner });
+          }),
+      );
+
+    if (smooth) {
+      paths
+        .transition()
+        .duration(duration)
+        .attrTween("d", function (d) {
+          const next = shape(d);
+          const grow = d3.interpolate(drawn.get(this) ?? next, next);
+          drawn.set(this, next);
+          return (t) => arc(grow(t)) ?? "";
+        });
+    } else {
+      paths.each(function (d) {
+        drawn.set(this, shape(d));
+      });
+      paths.attr("d", function () {
+        return arc(drawn.get(this)!);
+      });
+    }
+
+    // Labels sit just outside the plot, facing out: left of centre they
+    // end at their point, right of it they start there.
+    const mid = (d: LabelledValue) => angle(d.label)! + angle.bandwidth() / 2;
+    const anchor = (d: LabelledValue) => {
+      const x = Math.sin(mid(d));
+      return Math.abs(x) < 0.1 ? "middle" : x > 0 ? "start" : "end";
+    };
+    const place = (d: LabelledValue) =>
+      `translate(${at(mid(d), outer + labelGap)})`;
+    const texts = labels
+      .selectAll<SVGTextElement, LabelledValue>("text")
+      .data(data, (d) => d.label)
+      .join((enter) =>
+        enter
+          .append("text")
+          .attr("class", "radial-bar-label")
+          .attr("dy", "0.35em")
+          .attr("transform", place),
+      )
+      .text((d) => d.label)
+      .attr("text-anchor", anchor);
+    animate(texts).attr("transform", place);
+  }
+
+  function update(data: LabelledValue[], options?: RadialBarOptions) {
+    if (destroyed) return;
+    if (options) {
+      setOptions(options);
+      layout();
+    }
+    render(data, true);
+  }
+
+  function resize(next: ChartSize) {
+    if (destroyed) return;
+    size = next;
+    root.selectAll("*").interrupt();
+    layout();
+    render(current, false);
+  }
+
+  function destroy() {
+    destroyed = true;
+    root.selectAll("*").interrupt();
+  }
+
+  setOptions(initial);
+  layout();
+  return Object.assign(root.node()!, { update, resize, destroy });
+};
+
+export default radialBar;

@@ -105,6 +105,12 @@ test("draws the donut from labelled data", () => {
   expect(container.querySelectorAll("path.slice")).toHaveLength(5);
 });
 
+test("draws the radial bar chart from labelled data", () => {
+  const { container } = render(<App />);
+  choose("Chart", "Radial bar");
+  expect(container.querySelectorAll("path.radial-bar")).toHaveLength(5);
+});
+
 test("draws the time series from dated data", () => {
   const { container } = render(<App />);
   choose("Chart", "Time series");

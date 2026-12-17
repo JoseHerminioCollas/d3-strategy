@@ -2,13 +2,13 @@
 import * as d3 from "d3";
 
 /**
- * Tick labels for a linear scale in the given locale (the browser's when
+ * Tick labels for a linear (or radial) scale in the given locale (the browser's when
  * left out). Like D3's own tick format, every label shows the decimals the
  * tick step needs, so 0.5 steps read "0.0, 0.5, 1.0"; Intl.NumberFormat
  * supplies the locale's digits and separators.
  */
 export function numberFormat(
-  scale: d3.ScaleLinear<number, number>,
+  scale: Pick<d3.ScaleLinear<number, number>, "ticks">,
   locale?: string,
 ) {
   const [a = 0, b = a + 1] = scale.ticks();

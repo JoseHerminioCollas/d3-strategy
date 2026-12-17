@@ -8,6 +8,7 @@ import hierarchyMap from "./hierarchyMap";
 import histogram from "./histogram";
 import lineChart from "./lineChart";
 import pieChart from "./pieChart";
+import radialBar from "./radialBar";
 import type { Shape, Shapes } from "./shapes";
 import timeSeries from "./timeSeries";
 
@@ -32,6 +33,11 @@ export const charts = {
   pie: entry({ label: "Pie", shape: "labelled", factory: pieChart }),
   // The same chart as the pie, drawn with a hole (presets.ts).
   donut: entry({ label: "Donut", shape: "labelled", factory: pieChart }),
+  radialBar: entry({
+    label: "Radial bar",
+    shape: "labelled",
+    factory: radialBar,
+  }),
   timeSeries: entry({
     label: "Time series",
     shape: "dated",

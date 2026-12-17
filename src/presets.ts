@@ -271,6 +271,8 @@ export const chartOptions: {
   bar: { margin: 30, duration: 750 },
   pie: { margin: 20, duration: 750, hole: 0 },
   donut: { margin: 20, duration: 750, hole: 0.5 },
+  // The margin holds the labels, written outside the plot.
+  radialBar: { margin: 50, duration: 750, hole: 0.25 },
   timeSeries: { margin: 30, duration: 750, symbol: "circle" },
   force: { margin: 20, duration: 750 },
   hierarchy: {

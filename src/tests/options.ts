@@ -26,6 +26,11 @@ export const pieOptions: OptionsOf<"pie"> = {
   hole: 0,
 };
 
+export const radialBarOptions: OptionsOf<"radialBar"> = {
+  ...testOptions,
+  hole: 0.25,
+};
+
 export const hierarchyMapOptions: OptionsOf<"hierarchy"> = {
   ...testOptions,
   fontSize: 10,

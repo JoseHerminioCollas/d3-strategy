@@ -40,6 +40,8 @@
 }
 .chart .bar-value,
 .chart .slice-label,
+.chart .radial-bar-label,
+.chart .ring text,
 .chart .node text {
   fill: var(--chart-text);
   font-size: var(--chart-label-size);
@@ -84,6 +86,16 @@
 }
 .chart .slice[data-color="6"] {
   color: var(--chart-slice-6);
+}
+
+/* Radial bar: value rings behind the bars. */
+.chart .radial-bar {
+  fill: currentcolor;
+}
+.chart .ring circle {
+  fill: none;
+  stroke: var(--chart-axis);
+  stroke-opacity: 0.25;
 }
 
 /* Force graph: links under the nodes. */
