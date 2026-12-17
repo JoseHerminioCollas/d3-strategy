@@ -1,6 +1,6 @@
 import pieChart from "@charts/pieChart";
 import { describeChartContract } from "./chartContract";
-import { testOptions } from "./options";
+import { pieOptions } from "./options";
 
 const fruit = [
   { label: "Apples", value: 3 },
@@ -17,10 +17,11 @@ describeChartContract(
     empty: [],
     marks: "path.slice",
   },
-  testOptions,
+  pieOptions,
 );
 
-const make = () => pieChart({ width: 300, height: 300, ...testOptions });
+const make = (hole = 0) =>
+  pieChart({ width: 300, height: 300, ...pieOptions, hole });
 
 test("draws one labelled slice per value", () => {
   const chart = make();
@@ -74,4 +75,17 @@ test("gives slices palette colors in turn, the last one unlike the first", () =>
   // 7 slices: the 7th would be color 1 again, next to the 1st.
   expect(colors(7)).toEqual(["1", "2", "3", "4", "5", "6", "2"]);
   expect(colors(1)).toEqual(["1"]);
+});
+
+test("draws a donut when given a hole, and a pie again without one", () => {
+  // With duration 0 a slice's path is drawn at once. A pie's slices meet
+  // at the centre; a donut's are rings, two arcs each.
+  const arcs = (chart: ReturnType<typeof make>) =>
+    (chart.querySelector("path.slice")!.getAttribute("d")!.match(/A/g) ?? [])
+      .length;
+  const donut = make(0.5);
+  donut.update(fruit);
+  expect(arcs(donut)).toBe(2);
+  donut.update(fruit, { ...pieOptions, hole: 0 });
+  expect(arcs(donut)).toBe(1);
 });

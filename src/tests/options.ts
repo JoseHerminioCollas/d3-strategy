@@ -21,6 +21,11 @@ export const timeSeriesOptions: OptionsOf<"timeSeries"> = {
   symbol: "circle",
 };
 
+export const pieOptions: OptionsOf<"pie"> = {
+  ...testOptions,
+  hole: 0,
+};
+
 export const hierarchyMapOptions: OptionsOf<"hierarchy"> = {
   ...testOptions,
   fontSize: 10,

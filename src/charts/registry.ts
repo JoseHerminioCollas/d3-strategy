@@ -30,6 +30,8 @@ export const charts = {
   line: entry({ label: "Line", shape: "numbers", factory: lineChart }),
   bar: entry({ label: "Bar", shape: "labelled", factory: barChart }),
   pie: entry({ label: "Pie", shape: "labelled", factory: pieChart }),
+  // The same chart as the pie, drawn with a hole (presets.ts).
+  donut: entry({ label: "Donut", shape: "labelled", factory: pieChart }),
   timeSeries: entry({
     label: "Time series",
     shape: "dated",

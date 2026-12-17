@@ -98,6 +98,13 @@ test("draws the pie chart from labelled data", () => {
   expect(container.querySelectorAll("path.slice")).toHaveLength(5);
 });
 
+test("draws the donut from labelled data", () => {
+  // The hole itself is tested in pieChart.test.ts.
+  const { container } = render(<App />);
+  choose("Chart", "Donut");
+  expect(container.querySelectorAll("path.slice")).toHaveLength(5);
+});
+
 test("draws the time series from dated data", () => {
   const { container } = render(<App />);
   choose("Chart", "Time series");

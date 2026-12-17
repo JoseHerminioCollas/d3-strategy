@@ -5,6 +5,17 @@ import type { LabelledValue } from "./shapes";
 
 type Slice = d3.PieArcDatum<LabelledValue>;
 
+type PieOptions = ChartOptions & {
+  /**
+   * The radius of the hole in the middle, as a fraction of the pie's
+   * radius, from 0 to 1. 0 draws a pie; more draws a donut.
+   */
+  hole: number;
+};
+
+/** Labels sit this far out, as a fraction of the radius, or further on a donut. */
+const labelRadius = 0.7;
+
 /** Slices narrower than this angle, in radians, get no label. */
 const minLabelAngle = 0.2;
 
@@ -24,9 +35,10 @@ function sliceColor(i: number, n: number): number {
 /**
  * One slice per labelled value, in the order given, each labelled with its
  * name. Negative values count as zero. Each slice gets a palette index in
- * `data-color`; the colors themselves come from CSS (rule 9).
+ * `data-color`; the colors themselves come from CSS (rule 9). With a
+ * `hole`, the same chart is a donut.
  */
-const pieChart: ChartFactory<LabelledValue[]> = ({
+const pieChart: ChartFactory<LabelledValue[], PieOptions> = ({
   width,
   height,
   ...initial
@@ -41,7 +53,7 @@ const pieChart: ChartFactory<LabelledValue[]> = ({
     .pie<LabelledValue>()
     .sort(null)
     .value((d) => Math.max(0, d.value));
-  const arc = d3.arc<Slice>().innerRadius(0);
+  const arc = d3.arc<Slice>();
   const labelArc = d3.arc<Slice>();
 
   // The angles each slice was last drawn with, so a transition can turn
@@ -49,12 +61,12 @@ const pieChart: ChartFactory<LabelledValue[]> = ({
   const drawn = new WeakMap<SVGPathElement, Slice>();
 
   let size: ChartSize = { width, height };
-  let opts: ChartOptions = initial;
+  let opts: PieOptions = initial;
   let current: LabelledValue[] = [];
   let destroyed = false;
 
   // Rule 4: new options replace the current ones as a whole.
-  function setOptions(options: ChartOptions) {
+  function setOptions(options: PieOptions) {
     opts = options;
     root.attr("aria-label", opts.label);
   }
@@ -66,8 +78,11 @@ const pieChart: ChartFactory<LabelledValue[]> = ({
     );
     svg.attr("viewBox", [0, 0, size.width, size.height]);
     plot.attr("transform", `translate(${size.width / 2},${size.height / 2})`);
-    arc.outerRadius(radius);
-    labelArc.innerRadius(radius * 0.7).outerRadius(radius * 0.7);
+    const hole = Math.min(1, Math.max(0, opts.hole));
+    arc.innerRadius(radius * hole).outerRadius(radius);
+    // On a donut, labels go in the middle of the ring when that is further out.
+    const at = radius * Math.max(labelRadius, (1 + hole) / 2);
+    labelArc.innerRadius(at).outerRadius(at);
   }
 
   function render(data: LabelledValue[], animated: boolean) {
@@ -130,7 +145,7 @@ const pieChart: ChartFactory<LabelledValue[]> = ({
     );
   }
 
-  function update(data: LabelledValue[], options?: ChartOptions) {
+  function update(data: LabelledValue[], options?: PieOptions) {
     if (destroyed) return;
     if (options) {
       setOptions(options);

@@ -269,7 +269,8 @@ export const chartOptions: {
   histogram: { margin: 30, duration: 750, thresholds: 5 },
   line: { margin: 30, duration: 750 },
   bar: { margin: 30, duration: 750 },
-  pie: { margin: 20, duration: 750 },
+  pie: { margin: 20, duration: 750, hole: 0 },
+  donut: { margin: 20, duration: 750, hole: 0.5 },
   timeSeries: { margin: 30, duration: 750, symbol: "circle" },
   force: { margin: 20, duration: 750 },
   hierarchy: {
