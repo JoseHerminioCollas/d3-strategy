@@ -48,7 +48,8 @@ const overlaps = (a: Box, b: Box) =>
  * share of the box. A parent's name lies flat above its dot, with a halo so
  * it reads over the links, or below it if there is no room above; one that
  * would overlap another name is written smaller, or, if it still does not
- * fit, left to its hover text.
+ * fit, left to its hover text. New links and nodes, all of them on
+ * load, fade in.
  */
 const radialTree: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
   const root = d3.create("div").attr("class", "chart").attr("role", "img");
@@ -82,6 +83,16 @@ const radialTree: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
       (animated && duration > 0
         ? s.transition().duration(duration)
         : s) as unknown as S;
+    // New links and nodes, all of them on load, fade in. The fade is a
+    // transition of its own name, so the move above doesn't cancel it.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const fadeIn = (s: d3.Selection<any, any, any, any>) => {
+      if (!animated || duration <= 0) return;
+      s.attr("opacity", 0)
+        .transition("fade")
+        .duration(duration)
+        .attr("opacity", 1);
+    };
 
     const tree = toHierarchy(data);
     const longest = tree
@@ -131,7 +142,11 @@ const radialTree: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
       .selectAll<SVGPathElement, Link>("path")
       .data(placed?.links() ?? [], (l) => nodeKey(l.target))
       .join((enter) =>
-        enter.append("path").attr("class", "tree-link").attr("d", curve),
+        enter
+          .append("path")
+          .attr("class", "tree-link")
+          .attr("d", curve)
+          .call(fadeIn),
       );
     animate(paths).attr("d", curve);
 
@@ -210,7 +225,7 @@ const radialTree: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
         g.append("title");
         g.append("circle").attr("r", dotRadius);
         g.append("text").attr("dy", "0.35em");
-        return g;
+        return g.call(fadeIn);
       })
       .classed("leaf", (n) => !n.children);
     groups.select("title").text(nodeTitle);
@@ -260,7 +275,7 @@ const radialTree: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
 
   function destroy() {
     destroyed = true;
-    root.selectAll("*").interrupt();
+    root.selectAll("*").interrupt().interrupt("fade");
   }
 
   setOptions(initial);

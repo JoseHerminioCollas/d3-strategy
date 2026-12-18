@@ -43,6 +43,9 @@ const barChart: ChartFactory<LabelledValue[]> = ({
   let opts: ChartOptions = initial;
   let current: LabelledValue[] = [];
   let destroyed = false;
+  // The axes move only once they have been drawn with data: on load they
+  // appear in place, while the bars grow.
+  let axesDrawn = false;
 
   // Rule 4: new options replace the current ones as a whole.
   function setOptions(options: ChartOptions) {
@@ -128,7 +131,9 @@ const barChart: ChartFactory<LabelledValue[]> = ({
     // Write every k-th label, k as small as lets the longest one fit.
     const widest = (d3.max(data, (d) => d.label.length) ?? 0) * charWidth;
     const every = Math.max(1, Math.ceil((widest + labelGap) / x.step()));
-    animate(xAxis)
+    const animateAxis = (axis: typeof xAxis) =>
+      axesDrawn ? animate(axis) : axis;
+    animateAxis(xAxis)
       .attr("transform", `translate(0,${y(0)})`)
       .call(
         d3
@@ -136,9 +141,10 @@ const barChart: ChartFactory<LabelledValue[]> = ({
           .tickSizeOuter(0)
           .tickValues(x.domain().filter((_, i) => i % every === 0)),
       );
-    animate(yAxis).call(
+    animateAxis(yAxis).call(
       d3.axisLeft(y).tickFormat(numberFormat(y, opts.locale)),
     );
+    if (data.length) axesDrawn = true;
   }
 
   function update(data: LabelledValue[], options?: ChartOptions) {

@@ -15,9 +15,11 @@ const linkKey = (l: GraphLink) => `${l.source}→${l.target}`;
 /**
  * The nodes as dots along a line, in the order given, with their names
  * written down from it, and each link as an arc above the line from its
- * source to its target. Arcs are flattened to fit the height. Links to
+ * source to its target. Arcs are flattened to fit the height, and when
+ * they fit with room to spare the whole is centred vertically. Links to
  * unknown ids are skipped. Each dot has its name and number of links as
- * hover text, each arc its two ends.
+ * hover text, each arc its two ends. New arcs and nodes, all of them on
+ * load, fade in.
  */
 const arcDiagram: ChartFactory<Graph> = ({ width, height, ...initial }) => {
   const root = d3.create("div").attr("class", "chart").attr("role", "img");
@@ -53,6 +55,16 @@ const arcDiagram: ChartFactory<Graph> = ({ width, height, ...initial }) => {
       (animated && duration > 0
         ? s.transition().duration(duration)
         : s) as unknown as S;
+    // New arcs and nodes, all of them on load, fade in. The fade is a
+    // transition of its own name, so the move below doesn't cancel it.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const fadeIn = (s: d3.Selection<any, any, any, any>) => {
+      if (!animated || duration <= 0) return;
+      s.attr("opacity", 0)
+        .transition("fade")
+        .duration(duration)
+        .attr("opacity", 1);
+    };
 
     const ids = new Set(data.nodes.map((n) => n.id));
     const links = data.links.filter(
@@ -67,11 +79,14 @@ const arcDiagram: ChartFactory<Graph> = ({ width, height, ...initial }) => {
 
     // The line sits above the longest name; the arcs use the room above it.
     const longest = d3.max(data.nodes, (n) => textWidth(n.id)) ?? 0;
-    const line = Math.max(margin, size.height - margin - longest - nameGap);
-    const room = Math.max(0, line - margin);
+    const lowest = Math.max(margin, size.height - margin - longest - nameGap);
+    const room = Math.max(0, lowest - margin);
     const widest =
       (d3.max(links, (l) => Math.abs(x(l.target)! - x(l.source)!)) ?? 0) / 2;
     const flatten = widest > room ? room / widest : 1;
+    // When the arcs don't need all the room, the line rises by half what is
+    // left over, so arcs and names sit in the middle of the height.
+    const line = lowest - (room - widest * flatten) / 2;
     const arc = (l: GraphLink) => {
       const [a, b] = [x(l.source)!, x(l.target)!].sort((p, q) => p - q);
       const rx = (b - a) / 2;
@@ -86,7 +101,8 @@ const arcDiagram: ChartFactory<Graph> = ({ width, height, ...initial }) => {
           .append("path")
           .attr("class", "arc")
           .attr("d", arc)
-          .call((p) => p.append("title")),
+          .call((p) => p.append("title"))
+          .call(fadeIn),
       );
     paths.select("title").text((l) => `${l.source} → ${l.target}`);
     animate(paths).attr("d", arc);
@@ -105,7 +121,7 @@ const arcDiagram: ChartFactory<Graph> = ({ width, height, ...initial }) => {
         g.append("text")
           .attr("transform", `translate(0,${nameGap}) rotate(90)`)
           .attr("dy", "0.35em");
-        return g;
+        return g.call(fadeIn);
       });
     groups
       .select("title")
@@ -133,7 +149,7 @@ const arcDiagram: ChartFactory<Graph> = ({ width, height, ...initial }) => {
 
   function destroy() {
     destroyed = true;
-    root.selectAll("*").interrupt();
+    root.selectAll("*").interrupt().interrupt("fade");
   }
 
   setOptions(initial);
