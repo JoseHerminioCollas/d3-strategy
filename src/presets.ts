@@ -426,6 +426,7 @@ export const chartOptions: {
   circlePacking: { margin: 10, duration: 750 },
   sunburst: { margin: 10, duration: 750 },
   icicle: { margin: 10, duration: 750 },
+  multiLine: { margin: 30, duration: 750 },
   hierarchy: {
     margin: 10,
     duration: 750,

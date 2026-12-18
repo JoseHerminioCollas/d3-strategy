@@ -94,6 +94,55 @@
   --chart-slice-11: #ccebc5;
   --chart-slice-12: #ffed6f;
 }
+/* Series lines and their names take their colors from this palette, by
+   the index the chart puts in data-series: ColorBrewer's Dark2, eight
+   colors dark enough to read as thin lines and text on the light
+   background. */
+.chart {
+  --chart-series-1: #1b9e77;
+  --chart-series-2: #d95f02;
+  --chart-series-3: #7570b3;
+  --chart-series-4: #e7298a;
+  --chart-series-5: #66a61e;
+  --chart-series-6: #e6ab02;
+  --chart-series-7: #a6761d;
+  --chart-series-8: #666666;
+}
+.chart [data-series="1"] {
+  color: var(--chart-series-1);
+}
+.chart [data-series="2"] {
+  color: var(--chart-series-2);
+}
+.chart [data-series="3"] {
+  color: var(--chart-series-3);
+}
+.chart [data-series="4"] {
+  color: var(--chart-series-4);
+}
+.chart [data-series="5"] {
+  color: var(--chart-series-5);
+}
+.chart [data-series="6"] {
+  color: var(--chart-series-6);
+}
+.chart [data-series="7"] {
+  color: var(--chart-series-7);
+}
+.chart [data-series="8"] {
+  color: var(--chart-series-8);
+}
+.chart .series .line {
+  color: inherit;
+  stroke-width: 2;
+}
+.chart .series-dot,
+.chart .series-name {
+  fill: currentcolor;
+}
+.chart .series-name {
+  font-size: var(--chart-label-size);
+}
 .chart .slice {
   fill: currentcolor;
   stroke: var(--chart-background);

@@ -15,6 +15,7 @@ import arcDiagram from "./arcDiagram";
 import circlePacking from "./circlePacking";
 import histogram from "./histogram";
 import icicle from "./icicle";
+import multiLine from "./multiLine";
 import pieChart from "./pieChart";
 import radialBar from "./radialBar";
 import radialTree from "./radialTree";
@@ -105,6 +106,11 @@ export const charts = {
   }),
   sunburst: entry({ label: "Sunburst", shape: "hierarchy", factory: sunburst }),
   icicle: entry({ label: "Icicle", shape: "hierarchy", factory: icicle }),
+  multiLine: entry({
+    label: "Multi-line",
+    shape: "series",
+    factory: multiLine,
+  }),
 };
 
 export type ChartType = keyof typeof charts;

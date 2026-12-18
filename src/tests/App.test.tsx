@@ -56,6 +56,7 @@ test("groups the charts by data shape, alphabetical in each group", () => {
         "Treemap",
       ],
     ],
+    ["Series", ["Multi-line"]],
   ]);
 });
 
