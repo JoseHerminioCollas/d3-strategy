@@ -42,7 +42,8 @@ const overlaps = (a: Box, b: Box) =>
  * A tree drawn in a circle, or in an ellipse in a wide or tall box: the
  * root in the middle, each level of children a ring further out (the inner
  * rings spread outward, to give parents' names room), joined by curved
- * links. A leaf's name points away from the middle, turned so it never
+ * links. The leaves are spaced evenly round the circle, whatever their
+ * depth, and the rings are as large as the leaves and their names allow. A leaf's name points away from the middle, turned so it never
  * reads upside down; room for the longest is kept round the edge, and in a
  * small box the leaves' names are written smaller so the tree keeps its
  * share of the box. A parent's name lies flat above its dot, with a halo so
@@ -110,24 +111,48 @@ const radialTree: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
           : nameSize,
       ),
     );
-    const room = (longest * leafSize) / nameSize + nameGap + margin;
-    const fitX = Math.max(0, size.width / 2 - room);
-    const fitY = Math.max(0, size.height / 2 - room);
+    // Angles in radians from the top, clockwise: the leaves evenly spaced
+    // round the circle, siblings closer than cousins, and each parent
+    // midway between its children. Distances out, from 0 to 1, go by depth.
+    const placed = tree
+      ? d3
+          .cluster<TreeNode>()
+          .size([2 * Math.PI, 1])
+          .separation((a, b) => (a.parent === b.parent ? 1 : 2))(tree)
+      : null;
+    const deepest = placed?.height || 1;
+    placed?.each((n) => {
+      n.y = (n.depth / deepest) ** ringPower;
+    });
+
+    // The largest ellipse that keeps every leaf and its name in the box:
+    // each leaf, with its name beyond it, limits the width by how far it
+    // reaches sideways and the height by how far it reaches up or down.
+    let fitX = Infinity;
+    let fitY = Infinity;
+    for (const n of placed?.leaves() ?? []) {
+      const reach =
+        dotRadius + nameGap + (textWidth(n.data.name) * leafSize) / nameSize;
+      const [sx, sy] = [Math.abs(Math.sin(n.x)), Math.abs(Math.cos(n.x))];
+      if (n.y * sx > 0)
+        fitX = Math.min(
+          fitX,
+          (size.width / 2 - margin - reach * sx) / (n.y * sx),
+        );
+      if (n.y * sy > 0)
+        fitY = Math.min(
+          fitY,
+          (size.height / 2 - margin - reach * sy) / (n.y * sy),
+        );
+    }
+    // A tree with no leaf away from the middle fills the box.
+    if (!Number.isFinite(fitX)) fitX = size.width / 2 - margin;
+    if (!Number.isFinite(fitY)) fitY = size.height / 2 - margin;
+    fitX = Math.max(0, fitX);
+    fitY = Math.max(0, fitY);
     const rx = Math.min(fitX, fitY * maxStretch);
     const ry = Math.min(fitY, fitX * maxStretch);
 
-    // Angles in radians from the top, clockwise, and distances out from 0
-    // to 1; siblings sit closer than cousins, and the gap narrows further
-    // out.
-    const placed = tree
-      ? d3
-          .tree<TreeNode>()
-          .size([2 * Math.PI, 1])
-          .separation((a, b) => (a.parent === b.parent ? 1 : 2) / a.depth)(tree)
-      : null;
-    placed?.each((n) => {
-      n.y = n.y ** ringPower;
-    });
     const px = (n: Node) => rx * n.y * Math.sin(n.x);
     const py = (n: Node) => -ry * n.y * Math.cos(n.x);
 
