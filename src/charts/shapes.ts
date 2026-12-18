@@ -30,6 +30,15 @@ export type TreeNode = {
   children?: TreeNode[];
 };
 
+/** One named series: a value for each x of the `Series` it belongs to. */
+export type SeriesLine = { name: string; values: number[] };
+
+/**
+ * Named series over the same x: categories or dates, in order. Each
+ * series has one value per x, in the same order.
+ */
+export type Series = { x: string[] | Date[]; series: SeriesLine[] };
+
 export type Shapes = {
   /** A list of numbers, such as measurements. */
   numbers: number[];
@@ -41,6 +50,9 @@ export type Shapes = {
   graph: Graph;
   /** A tree from one root, such as a topic and its parts. */
   hierarchy: TreeNode;
+  /** Named series over the same categories or dates, such as sales per
+   * product per quarter. */
+  series: Series;
 };
 
 export type Shape = keyof Shapes;

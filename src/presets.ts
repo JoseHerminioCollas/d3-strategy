@@ -48,6 +48,29 @@ const steps = daily(
   }),
 );
 
+/**
+ * Made-up weekly visits to a site by device, in thousands, for 12 weeks
+ * from Monday 1 January 2024: phones grow, desktops fall, tablets hold.
+ * A formula, so the data set is the same on every load.
+ */
+const deviceWeeks = Array.from(
+  { length: 12 },
+  (_, i) => new Date(2024, 0, 1 + 7 * i),
+);
+const devices = {
+  x: deviceWeeks,
+  series: [
+    { name: "Phone", base: 40, trend: 2.5 },
+    { name: "Desktop", base: 45, trend: -1.5 },
+    { name: "Tablet", base: 12, trend: 0 },
+  ].map(({ name, base, trend }, s) => ({
+    name,
+    values: deviceWeeks.map((_, i) =>
+      Math.round(base + trend * i + (((i + s) * 7) % 5) - 2),
+    ),
+  })),
+};
+
 /** D3's modules and the D3 modules each one imports. */
 const d3Modules = {
   array: [],
@@ -317,6 +340,25 @@ export const datasets = {
     maxStep: 0.5,
     data: steps,
   },
+  fruitQuarters: {
+    label: "Fruit sales by quarter",
+    shape: "series",
+    data: {
+      x: ["Q1", "Q2", "Q3", "Q4"],
+      series: [
+        { name: "Apples", values: [30, 25, 35, 50] },
+        { name: "Bananas", values: [45, 48, 44, 40] },
+        { name: "Cherries", values: [5, 22, 15, 4] },
+        { name: "Figs", values: [10, 18, 26, 12] },
+      ],
+    },
+  },
+  devices: {
+    label: "Visits by device (thousands)",
+    shape: "series",
+    maxStep: 2,
+    data: devices,
+  },
   d3: {
     label: "D3 modules",
     shape: "graph",
@@ -408,6 +450,8 @@ export const messages = {
         return `${chart} of ${data.nodes.length} nodes and ${data.links.length} links`;
       case "hierarchy":
         return `${chart} of ${countNodes(data)} nodes`;
+      case "series":
+        return `${chart} of ${data.series.length} series over ${data.x.length} values`;
       default:
         return `${chart} of ${data.length} values`;
     }
@@ -422,6 +466,7 @@ export const messages = {
     dated: "Values over time",
     graph: "Networks",
     hierarchy: "Trees",
+    series: "Series",
   } satisfies Record<Shape, string>,
   /** The titles of the drop-downs in the control bar. */
   chart: "Chart",

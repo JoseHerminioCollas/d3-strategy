@@ -1,6 +1,7 @@
 import type {
   DatedValue,
   LabelledValue,
+  Series,
   Shape,
   ShapedData,
 } from "@charts/shapes";
@@ -44,6 +45,19 @@ export const jitterDated = (
 ): DatedValue[] =>
   data.map((d) => ({ ...d, value: jitterOne(d.value, maxStep, random) }));
 
+/** Moves every value like `jitter`, keeping the x and the series' names. */
+export const jitterSeries = (
+  data: Series,
+  maxStep: number,
+  random: () => number = Math.random,
+): Series => ({
+  x: data.x,
+  series: data.series.map((s) => ({
+    ...s,
+    values: jitter(s.values, maxStep, random),
+  })),
+});
+
 /**
  * Whether the demo animation can change data of this shape. A graph and a
  * hierarchy have no values to move, so their charts are not animated.
@@ -73,6 +87,11 @@ export const jitterShaped = (
       return {
         shape: "dated",
         data: jitterDated(shaped.data, maxStep, random),
+      };
+    case "series":
+      return {
+        shape: "series",
+        data: jitterSeries(shaped.data, maxStep, random),
       };
     case "graph":
     case "hierarchy":

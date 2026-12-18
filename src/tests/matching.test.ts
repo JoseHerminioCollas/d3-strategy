@@ -23,3 +23,13 @@ test("the presets cover at least two shapes", () => {
   const shapes = new Set(datasetKeys.map((key) => datasets[key].shape));
   expect(shapes.size).toBeGreaterThanOrEqual(2);
 });
+
+test("every series data set has one value per x in each series", () => {
+  for (const key of datasetKeys) {
+    const set = datasets[key];
+    if (set.shape !== "series") continue;
+    for (const s of set.data.series) {
+      expect(s.values).toHaveLength(set.data.x.length);
+    }
+  }
+});

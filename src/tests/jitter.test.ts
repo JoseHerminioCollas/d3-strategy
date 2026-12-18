@@ -64,6 +64,20 @@ test("steps in tenths when maxStep is below one", () => {
   });
 });
 
+test("jitterShaped moves series values, keeping x and names", () => {
+  const x = ["Q1", "Q2"];
+  const moved = jitterShaped(
+    { shape: "series", data: { x, series: [{ name: "a", values: [1, 2] }] } },
+    5,
+    () => 1,
+  );
+  expect(moved).toEqual({
+    shape: "series",
+    data: { x, series: [{ name: "a", values: [6, 7] }] },
+  });
+  expect(animates("series")).toBe(true);
+});
+
 test("jitterShaped keeps dates, and leaves graphs unchanged", () => {
   const date = new Date(2017, 3, 18);
   expect(
