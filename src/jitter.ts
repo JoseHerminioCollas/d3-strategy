@@ -45,7 +45,11 @@ export const jitterDated = (
 ): DatedValue[] =>
   data.map((d) => ({ ...d, value: jitterOne(d.value, maxStep, random) }));
 
-/** Moves every value like `jitter`, keeping the x and the series' names. */
+/**
+ * Moves every value like `jitter`, keeping the x and the series' names.
+ * A value that starts at zero or above stays there: series are often
+ * counts, stacked on each other, which can't go below zero.
+ */
 export const jitterSeries = (
   data: Series,
   maxStep: number,
@@ -54,7 +58,9 @@ export const jitterSeries = (
   x: data.x,
   series: data.series.map((s) => ({
     ...s,
-    values: jitter(s.values, maxStep, random),
+    values: jitter(s.values, maxStep, random).map((v, i) =>
+      s.values[i] >= 0 ? Math.max(0, v) : v,
+    ),
   })),
 });
 

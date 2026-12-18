@@ -56,7 +56,18 @@ test("groups the charts by data shape, alphabetical in each group", () => {
         "Treemap",
       ],
     ],
-    ["Series", ["Multi-line"]],
+    [
+      "Series",
+      [
+        "Bump chart",
+        "Grouped bar",
+        "Multi-line",
+        "Ridgeline",
+        "Stacked area",
+        "Stacked bar",
+        "Streamgraph",
+      ],
+    ],
   ]);
 });
 

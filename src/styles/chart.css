@@ -137,11 +137,41 @@
   stroke-width: 2;
 }
 .chart .series-dot,
-.chart .series-name {
+.chart .series-name,
+.chart .series-bar,
+.chart .stack-piece,
+.chart .stack-area,
+.chart .key-entry rect {
   fill: currentcolor;
 }
-.chart .series-name {
+.chart .bump .line {
+  color: inherit;
+  stroke-width: 3;
+}
+/* Pieces of a stack and areas are parted by a thin line of background. */
+.chart .stack-piece,
+.chart .stack-area {
+  stroke: var(--chart-background);
+  stroke-width: 0.5;
+}
+/* Ridges are opaque, outlined in the background color, so a lower ridge
+   cleanly covers the one behind it. */
+.chart .ridge-area {
+  fill: currentcolor;
+  stroke: var(--chart-background);
+  stroke-width: 1.5;
+}
+.chart .series-name,
+.chart .key-entry text,
+.chart .ridge-name {
   font-size: var(--chart-label-size);
+}
+.chart .key-entry text,
+.chart .ridge-name {
+  fill: var(--chart-text);
+}
+.chart .series-name {
+  fill: currentcolor;
 }
 .chart .slice {
   fill: currentcolor;

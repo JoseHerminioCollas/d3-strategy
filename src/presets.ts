@@ -427,6 +427,12 @@ export const chartOptions: {
   sunburst: { margin: 10, duration: 750 },
   icicle: { margin: 10, duration: 750 },
   multiLine: { margin: 30, duration: 750 },
+  groupedBar: { margin: 30, duration: 750 },
+  stackedBar: { margin: 30, duration: 750 },
+  stackedArea: { margin: 30, duration: 750, offset: "none" },
+  streamgraph: { margin: 30, duration: 750, offset: "wiggle" },
+  ridgeline: { margin: 30, duration: 750 },
+  bump: { margin: 30, duration: 750 },
   hierarchy: {
     margin: 10,
     duration: 750,

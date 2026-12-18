@@ -78,6 +78,21 @@ test("jitterShaped moves series values, keeping x and names", () => {
   expect(animates("series")).toBe(true);
 });
 
+test("jitterSeries keeps values that start at zero or above from going below", () => {
+  const moved = jitterShaped(
+    {
+      shape: "series",
+      data: { x: ["a", "b"], series: [{ name: "a", values: [1, -10] }] },
+    },
+    5,
+    () => 0,
+  );
+  expect(moved.data).toEqual({
+    x: ["a", "b"],
+    series: [{ name: "a", values: [0, -15] }],
+  });
+});
+
 test("jitterShaped keeps dates, and leaves graphs unchanged", () => {
   const date = new Date(2017, 3, 18);
   expect(

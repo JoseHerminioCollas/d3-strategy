@@ -5,10 +5,12 @@ import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
 import areaChart from "./areaChart";
 import barChart from "./barChart";
 import beeswarm from "./beeswarm";
+import bumpChart from "./bumpChart";
 import boxPlot from "./boxPlot";
 import calendarHeatmap from "./calendarHeatmap";
 import densityChart from "./densityChart";
 import forceGraph from "./forceGraph";
+import groupedBar from "./groupedBar";
 import hierarchyMap from "./hierarchyMap";
 import adjacencyMatrix from "./adjacencyMatrix";
 import arcDiagram from "./arcDiagram";
@@ -19,7 +21,10 @@ import multiLine from "./multiLine";
 import pieChart from "./pieChart";
 import radialBar from "./radialBar";
 import radialTree from "./radialTree";
+import ridgeline from "./ridgeline";
 import type { Shape, Shapes } from "./shapes";
+import stackedArea from "./stackedArea";
+import stackedBar from "./stackedBar";
 import sunburst from "./sunburst";
 import tidyTree from "./tidyTree";
 import timeSeries from "./timeSeries";
@@ -111,6 +116,30 @@ export const charts = {
     shape: "series",
     factory: multiLine,
   }),
+  groupedBar: entry({
+    label: "Grouped bar",
+    shape: "series",
+    factory: groupedBar,
+  }),
+  stackedBar: entry({
+    label: "Stacked bar",
+    shape: "series",
+    factory: stackedBar,
+  }),
+  stackedArea: entry({
+    label: "Stacked area",
+    shape: "series",
+    factory: stackedArea,
+  }),
+  // The same chart as the stacked area, flowing about a moving middle
+  // (presets.ts).
+  streamgraph: entry({
+    label: "Streamgraph",
+    shape: "series",
+    factory: stackedArea,
+  }),
+  ridgeline: entry({ label: "Ridgeline", shape: "series", factory: ridgeline }),
+  bump: entry({ label: "Bump chart", shape: "series", factory: bumpChart }),
 };
 
 export type ChartType = keyof typeof charts;

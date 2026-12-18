@@ -22,6 +22,11 @@ export const timeSeriesOptions: OptionsOf<"timeSeries"> = {
   symbol: "circle",
 };
 
+export const stackedAreaOptions: OptionsOf<"stackedArea"> = {
+  ...testOptions,
+  offset: "none",
+};
+
 export const pieOptions: OptionsOf<"pie"> = {
   ...testOptions,
   hole: 0,
