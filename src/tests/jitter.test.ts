@@ -1,4 +1,11 @@
-import { animates, jitter, jitterLabelled, jitterShaped } from "../jitter";
+import {
+  animates,
+  jitter,
+  jitterLabelled,
+  jitterMatrix,
+  jitterPoints,
+  jitterShaped,
+} from "../jitter";
 
 const data = [0, 10, -5];
 
@@ -91,6 +98,48 @@ test("jitterSeries keeps values that start at zero or above from going below", (
     x: ["a", "b"],
     series: [{ name: "a", values: [0, -15] }],
   });
+});
+
+test("jitterShaped moves points' x and y, keeping size and label", () => {
+  const moved = jitterShaped(
+    { shape: "points", data: [{ x: 1, y: 2, size: 3, label: "a" }] },
+    5,
+    () => 1,
+  );
+  expect(moved).toEqual({
+    shape: "points",
+    data: [{ x: 6, y: 7, size: 3, label: "a" }],
+  });
+  expect(animates("points")).toBe(true);
+});
+
+test("jitterPoints keeps coordinates at zero or above there", () => {
+  expect(jitterPoints([{ x: 1, y: -1 }], 5, () => 0)).toEqual([
+    { x: 0, y: -6 },
+  ]);
+});
+
+test("jitterMatrix moves values, keeping names and zero or above", () => {
+  expect(
+    jitterMatrix(
+      {
+        names: ["a", "b"],
+        values: [
+          [1, 2],
+          [3, -1],
+        ],
+      },
+      5,
+      () => 0,
+    ),
+  ).toEqual({
+    names: ["a", "b"],
+    values: [
+      [0, 0],
+      [0, -6],
+    ],
+  });
+  expect(animates("matrix")).toBe(true);
 });
 
 test("jitterShaped keeps dates, and leaves graphs unchanged", () => {

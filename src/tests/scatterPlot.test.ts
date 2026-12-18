@@ -1,0 +1,143 @@
+import scatterPlot from "@charts/scatterPlot";
+import { describeChartContract } from "./chartContract";
+import { scatterOptions } from "./options";
+import { movedPoints, placeOf, points } from "./points";
+
+describeChartContract(
+  "scatterPlot",
+  scatterPlot,
+  { data: points, changed: movedPoints, empty: [], marks: "circle.point" },
+  scatterOptions,
+);
+
+const make = (sized = false) =>
+  scatterPlot({ width: 300, height: 300, ...scatterOptions, sized });
+
+const byLabel = (chart: Element) =>
+  Object.fromEntries(
+    Array.from(chart.querySelectorAll("circle.point"), (c) => [
+      // The label: up to a colon, or the end of the first line.
+      c.querySelector("title")!.textContent!.split(/[:\n]/)[0],
+      c,
+    ]),
+  );
+
+test("places each point by x to the right and y upward, inside the plot", () => {
+  const chart = make();
+  chart.update(points);
+  const at = byLabel(chart);
+  expect(placeOf(at.Small)[0]).toBeGreaterThan(placeOf(at.Big)[0]);
+  // Larger y is higher up, so a smaller cy.
+  expect(placeOf(at.Other)[1]).toBeLessThan(placeOf(at.Mid)[1]);
+  for (const c of Object.values(at)) {
+    const [x, y] = placeOf(c);
+    expect(x).toBeGreaterThanOrEqual(scatterOptions.margin);
+    expect(x).toBeLessThanOrEqual(300 - scatterOptions.margin);
+    expect(y).toBeGreaterThanOrEqual(scatterOptions.margin);
+    expect(y).toBeLessThanOrEqual(300 - scatterOptions.margin);
+  }
+  expect(at.Mid.querySelector("title")!.textContent).toBe("Mid: 5, 20 (25)");
+});
+
+test("as a scatter plot, draws every point the same size, with no labels", () => {
+  const chart = make();
+  chart.update(points);
+  const radii = new Set(
+    Array.from(chart.querySelectorAll("circle.point"), (c) =>
+      c.getAttribute("r"),
+    ),
+  );
+  expect(radii.size).toBe(1);
+  expect(chart.querySelectorAll("text.point-label")).toHaveLength(0);
+});
+
+test("as a bubble chart, gives each point an area that grows with its size", () => {
+  const chart = make(true);
+  chart.update(points);
+  const r = (label: string) => Number(byLabel(chart)[label].getAttribute("r"));
+  // Area grows with size, so the radius with its square root.
+  expect(r("Big") / r("Mid")).toBeCloseTo(2);
+  expect(r("Mid") / r("Small")).toBeCloseTo(2.5);
+  // Largest first, so the small ones are drawn on top.
+  const order = Array.from(chart.querySelectorAll("circle.point"), (c) =>
+    Number(c.getAttribute("r")),
+  );
+  expect(order).toEqual([...order].sort((a, b) => b - a));
+});
+
+test("as a bubble chart, writes a label only in a bubble wide enough", () => {
+  const chart = make(true);
+  chart.update(points);
+  const labels = Array.from(
+    chart.querySelectorAll("text.point-label"),
+    (t) => t.textContent,
+  );
+  expect(labels).toContain("Big");
+  expect(labels).not.toContain("Small");
+});
+
+test("on a log x scale, spaces equal ratios equally", () => {
+  const chart = scatterPlot({
+    width: 300,
+    height: 300,
+    ...scatterOptions,
+    xScale: "log",
+  });
+  chart.update([
+    { x: 1, y: 1, label: "one" },
+    { x: 10, y: 1, label: "ten" },
+    { x: 100, y: 1, label: "hundred" },
+    { x: 0, y: 1, label: "zero" },
+  ]);
+  const at = byLabel(chart);
+  const x = (label: string) => placeOf(at[label])[0];
+  expect(x("ten") - x("one")).toBeCloseTo(x("hundred") - x("ten"));
+  // A point at zero has no place on a log scale: it sits at the left end.
+  expect(x("zero")).toBeCloseTo(scatterOptions.margin + 3.5);
+});
+
+const labelled = {
+  xLabel: "Income (k$)",
+  yLabel: "Life (years)",
+  sizeLabel: "People (M)",
+};
+
+test("titles the axes and names each value in the hover text", () => {
+  const chart = scatterPlot({
+    width: 300,
+    height: 300,
+    ...scatterOptions,
+    ...labelled,
+  });
+  chart.update(points);
+  const titles = Array.from(
+    chart.querySelectorAll("text.axis-title"),
+    (t) => t.textContent,
+  );
+  expect(titles).toEqual(["Income (k$)", "Life (years)"]);
+  expect(byLabel(chart).Mid.querySelector("title")!.textContent).toBe(
+    "Mid\nIncome (k$): 5\nLife (years): 20\nPeople (M): 25",
+  );
+  // The x title has room of its own under the axis's numbers.
+  const bottom = Math.max(
+    ...Array.from(chart.querySelectorAll("circle.point"), (c) =>
+      Number(c.getAttribute("cy")),
+    ),
+  );
+  expect(bottom).toBeLessThan(300 - scatterOptions.margin - 12 + 1e-6);
+});
+
+test("drops the titles when the next options have none", () => {
+  const chart = scatterPlot({
+    width: 300,
+    height: 300,
+    ...scatterOptions,
+    ...labelled,
+  });
+  chart.update(points);
+  chart.update(points, scatterOptions);
+  expect(chart.querySelectorAll("text.axis-title")).toHaveLength(0);
+  expect(byLabel(chart).Mid.querySelector("title")!.textContent).toBe(
+    "Mid: 5, 20 (25)",
+  );
+});

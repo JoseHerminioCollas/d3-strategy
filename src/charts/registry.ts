@@ -8,9 +8,12 @@ import beeswarm from "./beeswarm";
 import bumpChart from "./bumpChart";
 import boxPlot from "./boxPlot";
 import calendarHeatmap from "./calendarHeatmap";
+import chordDiagram from "./chordDiagram";
+import contourDensity from "./contourDensity";
 import densityChart from "./densityChart";
 import forceGraph from "./forceGraph";
 import groupedBar from "./groupedBar";
+import heatmap from "./heatmap";
 import hierarchyMap from "./hierarchyMap";
 import adjacencyMatrix from "./adjacencyMatrix";
 import arcDiagram from "./arcDiagram";
@@ -22,6 +25,7 @@ import pieChart from "./pieChart";
 import radialBar from "./radialBar";
 import radialTree from "./radialTree";
 import ridgeline from "./ridgeline";
+import scatterPlot from "./scatterPlot";
 import type { Shape, Shapes } from "./shapes";
 import stackedArea from "./stackedArea";
 import stackedBar from "./stackedBar";
@@ -29,6 +33,7 @@ import sunburst from "./sunburst";
 import tidyTree from "./tidyTree";
 import timeSeries from "./timeSeries";
 import treemap from "./treemap";
+import voronoi from "./voronoi";
 
 /**
  * A chart entry: its factory must draw data of the entry's shape. The
@@ -140,6 +145,30 @@ export const charts = {
   }),
   ridgeline: entry({ label: "Ridgeline", shape: "series", factory: ridgeline }),
   bump: entry({ label: "Bump chart", shape: "series", factory: bumpChart }),
+  scatter: entry({
+    label: "Scatter plot",
+    shape: "points",
+    factory: scatterPlot,
+  }),
+  // The same chart as the scatter plot, each point's area its size
+  // (presets.ts).
+  bubble: entry({
+    label: "Bubble chart",
+    shape: "points",
+    factory: scatterPlot,
+  }),
+  voronoi: entry({ label: "Voronoi", shape: "points", factory: voronoi }),
+  contour: entry({
+    label: "Contour density",
+    shape: "points",
+    factory: contourDensity,
+  }),
+  heatmap: entry({ label: "Heatmap", shape: "matrix", factory: heatmap }),
+  chord: entry({
+    label: "Chord diagram",
+    shape: "matrix",
+    factory: chordDiagram,
+  }),
 };
 
 export type ChartType = keyof typeof charts;

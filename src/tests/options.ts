@@ -55,3 +55,25 @@ export const adjacencyMatrixOptions: OptionsOf<"adjacencyMatrix"> = {
   ...testOptions,
   caption: "Each row links to the columns marked",
 };
+
+export const scatterOptions: OptionsOf<"scatter"> = {
+  ...testOptions,
+  sized: false,
+  xScale: "linear",
+};
+
+export const voronoiOptions: OptionsOf<"voronoi"> = {
+  ...testOptions,
+  xScale: "linear",
+};
+
+export const contourOptions: OptionsOf<"contour"> = {
+  ...testOptions,
+  bandwidth: 18,
+  xScale: "linear",
+};
+
+export const heatmapOptions: OptionsOf<"heatmap"> = {
+  ...testOptions,
+  caption: "From each row to each column",
+};

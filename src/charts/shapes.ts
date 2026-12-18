@@ -39,6 +39,19 @@ export type SeriesLine = { name: string; values: number[] };
  */
 export type Series = { x: string[] | Date[]; series: SeriesLine[] };
 
+/**
+ * A point on a plane. `size`, such as a population, sets a bubble's area;
+ * `label` names the point in hover text and labels.
+ */
+export type Point = { x: number; y: number; size?: number; label?: string };
+
+/**
+ * A square table of values between named things: `values[i][j]` is the
+ * value from `names[i]` to `names[j]`, such as people moving between
+ * places. There is one row and one column per name.
+ */
+export type Matrix = { names: string[]; values: number[][] };
+
 export type Shapes = {
   /** A list of numbers, such as measurements. */
   numbers: number[];
@@ -53,6 +66,10 @@ export type Shapes = {
   /** Named series over the same categories or dates, such as sales per
    * product per quarter. */
   series: Series;
+  /** Points on a plane, such as countries by income and life expectancy. */
+  points: Point[];
+  /** A square table between named things, such as moves between brands. */
+  matrix: Matrix;
 };
 
 export type Shape = keyof Shapes;

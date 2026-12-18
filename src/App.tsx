@@ -120,6 +120,8 @@ const App = () => {
           chartType={chartType}
           options={{
             ...chartOptions[chartType],
+            // Options that suit the data set replace the chart's own.
+            ...("options" in dataset ? dataset.options : {}),
             label: messages.chartName(charts[chartType].label, data),
           }}
           size={sizes[sizeKey].size}

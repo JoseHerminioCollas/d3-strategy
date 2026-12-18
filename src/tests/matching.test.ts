@@ -33,3 +33,26 @@ test("every series data set has one value per x in each series", () => {
     }
   }
 });
+
+test("every points data set has finite coordinates and positive sizes", () => {
+  for (const key of datasetKeys) {
+    const set = datasets[key];
+    if (set.shape !== "points") continue;
+    expect(set.data.length).toBeGreaterThan(0);
+    for (const p of set.data) {
+      expect(Number.isFinite(p.x) && Number.isFinite(p.y)).toBe(true);
+      if (p.size !== undefined) expect(p.size).toBeGreaterThan(0);
+    }
+  }
+});
+
+test("every matrix data set is square, a row and a column per name", () => {
+  for (const key of datasetKeys) {
+    const set = datasets[key];
+    if (set.shape !== "matrix") continue;
+    expect(set.data.values).toHaveLength(set.data.names.length);
+    for (const row of set.data.values) {
+      expect(row).toHaveLength(set.data.names.length);
+    }
+  }
+});

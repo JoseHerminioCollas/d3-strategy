@@ -1,6 +1,8 @@
 import type {
   DatedValue,
   LabelledValue,
+  Matrix,
+  Point,
   Series,
   Shape,
   ShapedData,
@@ -65,6 +67,41 @@ export const jitterSeries = (
 });
 
 /**
+ * Moves each point's x and y like `jitter`, keeping its size and label. A
+ * coordinate that starts at zero or above stays there, as incomes and
+ * ages must.
+ */
+export const jitterPoints = (
+  data: Point[],
+  maxStep: number,
+  random: () => number = Math.random,
+): Point[] => {
+  const move = (v: number) => {
+    const moved = jitterOne(v, maxStep, random);
+    return v >= 0 ? Math.max(0, moved) : moved;
+  };
+  return data.map((p) => ({ ...p, x: move(p.x), y: move(p.y) }));
+};
+
+/**
+ * Moves every value in the table like `jitter`, keeping the names. A
+ * value that starts at zero or above stays there: tables are often
+ * counts.
+ */
+export const jitterMatrix = (
+  data: Matrix,
+  maxStep: number,
+  random: () => number = Math.random,
+): Matrix => ({
+  names: data.names,
+  values: data.values.map((row) =>
+    jitter(row, maxStep, random).map((v, j) =>
+      row[j] >= 0 ? Math.max(0, v) : v,
+    ),
+  ),
+});
+
+/**
  * Whether the demo animation can change data of this shape. A graph and a
  * hierarchy have no values to move, so their charts are not animated.
  */
@@ -98,6 +135,16 @@ export const jitterShaped = (
       return {
         shape: "series",
         data: jitterSeries(shaped.data, maxStep, random),
+      };
+    case "points":
+      return {
+        shape: "points",
+        data: jitterPoints(shaped.data, maxStep, random),
+      };
+    case "matrix":
+      return {
+        shape: "matrix",
+        data: jitterMatrix(shaped.data, maxStep, random),
       };
     case "graph":
     case "hierarchy":

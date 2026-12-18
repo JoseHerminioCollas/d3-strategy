@@ -7,19 +7,37 @@ import type { ChartSize } from "@charts/contract";
 import type { ChartType, OptionsOf } from "@charts/registry";
 import type {
   DatedValue,
+  Point,
   Shape,
   ShapedData,
   Shapes,
   TreeNode,
 } from "@charts/shapes";
+import type { PointsOptions } from "@charts/pointsParts";
+
+/**
+ * Chart options a data set of each shape may set, because they suit the
+ * data rather than the chart, such as a log scale for incomes. Every chart
+ * of that shape takes them.
+ */
+type DatasetOptions = {
+  points: Partial<PointsOptions>;
+};
 
 /**
  * A data set entry: its data must match the entry's shape. `maxStep`
  * replaces `animation.maxStep` for data whose values need a smaller or
- * larger step.
+ * larger step, and `options` replace the chart's own (`chartOptions`)
+ * when this data set is drawn.
  */
 type DatasetEntry = {
-  [S in Shape]: { label: string; shape: S; data: Shapes[S]; maxStep?: number };
+  [S in Shape]: {
+    label: string;
+    shape: S;
+    data: Shapes[S];
+    maxStep?: number;
+    options?: S extends keyof DatasetOptions ? DatasetOptions[S] : never;
+  };
 }[Shape];
 
 /** One value per day from `start` (year, month, day), in local time. */
@@ -70,6 +88,62 @@ const devices = {
     ),
   })),
 };
+
+/**
+ * Twenty countries by income per person (GDP per head, thousands of US
+ * dollars), life expectancy at birth (years) and population (millions):
+ * rounded figures for about 2022, to show the pattern, not to cite.
+ */
+const countries = [
+  ["United States", 76, 77.5, 333],
+  ["China", 12.7, 78, 1412],
+  ["India", 2.4, 67.7, 1417],
+  ["Japan", 34, 84, 125],
+  ["Germany", 48.7, 80.7, 84],
+  ["Brazil", 8.9, 73.4, 215],
+  ["Nigeria", 2.2, 53, 218],
+  ["Mexico", 11.5, 75, 127],
+  ["Indonesia", 4.8, 68, 275],
+  ["Russia", 15.3, 72.5, 144],
+  ["Ethiopia", 1, 65, 123],
+  ["Egypt", 4.3, 70, 111],
+  ["Vietnam", 4.2, 74.5, 98],
+  ["Bangladesh", 2.7, 73.7, 171],
+  ["Pakistan", 1.6, 66, 236],
+  ["United Kingdom", 46, 81, 67],
+  ["France", 41, 82, 68],
+  ["Norway", 106, 83, 5.5],
+  ["Australia", 65, 83, 26],
+  ["South Africa", 6.8, 62, 60],
+] as const;
+
+/**
+ * Made-up points in three clusters of 30, on a 0–100 plane, for the
+ * density and Voronoi charts. A seeded generator, so the data set is the
+ * same on every load.
+ */
+const clusters: Point[] = (() => {
+  // A linear congruential generator: the same numbers from the same seed.
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  // Roughly normal: the sum of three uniforms, centred.
+  const spread = () => random() + random() + random() - 1.5;
+  // Whole numbers, kept on the plane.
+  const onPlane = (v: number) => Math.min(100, Math.max(0, Math.round(v)));
+  return [
+    { x: 30, y: 65, s: 14 },
+    { x: 68, y: 72, s: 9 },
+    { x: 55, y: 28, s: 12 },
+  ].flatMap(({ x, y, s }) =>
+    Array.from({ length: 30 }, () => ({
+      x: onPlane(x + 2 * s * spread()),
+      y: onPlane(y + 2 * s * spread()),
+    })),
+  );
+})();
 
 /** D3's modules and the D3 modules each one imports. */
 const d3Modules = {
@@ -359,6 +433,44 @@ export const datasets = {
     maxStep: 2,
     data: devices,
   },
+  countries: {
+    label: "Countries: income and life expectancy",
+    shape: "points",
+    maxStep: 1,
+    options: {
+      // Incomes span two powers of ten.
+      xScale: "log",
+      xLabel: "Income per person (thousand US$)",
+      yLabel: "Life expectancy (years)",
+      sizeLabel: "Population (millions)",
+    },
+    data: countries.map(
+      ([label, x, y, size]): Point => ({ label, x, y, size }),
+    ),
+  },
+  clusters: {
+    label: "Three clusters",
+    shape: "points",
+    maxStep: 2,
+    data: clusters,
+  },
+  brands: {
+    label: "Phone brand switches (made up)",
+    shape: "matrix",
+    maxStep: 2,
+    // Made-up thousands of customers moving from the row's brand to the
+    // column's, over a year; the diagonal is those who stayed.
+    data: {
+      names: ["Aster", "Birch", "Cedar", "Daisy", "Elm"],
+      values: [
+        [62, 14, 9, 5, 3],
+        [18, 48, 11, 6, 2],
+        [7, 12, 35, 8, 4],
+        [4, 9, 6, 22, 3],
+        [2, 3, 5, 4, 12],
+      ],
+    },
+  },
   d3: {
     label: "D3 modules",
     shape: "graph",
@@ -433,6 +545,16 @@ export const chartOptions: {
   streamgraph: { margin: 30, duration: 750, offset: "wiggle" },
   ridgeline: { margin: 30, duration: 750 },
   bump: { margin: 30, duration: 750 },
+  scatter: { margin: 30, duration: 750, sized: false, xScale: "linear" },
+  bubble: { margin: 30, duration: 750, sized: true, xScale: "linear" },
+  voronoi: { margin: 30, duration: 750, xScale: "linear" },
+  contour: { margin: 30, duration: 750, bandwidth: 18, xScale: "linear" },
+  heatmap: {
+    margin: 10,
+    duration: 750,
+    caption: "From each row to each column",
+  },
+  chord: { margin: 10, duration: 750 },
   hierarchy: {
     margin: 10,
     duration: 750,
@@ -459,6 +581,10 @@ export const messages = {
         return `${chart} of ${countNodes(data)} nodes`;
       case "series":
         return `${chart} of ${data.series.length} series over ${data.x.length} values`;
+      case "points":
+        return `${chart} of ${data.length} points`;
+      case "matrix":
+        return `${chart} of ${data.names.length} rows and columns`;
       default:
         return `${chart} of ${data.length} values`;
     }
@@ -474,6 +600,8 @@ export const messages = {
     graph: "Networks",
     hierarchy: "Trees",
     series: "Series",
+    points: "Points",
+    matrix: "Tables",
   } satisfies Record<Shape, string>,
   /** The titles of the drop-downs in the control bar. */
   chart: "Chart",

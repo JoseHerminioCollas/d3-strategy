@@ -265,8 +265,9 @@
   stroke: currentcolor;
 }
 
-/* Calendar heatmap: days take one of five levels, light to dark, by the
-   index the chart puts in data-level. */
+/* Calendar heatmap, contour density and heatmap: days, contours and
+   cells take one of five levels, light to dark, by the index the chart
+   puts in data-level. */
 .chart {
   --chart-level-1: #deebf7;
   --chart-level-2: #9ecae1;
@@ -274,19 +275,29 @@
   --chart-level-4: #3182bd;
   --chart-level-5: #08519c;
 }
-.chart .day[data-level="1"] {
+.chart .day[data-level="1"],
+.chart .contour[data-level="1"],
+.chart .heat-cell[data-level="1"] rect {
   fill: var(--chart-level-1);
 }
-.chart .day[data-level="2"] {
+.chart .day[data-level="2"],
+.chart .contour[data-level="2"],
+.chart .heat-cell[data-level="2"] rect {
   fill: var(--chart-level-2);
 }
-.chart .day[data-level="3"] {
+.chart .day[data-level="3"],
+.chart .contour[data-level="3"],
+.chart .heat-cell[data-level="3"] rect {
   fill: var(--chart-level-3);
 }
-.chart .day[data-level="4"] {
+.chart .day[data-level="4"],
+.chart .contour[data-level="4"],
+.chart .heat-cell[data-level="4"] rect {
   fill: var(--chart-level-4);
 }
-.chart .day[data-level="5"] {
+.chart .day[data-level="5"],
+.chart .contour[data-level="5"],
+.chart .heat-cell[data-level="5"] rect {
   fill: var(--chart-level-5);
 }
 
@@ -342,8 +353,11 @@
    laid over one another, run together. It takes ColorBrewer's Set2
    instead, eight stronger colors still light enough for the dark names
    (repeated for groups past eight), each circle outlined in a darker
-   shade of its color, and the root left almost clear. */
-.chart .circles {
+   shade of its color, and the root left almost clear. The chord
+   diagram's arcs and see-through ribbons take the same colors. */
+.chart .circles,
+.chart .chord-arcs,
+.chart .ribbons {
   --chart-slice-1: #66c2a5;
   --chart-slice-2: #fc8d62;
   --chart-slice-3: #8da0cb;
@@ -366,6 +380,68 @@
 }
 .chart .pack-node:not([data-color]) circle {
   fill-opacity: 0.04;
+}
+
+/* Points: dots in the mark color; bubbles see-through, outlined, so the
+   ones behind show. */
+.chart .point.bubble {
+  fill-opacity: 0.35;
+  stroke: currentcolor;
+  stroke-width: 1;
+}
+.chart .point-label,
+.chart .chord-name,
+.chart .heat-cell text {
+  fill: var(--chart-text);
+  font-size: var(--chart-label-size);
+}
+/* A bubble's label reads over the smaller bubbles drawn on it. */
+.chart .point-label {
+  paint-order: stroke;
+  stroke: var(--chart-background);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+/* Voronoi: cell edges and the Delaunay triangles in two weights of the
+   link color; a cell is filled clear so it takes the pointer. */
+.chart .voronoi-cell {
+  fill: transparent;
+  stroke: var(--chart-link);
+  stroke-width: 1;
+}
+.chart .voronoi-cell:hover {
+  fill: var(--chart-mark);
+  fill-opacity: 0.08;
+}
+.chart .delaunay {
+  fill: none;
+  stroke: var(--chart-link);
+  stroke-opacity: 0.35;
+  stroke-width: 0.5;
+}
+/* Contours: each band edged in the darkest level. */
+.chart .contour {
+  stroke: var(--chart-level-5);
+  stroke-opacity: 0.4;
+  stroke-width: 0.5;
+}
+.chart .contours ~ .points {
+  color: var(--chart-axis);
+}
+/* Heatmap: values written light on the dark cells. */
+.chart .heat-cell.dark text {
+  fill: var(--chart-background);
+}
+/* Chord diagram: arcs in their palette color, ribbons see-through, parted
+   by a thin line of background. */
+.chart .chord-arc,
+.chart .ribbon {
+  fill: currentcolor;
+  stroke: var(--chart-background);
+  stroke-width: 0.5;
+}
+.chart .ribbon {
+  fill-opacity: 0.7;
 }
 
 /* Arc diagram and adjacency matrix. */

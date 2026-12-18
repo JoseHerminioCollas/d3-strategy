@@ -68,6 +68,8 @@ test("groups the charts by data shape, alphabetical in each group", () => {
         "Streamgraph",
       ],
     ],
+    ["Points", ["Bubble chart", "Contour density", "Scatter plot", "Voronoi"]],
+    ["Tables", ["Chord diagram", "Heatmap"]],
   ]);
 });
 
@@ -238,4 +240,31 @@ test("the hierarchy map draws D3's modules by purpose, without animation", () =>
   expect(
     screen.getByRole("img", { name: "Hierarchy map of 28 nodes" }),
   ).toBeInTheDocument();
+});
+
+test("draws the countries on a log x scale, and the clusters on a linear one", () => {
+  const { container } = render(<App />);
+  choose("Chart", "Scatter plot");
+  const xTicks = () =>
+    Array.from(
+      container.querySelectorAll("svg > g:first-of-type .tick text"),
+      (t) => t.textContent,
+    ).filter(Boolean);
+  choose("Data", "Countries: income and life expectancy");
+  // Powers of ten on a log scale.
+  expect(xTicks()).toEqual(expect.arrayContaining(["1", "10", "100"]));
+  // The axis ends at the data, not at the next power of ten.
+  expect(xTicks()).not.toContain("1,000");
+  // The data set titles the axes.
+  expect(
+    Array.from(
+      container.querySelectorAll("text.axis-title"),
+      (t) => t.textContent,
+    ),
+  ).toEqual(["Income per person (thousand US$)", "Life expectancy (years)"]);
+  // A chart's first drawing is immediate; later ones move by transitions,
+  // which don't run here. So the clusters are checked on a new chart.
+  choose("Data", "Three clusters");
+  choose("Chart", "Voronoi");
+  expect(xTicks()).toEqual(expect.arrayContaining(["0", "20", "40"]));
 });
