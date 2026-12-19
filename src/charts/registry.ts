@@ -43,7 +43,7 @@ import voronoi from "./points/voronoi";
  * A chart entry: its factory must draw data of the entry's shape. The
  * function keeps each chart's own options type, which presets.ts needs.
  * `still` leaves out the demo animation for a chart whose moving values
- * show little, though its shape can move.
+ * are hard to follow, though its shape can move.
  */
 const entry = <S extends Shape, O extends ChartOptions>(e: {
   label: string;
@@ -182,10 +182,13 @@ export const charts = {
     factory: parallelCoordinates,
   }),
   radar: entry({ label: "Radar", shape: "records", factory: radar }),
+  // Shades changing all over the map at once are hard to follow; a way to
+  // show change on a map is planned in #32.
   choropleth: entry({
     label: "Choropleth",
     shape: "geo",
     factory: choropleth,
+    still: true,
   }),
   // Half the world is hidden, so values moving show little; spinning the
   // globe is planned in #32.

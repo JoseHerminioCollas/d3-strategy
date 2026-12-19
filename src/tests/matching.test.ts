@@ -86,7 +86,8 @@ test("every geo data set names each country once, by an id on the map", () => {
 
 test("a chart offers the animation unless its data cannot move or it is still", () => {
   expect(chartAnimates("histogram")).toBe(true);
-  expect(chartAnimates("choropleth")).toBe(true);
+  expect(chartAnimates("parallelCoordinates")).toBe(true);
+  expect(chartAnimates("choropleth")).toBe(false);
   expect(chartAnimates("force")).toBe(false);
   expect(chartAnimates("globe")).toBe(false);
 });

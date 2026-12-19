@@ -214,10 +214,10 @@ test("draws the globe from the same geo data", () => {
   expect(
     screen.getByRole("img", { name: /^Globe of \d+ countries$/ }),
   ).toBeInTheDocument();
-  // Moving values show little on a half-hidden globe: no animation.
+  // Moving values are hard to follow on the maps: no animation.
   expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
   choose("Chart", "Choropleth");
-  expect(animate()).toHaveAttribute("aria-pressed", "false");
+  expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
 });
 
 test("draws parallel coordinates: a line per country, an axis per field", () => {
