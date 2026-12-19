@@ -129,7 +129,7 @@ Size is kept apart from the other options. It is given once at creation and chan
 
 ## Rules
 
-1. **No framework imports.** A chart module imports D3 and nothing else: no hooks, no JSX, no store.
+1. **No framework imports.** A chart module imports D3 and nothing else: no hooks, no JSX, no store. The one exception is D3's framework-free map companions, which the geo charts need: `topojson-client` and the `world-atlas` map data (and the type-only `geojson` and `topojson-specification`).
 2. **Create once.** The factory builds a root `<div>` and the static structure inside it (an `<svg>` or `<canvas>`, axis groups, mark groups) and returns the detached root. It does not draw data.
 3. **Update in place.** `update(data, options?)` uses data joins (`selection.join`) on existing nodes and may animate with transitions. It never replaces the root and never clears and rebuilds what is inside it. Calling it again with the same data and options changes nothing. It handles empty data without throwing.
 4. **Options are complete; new ones replace the old.** A chart holds no defaults: the factory and `update` take the complete set of required options, and the host supplies every value (in this repository, from `src/presets.ts`). When `update` receives options, they replace the current ones as a whole. When it receives none, the current options stay. An option whose absence means the platform's behavior, such as `locale` (the browser's locale), may be optional. An option that changes structure (switching between SVG and canvas, adding a legend) may replace children inside the root, never the root itself.
@@ -530,9 +530,13 @@ Add this block to `eslint.config.js`, inside the `tseslint.config(...)` call. It
       {
         patterns: [
           {
-            // Anything except d3, d3-* packages, relative paths and @charts/*
-            regex: "^(?!d3$|d3-|\\.\\.?/|@charts/)",
-            message: "Chart modules import only D3 and other chart modules (CONTRACT.md rule 1).",
+            // Anything except d3, d3-* packages, D3's map companions
+            // (topojson-client, world-atlas and their GeoJSON/TopoJSON
+            // types), relative paths and @charts/*
+            regex:
+              "^(?!d3$|d3-|topojson-client$|topojson-specification$|geojson$|world-atlas/|\\.\\.?/|@charts/)",
+            message:
+              "Chart modules import only D3, its map companions and other chart modules (CONTRACT.md rule 1).",
           },
         ],
       },

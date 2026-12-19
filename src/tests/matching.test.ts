@@ -1,3 +1,4 @@
+import { countryKey, worldCountries } from "@charts/geo/worldMap";
 import { charts, type ChartType } from "@charts/registry";
 import { datasetsFor, fits } from "../matching";
 import { datasets, type DatasetKey } from "../presets";
@@ -65,6 +66,20 @@ test("every records data set has one value per field in each row", () => {
     for (const row of set.data.rows) {
       expect(row.values).toHaveLength(set.data.fields.length);
       for (const v of row.values) expect(Number.isFinite(v)).toBe(true);
+    }
+  }
+});
+
+test("every geo data set names each country once, by an id on the map", () => {
+  const onMap = new Map(worldCountries().map((c) => [countryKey(c), c]));
+  for (const key of datasetKeys) {
+    const set = datasets[key];
+    if (set.shape !== "geo") continue;
+    const ids = set.data.regions.map((r) => r.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const region of set.data.regions) {
+      expect(onMap.get(region.id)?.properties.name).toBe(region.name);
+      expect(Number.isFinite(region.value)).toBe(true);
     }
   }
 });

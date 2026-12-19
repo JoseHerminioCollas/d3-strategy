@@ -71,6 +71,7 @@ test("groups the charts by data shape, alphabetical in each group", () => {
     ["Points", ["Bubble chart", "Contour density", "Scatter plot", "Voronoi"]],
     ["Tables", ["Chord diagram", "Heatmap"]],
     ["Records", ["Parallel coordinates", "Radar"]],
+    ["Maps", ["Choropleth"]],
   ]);
 });
 
@@ -191,6 +192,18 @@ test.each([
   const { container } = render(<App />);
   choose("Chart", chart);
   expect(container.querySelectorAll(marks)).toHaveLength(count);
+});
+
+test("draws the choropleth: a world map shaded by life expectancy", () => {
+  const { container } = render(<App />);
+  choose("Chart", "Choropleth");
+  expectSelected("Life expectancy by country");
+  expect(
+    container.querySelectorAll("path.country[data-level]").length,
+  ).toBeGreaterThan(160);
+  expect(
+    screen.getByRole("img", { name: /^Choropleth of \d+ countries$/ }),
+  ).toBeInTheDocument();
 });
 
 test("draws parallel coordinates: a line per country, an axis per field", () => {

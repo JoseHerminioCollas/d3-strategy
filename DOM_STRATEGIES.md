@@ -33,7 +33,7 @@ Each strategy's React code is a file in `src/dom-strategies/`, named after the s
 
 ### How it works
 
-1. A chart module in `src/charts/` (for example `histogram.ts`) exports a factory. Called with a size and options, it returns a root `<div>` that holds the chart's `<svg>` and carries `update`, `resize` and `destroy` methods. It imports D3 and nothing else.
+1. A chart module in `src/charts/` (for example `histogram.ts`) exports a factory. Called with a size and options, it returns a root `<div>` that holds the chart's `<svg>` and carries `update`, `resize` and `destroy` methods. It imports D3 and nothing else (the geo charts also import D3's map companions; see CONTRACT.md rule 1).
 2. The React adapter `useChart` (`src/hooks/useChart.ts`) creates the chart once, puts it in a container `<div>`, calls `update(data, options)` when the data or options change, calls `resize()` when the container changes size, and calls `destroy()` on unmount.
 3. Inside `update`, D3 joins the new data to the existing elements and transitions them to their new positions. Nothing is cleared or rebuilt, so the chart animates from its previous state.
 

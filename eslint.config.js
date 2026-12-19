@@ -37,10 +37,13 @@ export default tseslint.config(
         {
           patterns: [
             {
-              // Anything except d3, d3-* packages, relative paths and @charts/*
-              regex: "^(?!d3$|d3-|\\.\\.?/|@charts/)",
+              // Anything except d3, d3-* packages, D3's map companions
+              // (topojson-client, world-atlas and their GeoJSON/TopoJSON
+              // types), relative paths and @charts/*
+              regex:
+                "^(?!d3$|d3-|topojson-client$|topojson-specification$|geojson$|world-atlas/|\\.\\.?/|@charts/)",
               message:
-                "Chart modules import only D3 and other chart modules (CONTRACT.md rule 1).",
+                "Chart modules import only D3, its map companions and other chart modules (CONTRACT.md rule 1).",
             },
           ],
         },

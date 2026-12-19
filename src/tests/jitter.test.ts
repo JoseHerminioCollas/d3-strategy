@@ -1,6 +1,7 @@
 import {
   animates,
   jitter,
+  jitterGeo,
   jitterLabelled,
   jitterMatrix,
   jitterRecords,
@@ -165,6 +166,31 @@ test("jitterRecords steps each field by a share of its largest value", () => {
     data,
   });
   expect(animates("records")).toBe(true);
+});
+
+test("jitterGeo moves values, keeping ids, names, unit and zero or above", () => {
+  const data = {
+    unit: "years",
+    regions: [
+      { id: "076", name: "Brazil", value: 75 },
+      { id: "392", name: "Japan", value: 0 },
+    ],
+  };
+  expect(jitterGeo(data, 1, () => 1)).toEqual({
+    unit: "years",
+    regions: [
+      { id: "076", name: "Brazil", value: 76 },
+      { id: "392", name: "Japan", value: 1 },
+    ],
+  });
+  expect(jitterGeo(data, 1, () => 0).regions.map((r) => r.value)).toEqual([
+    74, 0,
+  ]);
+  expect(jitterShaped({ shape: "geo", data }, 1, () => 0.5)).toEqual({
+    shape: "geo",
+    data,
+  });
+  expect(animates("geo")).toBe(true);
 });
 
 test("jitterShaped keeps dates, and leaves graphs unchanged", () => {

@@ -66,6 +66,20 @@ export type RecordRow = { label: string; values: number[] };
  */
 export type Records = { fields: RecordField[]; rows: RecordRow[] };
 
+/**
+ * One country's value in `Geo`. `id` is its ISO 3166-1 numeric code as a
+ * three-digit string, such as "076" for Brazil: the id the world map
+ * (world-atlas) gives its shape.
+ */
+export type GeoRegion = { id: string; name: string; value: number };
+
+/**
+ * One measure for countries of the world, such as life expectancy. Charts
+ * draw the borders from their own world map and match regions to it by
+ * id; a country with no region here has no value.
+ */
+export type Geo = { unit?: string; regions: GeoRegion[] };
+
 export type Shapes = {
   /** A list of numbers, such as measurements. */
   numbers: number[];
@@ -87,6 +101,8 @@ export type Shapes = {
   /** Rows measured on the same fields, such as countries by several
    * measures. */
   records: Records;
+  /** A value for each country, such as life expectancy, on a map. */
+  geo: Geo;
 };
 
 export type Shape = keyof Shapes;

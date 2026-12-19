@@ -1,15 +1,9 @@
 // src/charts/records/recordsParts.ts
-// Pieces the records charts share: a field's title and unit, a row's
+// Pieces the records charts share: a field's title, a row's
 // hover text and a field's scale.
 import * as d3 from "d3";
+import { withUnit } from "@charts/labelParts";
 import type { RecordField, RecordRow } from "@charts/shapes";
-
-/**
- * A field's unit after a value: after a space when it is a word ("84
- * years"), straight after when it is a sign ("92%").
- */
-export const withUnit = ({ unit }: RecordField) =>
-  !unit ? "" : /^\p{L}/u.test(unit) ? ` ${unit}` : unit;
 
 /** The lines of a field's title: its name, then its unit. */
 export const titleLines = (field: RecordField) =>

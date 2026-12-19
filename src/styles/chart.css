@@ -265,8 +265,8 @@
   stroke: currentcolor;
 }
 
-/* Calendar heatmap, contour density and heatmap: days, contours and
-   cells take one of five levels, light to dark, by the index the chart
+/* Calendar heatmap, contour density, heatmap and choropleth: days,
+   contours, cells and countries take one of five levels, light to dark, by the index the chart
    puts in data-level. */
 .chart {
   --chart-level-1: #deebf7;
@@ -277,27 +277,32 @@
 }
 .chart .day[data-level="1"],
 .chart .contour[data-level="1"],
-.chart .heat-cell[data-level="1"] rect {
+.chart .heat-cell[data-level="1"] rect,
+.chart .country[data-level="1"] {
   fill: var(--chart-level-1);
 }
 .chart .day[data-level="2"],
 .chart .contour[data-level="2"],
-.chart .heat-cell[data-level="2"] rect {
+.chart .heat-cell[data-level="2"] rect,
+.chart .country[data-level="2"] {
   fill: var(--chart-level-2);
 }
 .chart .day[data-level="3"],
 .chart .contour[data-level="3"],
-.chart .heat-cell[data-level="3"] rect {
+.chart .heat-cell[data-level="3"] rect,
+.chart .country[data-level="3"] {
   fill: var(--chart-level-3);
 }
 .chart .day[data-level="4"],
 .chart .contour[data-level="4"],
-.chart .heat-cell[data-level="4"] rect {
+.chart .heat-cell[data-level="4"] rect,
+.chart .country[data-level="4"] {
   fill: var(--chart-level-4);
 }
 .chart .day[data-level="5"],
 .chart .contour[data-level="5"],
-.chart .heat-cell[data-level="5"] rect {
+.chart .heat-cell[data-level="5"] rect,
+.chart .country[data-level="5"] {
   fill: var(--chart-level-5);
 }
 
@@ -428,6 +433,21 @@
 .chart .contours ~ .points {
   color: var(--chart-axis);
 }
+/* Choropleth: the globe's outline as the sea, countries edged in the
+   background color, countries with no value in a plain grey. */
+.chart .geo-sphere {
+  fill: #f7fbff;
+  stroke: var(--chart-axis);
+  stroke-opacity: 0.3;
+}
+.chart .country {
+  stroke: var(--chart-background);
+  stroke-width: 0.5;
+}
+.chart .country.no-data {
+  fill: #ccc;
+}
+
 /* Heatmap: values written light on the dark cells. */
 .chart .heat-cell.dark text {
   fill: var(--chart-background);

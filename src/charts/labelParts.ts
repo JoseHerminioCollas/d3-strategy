@@ -1,9 +1,18 @@
 // src/charts/labelParts.ts
 // Small pieces charts of several shapes share: an estimate of how wide a
 // label is, a node's key and title, the color of its top-level group, a
-// series' color, labels moved apart, and a key of colored names.
+// series' color, labels moved apart, a key of colored names, and a
+// unit after a value.
 import * as d3 from "d3";
 import type { TreeNode } from "./shapes";
+
+/**
+ * A unit after a value: after a space when it is a word ("84 years"),
+ * straight after when it is a sign ("92%"). Takes anything with an
+ * optional `unit`, such as a records field or geo data.
+ */
+export const withUnit = ({ unit }: { unit?: string }) =>
+  !unit ? "" : /^\p{L}/u.test(unit) ? ` ${unit}` : unit;
 
 /** The number of category colors in the CSS palette (`--chart-slice-1..12`). */
 export const paletteSize = 12;

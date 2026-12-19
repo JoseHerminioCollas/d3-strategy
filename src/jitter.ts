@@ -1,5 +1,6 @@
 import type {
   DatedValue,
+  Geo,
   LabelledValue,
   Matrix,
   Point,
@@ -132,6 +133,22 @@ export const jitterRecords = (
 };
 
 /**
+ * Moves every country's value like `jitter`, keeping the ids, names and
+ * unit. A value that starts at zero or above stays there.
+ */
+export const jitterGeo = (
+  data: Geo,
+  maxStep: number,
+  random: () => number = Math.random,
+): Geo => ({
+  ...data,
+  regions: data.regions.map((r) => {
+    const moved = jitterOne(r.value, maxStep, random);
+    return { ...r, value: r.value >= 0 ? Math.max(0, moved) : moved };
+  }),
+});
+
+/**
  * Whether the demo animation can change data of this shape. A graph and a
  * hierarchy have no values to move, so their charts are not animated.
  */
@@ -181,6 +198,8 @@ export const jitterShaped = (
         shape: "records",
         data: jitterRecords(shaped.data, maxStep, random),
       };
+    case "geo":
+      return { shape: "geo", data: jitterGeo(shaped.data, maxStep, random) };
     case "graph":
     case "hierarchy":
       return shaped;

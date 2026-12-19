@@ -9,6 +9,7 @@ import bumpChart from "./series/bumpChart";
 import boxPlot from "./numbers/boxPlot";
 import calendarHeatmap from "./dated/calendarHeatmap";
 import chordDiagram from "./matrix/chordDiagram";
+import choropleth from "./geo/choropleth";
 import contourDensity from "./points/contourDensity";
 import densityChart from "./numbers/densityChart";
 import forceGraph from "./graph/forceGraph";
@@ -177,6 +178,11 @@ export const charts = {
     factory: parallelCoordinates,
   }),
   radar: entry({ label: "Radar", shape: "records", factory: radar }),
+  choropleth: entry({
+    label: "Choropleth",
+    shape: "geo",
+    factory: choropleth,
+  }),
 };
 
 export type ChartType = keyof typeof charts;
