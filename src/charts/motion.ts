@@ -12,7 +12,10 @@ export const fadeName = "fade";
 
 /**
  * Fades the selection in from opacity 0 over `duration`, or does nothing
- * when `smooth` is false (an immediate update).
+ * when `smooth` is false (an immediate update). A fade cut short, as by a
+ * resize that interrupts the chart's transitions, leaves the marks fully
+ * shown rather than part-way: on a phone the first resize can come while
+ * the marks are still nearly transparent.
  */
 export function fadeIn(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -24,5 +27,8 @@ export function fadeIn(
   s.attr("opacity", 0)
     .transition(fadeName)
     .duration(duration)
-    .attr("opacity", 1);
+    .attr("opacity", 1)
+    .on("interrupt cancel", function (this: Element) {
+      this.setAttribute("opacity", "1");
+    });
 }

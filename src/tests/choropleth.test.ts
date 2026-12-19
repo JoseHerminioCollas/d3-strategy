@@ -79,3 +79,22 @@ test("fits the map inside the margin", () => {
   expect(Math.min(...xs)).toBeLessThan(testOptions.margin + 1);
   expect(Math.max(...xs)).toBeGreaterThan(400 - testOptions.margin - 1);
 });
+
+test("a resize during the fade-in leaves the countries fully shown", () => {
+  const chart = choropleth({
+    width: 400,
+    height: 250,
+    ...testOptions,
+    duration: 750,
+  });
+  chart.update(geo);
+  const opacities = () =>
+    new Set(
+      Array.from(chart.querySelectorAll("path.country"), (p) =>
+        p.getAttribute("opacity"),
+      ),
+    );
+  expect(opacities()).toEqual(new Set(["0"]));
+  chart.resize!({ width: 399, height: 249 });
+  expect(opacities()).toEqual(new Set(["1"]));
+});
