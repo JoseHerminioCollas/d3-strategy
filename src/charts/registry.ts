@@ -21,6 +21,7 @@ import circlePacking from "./hierarchy/circlePacking";
 import histogram from "./numbers/histogram";
 import icicle from "./hierarchy/icicle";
 import multiLine from "./series/multiLine";
+import parallelCoordinates from "./records/parallelCoordinates";
 import pieChart from "./labelled/pieChart";
 import radialBar from "./labelled/radialBar";
 import radialTree from "./hierarchy/radialTree";
@@ -168,6 +169,11 @@ export const charts = {
     label: "Chord diagram",
     shape: "matrix",
     factory: chordDiagram,
+  }),
+  parallelCoordinates: entry({
+    label: "Parallel coordinates",
+    shape: "records",
+    factory: parallelCoordinates,
   }),
 };
 

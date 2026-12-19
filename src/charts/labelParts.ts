@@ -1,6 +1,7 @@
 // src/charts/labelParts.ts
 // Small pieces charts of several shapes share: an estimate of how wide a
-// label is, a node's key and title, and the color of its top-level group.
+// label is, a node's key and title, the color of its top-level group, a
+// series' color, and labels moved apart.
 import * as d3 from "d3";
 import type { TreeNode } from "./shapes";
 
@@ -93,3 +94,31 @@ export const nodeTitle = (node: d3.HierarchyNode<TreeNode>) =>
   node.children
     ? `${node.data.name} (${node.value ?? node.leaves().length})`
     : node.data.name;
+
+/** The number of series colors in the CSS palette (`--chart-series-1..8`). */
+export const seriesColors = 8;
+
+/** The palette index (`data-series`) of the series at position `i`. */
+export const seriesColor = (i: number) => (i % seriesColors) + 1;
+
+/**
+ * Moves the items' y apart, in place, so that no two are closer than
+ * `step`, and all stay between `top` and `bottom`: sorted, pushed down,
+ * then pulled back up from the bottom.
+ */
+export function spreadApart<T extends { y: number }>(
+  items: T[],
+  top: number,
+  bottom: number,
+  step: number,
+): T[] {
+  items.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < items.length; i++) {
+    items[i].y = Math.max(items[i].y, items[i - 1].y + step);
+  }
+  for (let i = items.length - 1; i >= 0; i--) {
+    const limit = i === items.length - 1 ? bottom : items[i + 1].y - step;
+    items[i].y = Math.max(top, Math.min(items[i].y, limit));
+  }
+  return items;
+}

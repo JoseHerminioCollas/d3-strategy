@@ -56,3 +56,15 @@ test("every matrix data set is square, a row and a column per name", () => {
     }
   }
 });
+
+test("every records data set has one value per field in each row", () => {
+  for (const key of datasetKeys) {
+    const set = datasets[key];
+    if (set.shape !== "records") continue;
+    expect(set.data.rows.length).toBeGreaterThan(0);
+    for (const row of set.data.rows) {
+      expect(row.values).toHaveLength(set.data.fields.length);
+      for (const v of row.values) expect(Number.isFinite(v)).toBe(true);
+    }
+  }
+});

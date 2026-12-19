@@ -3,9 +3,9 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { valueFormat } from "@charts/format";
 import { fadeIn, fadeName } from "@charts/motion";
-import { lineX, seriesColor } from "./seriesParts";
+import { lineX } from "./seriesParts";
 import type { Series, SeriesLine } from "@charts/shapes";
-import { textWidth } from "@charts/labelParts";
+import { seriesColor, textWidth } from "@charts/labelParts";
 
 /** How many rows high the tallest ridge reaches, so ridges overlap. */
 const overlap = 1.4;

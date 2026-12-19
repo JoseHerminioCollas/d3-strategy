@@ -3,6 +3,7 @@ import type {
   LabelledValue,
   Matrix,
   Point,
+  Records,
   Series,
   Shape,
   ShapedData,
@@ -102,6 +103,35 @@ export const jitterMatrix = (
 });
 
 /**
+ * Moves every value, keeping the fields and the rows' labels. Fields can
+ * differ by powers of ten (income and population), so each field's step
+ * is `maxStep` percent of its largest value, rounded like `jitter`. A
+ * value that starts at zero or above stays there.
+ */
+export const jitterRecords = (
+  data: Records,
+  maxStep: number,
+  random: () => number = Math.random,
+): Records => {
+  const steps = data.fields.map(
+    (_, f) =>
+      (Math.max(0, ...data.rows.map((r) => Math.abs(r.values[f] ?? 0))) *
+        maxStep) /
+      100,
+  );
+  return {
+    fields: data.fields,
+    rows: data.rows.map((r) => ({
+      ...r,
+      values: r.values.map((v, f) => {
+        const moved = jitterOne(v, steps[f], random);
+        return v >= 0 ? Math.max(0, moved) : moved;
+      }),
+    })),
+  };
+};
+
+/**
  * Whether the demo animation can change data of this shape. A graph and a
  * hierarchy have no values to move, so their charts are not animated.
  */
@@ -145,6 +175,11 @@ export const jitterShaped = (
       return {
         shape: "matrix",
         data: jitterMatrix(shaped.data, maxStep, random),
+      };
+    case "records":
+      return {
+        shape: "records",
+        data: jitterRecords(shaped.data, maxStep, random),
       };
     case "graph":
     case "hierarchy":

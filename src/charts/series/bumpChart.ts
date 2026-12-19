@@ -3,9 +3,9 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { valueFormat } from "@charts/format";
 import { fadeIn, fadeName } from "@charts/motion";
-import { lineX, seriesColor, xLabels } from "./seriesParts";
+import { lineX, xLabels } from "./seriesParts";
 import type { Series, SeriesLine } from "@charts/shapes";
-import { textWidth } from "@charts/labelParts";
+import { seriesColor, textWidth } from "@charts/labelParts";
 
 /** Space between a line's end and its name. */
 const nameGap = 8;

@@ -541,3 +541,17 @@
     display: block;
   }
 }
+
+/* Parallel coordinates: hovering the lines fades all but the one under
+   the pointer. */
+.chart .pc-line {
+  stroke-width: 2;
+  opacity: 0.85;
+}
+.chart .pc-lines:hover .pc-line {
+  opacity: 0.2;
+}
+.chart .pc-lines .pc-line:hover {
+  opacity: 1;
+  stroke-width: 3;
+}

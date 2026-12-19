@@ -70,6 +70,7 @@ test("groups the charts by data shape, alphabetical in each group", () => {
     ],
     ["Points", ["Bubble chart", "Contour density", "Scatter plot", "Voronoi"]],
     ["Tables", ["Chord diagram", "Heatmap"]],
+    ["Records", ["Parallel coordinates"]],
   ]);
 });
 
@@ -190,6 +191,19 @@ test.each([
   const { container } = render(<App />);
   choose("Chart", chart);
   expect(container.querySelectorAll(marks)).toHaveLength(count);
+});
+
+test("draws parallel coordinates: a line per country, an axis per field", () => {
+  const { container } = render(<App />);
+  choose("Chart", "Parallel coordinates");
+  expectSelected("Countries: six measures");
+  expect(container.querySelectorAll("path.pc-line")).toHaveLength(8);
+  expect(container.querySelectorAll("g.pc-axis")).toHaveLength(6);
+  expect(
+    screen.getByRole("img", {
+      name: "Parallel coordinates of 8 rows on 6 fields",
+    }),
+  ).toBeInTheDocument();
 });
 
 test("draws the time series from dated data", () => {

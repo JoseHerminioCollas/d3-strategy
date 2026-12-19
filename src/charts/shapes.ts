@@ -52,6 +52,20 @@ export type Point = { x: number; y: number; size?: number; label?: string };
  */
 export type Matrix = { names: string[]; values: number[][] };
 
+/** A measure each row of `Records` has, such as income, with its unit. */
+export type RecordField = { name: string; unit?: string };
+
+/** One named row of `Records`: a value for each field, in field order. */
+export type RecordRow = { label: string; values: number[] };
+
+/**
+ * Rows measured on the same fields, such as countries by income, life
+ * expectancy and population. Each row has one value per field, in the
+ * order of `fields`; charts keep that order (a radar's axes, the axes of
+ * parallel coordinates).
+ */
+export type Records = { fields: RecordField[]; rows: RecordRow[] };
+
 export type Shapes = {
   /** A list of numbers, such as measurements. */
   numbers: number[];
@@ -70,6 +84,9 @@ export type Shapes = {
   points: Point[];
   /** A square table between named things, such as moves between brands. */
   matrix: Matrix;
+  /** Rows measured on the same fields, such as countries by several
+   * measures. */
+  records: Records;
 };
 
 export type Shape = keyof Shapes;

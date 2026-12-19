@@ -3,7 +3,8 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat, valueFormat } from "@charts/format";
 import { fadeIn, fadeName } from "@charts/motion";
-import { bandX, drawKey, seriesColor } from "./seriesParts";
+import { seriesColor } from "@charts/labelParts";
+import { bandX, drawKey } from "./seriesParts";
 import type { Series } from "@charts/shapes";
 
 /** Space between the key and the plot. */

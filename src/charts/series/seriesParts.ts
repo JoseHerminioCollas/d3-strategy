@@ -1,16 +1,10 @@
 // src/charts/series/seriesParts.ts
-// Pieces the series charts share: a series' color, the x scale for lines
-// and for bars, a key of the series' names, and names moved apart.
+// Pieces the series charts share: the x scale for lines and for bars, and
+// a key of the series' names.
 import * as d3 from "d3";
 import { dateFormat } from "@charts/format";
 import type { Series } from "@charts/shapes";
-import { textWidth } from "@charts/labelParts";
-
-/** The number of series colors in the CSS palette (`--chart-series-1..8`). */
-export const seriesColors = 8;
-
-/** The palette index (`data-series`) of the series at position `i`. */
-export const seriesColor = (i: number) => (i % seriesColors) + 1;
+import { seriesColor, textWidth } from "@charts/labelParts";
 
 /** Whether the series are over dates rather than categories. */
 export const isDated = (data: Series) => data.x[0] instanceof Date;
@@ -100,28 +94,6 @@ export function bandX(
     .tickValues(band.domain().filter((_, i) => i % k === 0))
     .tickFormat((i) => labels[+i]);
   return { band, axis, labels };
-}
-
-/**
- * Moves the items' y apart, in place, so that no two are closer than
- * `step`, and all stay between `top` and `bottom`: sorted, pushed down,
- * then pulled back up from the bottom.
- */
-export function spreadApart<T extends { y: number }>(
-  items: T[],
-  top: number,
-  bottom: number,
-  step: number,
-): T[] {
-  items.sort((a, b) => a.y - b.y);
-  for (let i = 1; i < items.length; i++) {
-    items[i].y = Math.max(items[i].y, items[i - 1].y + step);
-  }
-  for (let i = items.length - 1; i >= 0; i--) {
-    const limit = i === items.length - 1 ? bottom : items[i + 1].y - step;
-    items[i].y = Math.max(top, Math.min(items[i].y, limit));
-  }
-  return items;
 }
 
 /** The side of a key's color square. */

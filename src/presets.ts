@@ -8,6 +8,7 @@ import type { ChartType, OptionsOf } from "@charts/registry";
 import type {
   DatedValue,
   Point,
+  Records,
   Shape,
   ShapedData,
   Shapes,
@@ -116,6 +117,40 @@ const countries = [
   ["Australia", 65, 83, 26],
   ["South Africa", 6.8, 62, 60],
 ] as const;
+
+/**
+ * More about eight of the countries: median age (years), share living in
+ * towns and cities (%) and CO₂ emitted per person (tonnes a year), also
+ * rounded figures for about 2022.
+ */
+const countryMeasures = [
+  ["United States", 38.5, 83, 14.9],
+  ["China", 38.5, 64, 8],
+  ["India", 28, 36, 1.9],
+  ["Japan", 48.5, 92, 8.5],
+  ["Germany", 45, 78, 8],
+  ["Brazil", 33.5, 87, 2.2],
+  ["Nigeria", 18, 54, 0.6],
+  ["Norway", 40, 84, 7.5],
+] as const;
+
+/** The eight countries on six fields, joined with `countries`. */
+const countryRecords: Records = {
+  fields: [
+    { name: "Income", unit: "thousand US$" },
+    { name: "Life expectancy", unit: "years" },
+    { name: "Median age", unit: "years" },
+    { name: "Urban", unit: "%" },
+    { name: "CO₂", unit: "t per person" },
+    { name: "Population", unit: "million" },
+  ],
+  rows: countryMeasures.map(([label, age, urban, co2]) => {
+    const [, income, life, population] = countries.find(
+      ([name]) => name === label,
+    )!;
+    return { label, values: [income, life, age, urban, co2, population] };
+  }),
+};
 
 /**
  * Made-up points in three clusters of 30, on a 0–100 plane, for the
@@ -448,6 +483,12 @@ export const datasets = {
       ([label, x, y, size]): Point => ({ label, x, y, size }),
     ),
   },
+  countryRecords: {
+    label: "Countries: six measures",
+    shape: "records",
+    maxStep: 2,
+    data: countryRecords,
+  },
   clusters: {
     label: "Three clusters",
     shape: "points",
@@ -555,6 +596,7 @@ export const chartOptions: {
     caption: "From each row to each column",
   },
   chord: { margin: 10, duration: 750 },
+  parallelCoordinates: { margin: 20, duration: 750 },
   hierarchy: {
     margin: 10,
     duration: 750,
@@ -585,6 +627,8 @@ export const messages = {
         return `${chart} of ${data.length} points`;
       case "matrix":
         return `${chart} of ${data.names.length} rows and columns`;
+      case "records":
+        return `${chart} of ${data.rows.length} rows on ${data.fields.length} fields`;
       default:
         return `${chart} of ${data.length} values`;
     }
@@ -602,6 +646,7 @@ export const messages = {
     series: "Series",
     points: "Points",
     matrix: "Tables",
+    records: "Records",
   } satisfies Record<Shape, string>,
   /** The titles of the drop-downs in the control bar. */
   chart: "Chart",

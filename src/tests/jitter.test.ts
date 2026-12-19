@@ -3,6 +3,7 @@ import {
   jitter,
   jitterLabelled,
   jitterMatrix,
+  jitterRecords,
   jitterPoints,
   jitterShaped,
 } from "../jitter";
@@ -140,6 +141,30 @@ test("jitterMatrix moves values, keeping names and zero or above", () => {
     ],
   });
   expect(animates("matrix")).toBe(true);
+});
+
+test("jitterRecords steps each field by a share of its largest value", () => {
+  const data = {
+    fields: [{ name: "small" }, { name: "large", unit: "m" }],
+    rows: [
+      { label: "a", values: [1, 100] },
+      { label: "b", values: [0.5, 500] },
+    ],
+  };
+  // 10% of 1 is 0.1; 10% of 500 is 50.
+  expect(jitterRecords(data, 10, () => 1)).toEqual({
+    fields: data.fields,
+    rows: [
+      { label: "a", values: [1.1, 150] },
+      { label: "b", values: [0.6, 550] },
+    ],
+  });
+  expect(jitterRecords(data, 10, () => 0).rows[1].values).toEqual([0.4, 450]);
+  expect(jitterShaped({ shape: "records", data }, 10, () => 0.5)).toEqual({
+    shape: "records",
+    data,
+  });
+  expect(animates("records")).toBe(true);
 });
 
 test("jitterShaped keeps dates, and leaves graphs unchanged", () => {
