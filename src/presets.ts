@@ -13,7 +13,7 @@ import type {
   Shapes,
   TreeNode,
 } from "@charts/shapes";
-import type { PointsOptions } from "@charts/pointsParts";
+import type { PointsOptions } from "@charts/points/pointsParts";
 
 /**
  * Chart options a data set of each shape may set, because they suit the

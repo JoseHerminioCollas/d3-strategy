@@ -1,4 +1,4 @@
-import multiLine from "@charts/multiLine";
+import multiLine from "@charts/series/multiLine";
 import type { Series } from "@charts/shapes";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";

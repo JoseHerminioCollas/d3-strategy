@@ -1,4 +1,4 @@
-import chordDiagram from "@charts/chordDiagram";
+import chordDiagram from "@charts/matrix/chordDiagram";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { changedTable, table } from "./points";

@@ -9,7 +9,7 @@ Every way of combining them answers one question: **who owns which part of the D
 | [D3 owns the DOM](#d3-owns-the-dom) | **Default.** In use. | `src/dom-strategies/D3OwnsDom.tsx`, `src/charts/` |
 | [React renders, D3 computes](#react-renders-d3-computes) | Contrast. Described, no working example. | — |
 | [Hybrid](#hybrid) | Contrast. Planned ([#5](https://github.com/goatstone/d3-strategy/issues/5)). | — |
-| [Build time](#build-time) | Contrast. A layout file for it exists, `hierarchyLayout.ts`; an example in this repo is planned ([#5](https://github.com/goatstone/d3-strategy/issues/5)). | `src/charts/hierarchyLayout.ts` |
+| [Build time](#build-time) | Contrast. A layout file for it exists, `hierarchyLayout.ts`; an example in this repo is planned ([#5](https://github.com/goatstone/d3-strategy/issues/5)). | `src/charts/hierarchy/hierarchyLayout.ts` |
 
 Each strategy's React code is a file in `src/dom-strategies/`, named after the strategy (`D3OwnsDom.tsx`, and later `ReactRenders.tsx`, `Hybrid.tsx`, `BuildTime.tsx`). Shared chart code is in `src/charts/`, shared controls in `src/components/`.
 
@@ -100,7 +100,7 @@ Charts draw different kinds of data: a histogram draws a list of numbers, a bar 
 | File | Role |
 |---|---|
 | `src/charts/contract.ts` | The contract's types |
-| `src/charts/histogram.ts`, `boxPlot.ts`, `densityChart.ts`, `beeswarm.ts`, `barChart.ts`, `pieChart.ts`, `radialBar.ts`, `timeSeries.ts`, `areaChart.ts`, `calendarHeatmap.ts`, `forceGraph.ts`, `arcDiagram.ts`, `adjacencyMatrix.ts`, `hierarchyMap.ts`, `tidyTree.ts`, `radialTree.ts`, `treemap.ts`, `circlePacking.ts`, `sunburst.ts`, `icicle.ts`; `treeParts.ts` holds the pieces they share | Charts that follow the contract |
+| `src/charts/<shape>/`: `histogram.ts`, `boxPlot.ts`, `densityChart.ts`, `beeswarm.ts`, `barChart.ts`, `pieChart.ts`, `radialBar.ts`, `timeSeries.ts`, `areaChart.ts`, `calendarHeatmap.ts`, `forceGraph.ts`, `arcDiagram.ts`, `adjacencyMatrix.ts`, `hierarchyMap.ts`, `tidyTree.ts`, `radialTree.ts`, `treemap.ts`, `circlePacking.ts`, `sunburst.ts`, `icicle.ts`; `labelParts.ts` holds the pieces they share | Charts that follow the contract |
 | `src/charts/format.ts` | Number and date formats for axes and labels, in the `locale` option's language |
 | `src/charts/shapes.ts` | The data shapes, by name ([Data shapes](#data-shapes)) |
 | `src/charts/registry.ts` | The list of charts, with labels for the UI and the shape each one draws |
@@ -160,7 +160,7 @@ The planned example documents where this works and where the two collide.
 
 So build time combines with an answer to *who*: a layout file drawn by the site's own components is [React renders, D3 computes](#react-renders-d3-computes) run at build time, which is how that strategy meets "the chart must be server rendered". The plan in [#5](https://github.com/goatstone/d3-strategy/issues/5), a whole contract chart run in jsdom, would be [D3 owns the DOM](#d3-owns-the-dom) run at build time. The comparison table above describes the first, which this repo's layout file supports.
 
-In practice: the layout is computed before publishing (for example a tree with `d3-hierarchy`) and the page ships static SVG with real links. No D3 and no JavaScript run in the browser. A site can do this with this repo's `src/charts/hierarchyLayout.ts`, the same layout the hierarchy map chart uses: the site copies the file and draws the SVG from its result (see [Add a chart to an existing project at build time](START_NEW_PROJECT.md#add-a-chart-to-an-existing-project-at-build-time)).
+In practice: the layout is computed before publishing (for example a tree with `d3-hierarchy`) and the page ships static SVG with real links. No D3 and no JavaScript run in the browser. A site can do this with this repo's `src/charts/hierarchy/hierarchyLayout.ts`, the same layout the hierarchy map chart uses: the site copies the file and draws the SVG from its result (see [Add a chart to an existing project at build time](START_NEW_PROJECT.md#add-a-chart-to-an-existing-project-at-build-time)).
 
 - **For:** works without JavaScript; fast; links and text are real HTML, so they can be indexed and followed.
 - **Against:** the data must be known before publishing; no animation or interaction beyond links and CSS.

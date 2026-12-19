@@ -1,4 +1,4 @@
-import circlePacking from "@charts/circlePacking";
+import circlePacking from "@charts/hierarchy/circlePacking";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { changedTree, emptyTree, tree, translateOf } from "./trees";

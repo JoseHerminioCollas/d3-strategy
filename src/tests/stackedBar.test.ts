@@ -1,4 +1,4 @@
-import stackedBar from "@charts/stackedBar";
+import stackedBar from "@charts/series/stackedBar";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { emptySeries, quarters, quartersChanged } from "./series";

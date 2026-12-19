@@ -1,4 +1,4 @@
-import timeSeries from "@charts/timeSeries";
+import timeSeries from "@charts/dated/timeSeries";
 import { describeChartContract } from "./chartContract";
 import { timeSeriesOptions } from "./options";
 

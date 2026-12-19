@@ -1,4 +1,4 @@
-import beeswarm from "@charts/beeswarm";
+import beeswarm from "@charts/numbers/beeswarm";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 

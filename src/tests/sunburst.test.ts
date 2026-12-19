@@ -1,4 +1,4 @@
-import sunburst from "@charts/sunburst";
+import sunburst from "@charts/hierarchy/sunburst";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { changedTree, emptyTree, tree } from "./trees";

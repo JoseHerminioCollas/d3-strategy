@@ -1,4 +1,4 @@
-import stackedArea from "@charts/stackedArea";
+import stackedArea from "@charts/series/stackedArea";
 import { describeChartContract } from "./chartContract";
 import { stackedAreaOptions } from "./options";
 import { emptySeries, quarters, quartersChanged, weeks } from "./series";

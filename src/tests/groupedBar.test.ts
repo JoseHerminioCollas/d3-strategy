@@ -1,4 +1,4 @@
-import groupedBar from "@charts/groupedBar";
+import groupedBar from "@charts/series/groupedBar";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { emptySeries, quarters, quartersChanged, weeks } from "./series";

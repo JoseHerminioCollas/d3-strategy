@@ -1,4 +1,4 @@
-import ridgeline from "@charts/ridgeline";
+import ridgeline from "@charts/series/ridgeline";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { emptySeries, numbersIn, quarters, quartersChanged } from "./series";

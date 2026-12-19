@@ -1,4 +1,4 @@
-import heatmap from "@charts/heatmap";
+import heatmap from "@charts/matrix/heatmap";
 import { describeChartContract } from "./chartContract";
 import { heatmapOptions } from "./options";
 import { changedTable, table } from "./points";

@@ -1,5 +1,5 @@
 // src/tests/histogram.test.ts
-import histogram from "@charts/histogram";
+import histogram from "@charts/numbers/histogram";
 import { describeChartContract } from "./chartContract";
 import { histogramOptions } from "./options";
 

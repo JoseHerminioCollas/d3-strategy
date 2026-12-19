@@ -1,4 +1,4 @@
-import forceGraph from "@charts/forceGraph";
+import forceGraph from "@charts/graph/forceGraph";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 

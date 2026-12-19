@@ -1,4 +1,4 @@
-import radialBar from "@charts/radialBar";
+import radialBar from "@charts/labelled/radialBar";
 import { describeChartContract } from "./chartContract";
 import { radialBarOptions } from "./options";
 

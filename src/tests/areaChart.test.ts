@@ -1,4 +1,4 @@
-import areaChart from "@charts/areaChart";
+import areaChart from "@charts/dated/areaChart";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 

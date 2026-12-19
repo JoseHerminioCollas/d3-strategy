@@ -1,4 +1,4 @@
-import radialTree from "@charts/radialTree";
+import radialTree from "@charts/hierarchy/radialTree";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { changedTree, emptyTree, tree } from "./trees";

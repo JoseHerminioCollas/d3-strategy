@@ -1,4 +1,4 @@
-import barChart from "@charts/barChart";
+import barChart from "@charts/labelled/barChart";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 

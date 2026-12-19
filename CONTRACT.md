@@ -2,7 +2,7 @@
 
 > Status: in use. The charts in `src/charts` follow this contract and pass the conformance suite. The contract can still change; see [Open questions](#open-questions).
 >
-> The code samples below are also in the source tree, which is the version that is built and tested: `src/charts/contract.ts`, `src/charts/histogram.ts`, `src/hooks/useChart.ts`, `src/tests/chartContract.ts` and the chart-module block in `eslint.config.js`.
+> The code samples below are also in the source tree, which is the version that is built and tested: `src/charts/contract.ts`, `src/charts/numbers/histogram.ts`, `src/hooks/useChart.ts`, `src/tests/chartContract.ts` and the chart-module block in `eslint.config.js`.
 
 ## Why
 
@@ -146,10 +146,10 @@ Size is kept apart from the other options. It is given once at creation and chan
 ## A chart that follows the contract
 
 ```ts
-// src/charts/histogram.ts
+// src/charts/numbers/histogram.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "./contract";
-import { numberFormat } from "./format";
+import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
+import { numberFormat } from "@charts/format";
 
 type HistogramOptions = ChartOptions & {
   /** Approximate number of bins. */
@@ -341,7 +341,7 @@ Then:
 6. **Replace inline colors with `currentcolor` and a class** (`"steelblue"` becomes `currentcolor` on a group with a class), and set the color in CSS (rule 9).
 7. **Run the conformance suite.** It catches the usual mistakes: marks drawn before `update()`, marks rebuilt instead of reused, and elements left behind after empty data.
 
-Compare the example above with `src/charts/histogram.ts` to see the result: the D3 calls match line for line; they are grouped differently.
+Compare the example above with `src/charts/numbers/histogram.ts` to see the result: the D3 calls match line for line; they are grouped differently.
 
 Most of what surrounds the D3 code (the root, the options, `update`, `resize`, `destroy`, the `destroyed` flag) is the same in every chart. A shared helper that provides it once, so a chart file holds little more than the example's own D3 code, is planned in [#13](https://github.com/goatstone/d3-strategy/issues/13).
 
@@ -472,7 +472,7 @@ Effects run in order, so on mount (and when the factory changes, for example whe
 These tests are specific to the histogram. Every chart also runs the shared conformance suite described in [Checking that a chart follows the contract](#checking-that-a-chart-follows-the-contract).
 
 ```ts
-import histogram from "@charts/histogram";
+import histogram from "@charts/numbers/histogram";
 import { histogramOptions } from "./options";
 
 test("draws one bar per bin and updates in place", () => {
@@ -766,7 +766,7 @@ A chart's test file:
 
 ```ts
 // src/tests/histogram.test.ts
-import histogram from "@charts/histogram";
+import histogram from "@charts/numbers/histogram";
 import { describeChartContract } from "./chartContract";
 import { histogramOptions } from "./options";
 

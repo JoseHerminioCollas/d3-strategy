@@ -1,4 +1,4 @@
-import icicle from "@charts/icicle";
+import icicle from "@charts/hierarchy/icicle";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { changedTree, emptyTree, translateOf, tree } from "./trees";

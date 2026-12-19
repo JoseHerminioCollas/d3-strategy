@@ -1,4 +1,4 @@
-import pieChart from "@charts/pieChart";
+import pieChart from "@charts/labelled/pieChart";
 import { describeChartContract } from "./chartContract";
 import { pieOptions } from "./options";
 

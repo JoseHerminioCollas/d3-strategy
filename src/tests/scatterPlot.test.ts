@@ -1,4 +1,4 @@
-import scatterPlot from "@charts/scatterPlot";
+import scatterPlot from "@charts/points/scatterPlot";
 import { describeChartContract } from "./chartContract";
 import { scatterOptions } from "./options";
 import { movedPoints, placeOf, points } from "./points";

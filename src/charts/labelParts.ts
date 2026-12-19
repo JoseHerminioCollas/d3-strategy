@@ -1,0 +1,95 @@
+// src/charts/labelParts.ts
+// Small pieces charts of several shapes share: an estimate of how wide a
+// label is, a node's key and title, and the color of its top-level group.
+import * as d3 from "d3";
+import type { TreeNode } from "./shapes";
+
+/** The number of category colors in the CSS palette (`--chart-slice-1..12`). */
+export const paletteSize = 12;
+
+/**
+ * An estimate of a character's width in the chart's 10px label text, used
+ * to decide what fits without measuring the page.
+ */
+export const charWidth = 6;
+
+/** The estimated width of a label. */
+export const textWidth = (text: string) => text.length * charWidth;
+
+/**
+ * The tree as a d3 hierarchy, each leaf counted as 1, so a node's value is
+ * the number of leaves under it. A root with no name and no children is
+ * no tree at all, and gives null.
+ */
+export function toHierarchy(tree: TreeNode) {
+  if (!tree.name && !tree.children?.length) return null;
+  return d3.hierarchy(tree).count();
+}
+
+/**
+ * A node's key: the names on the path from the root, so a node keeps its
+ * element while the tree around it changes.
+ */
+export const nodeKey = (node: d3.HierarchyNode<TreeNode>) =>
+  node
+    .ancestors()
+    .reverse()
+    .map((n) => n.data.name)
+    .join("/");
+
+/** A node holding more than this share of the leaves is split into groups. */
+const dominantShare = 0.75;
+
+/** Each tree's group depth, worked out once per tree. */
+const groupDepths = new WeakMap<d3.HierarchyNode<TreeNode>, number>();
+
+/**
+ * The level whose nodes are the color groups: the shallowest one where no
+ * node holds nearly all the leaves (dominantShare). In most trees that is
+ * the root's children; in one where a single child holds nearly everything,
+ * such as Eukaryotes in a tree of life, it is a level further down.
+ */
+function groupDepth(root: d3.HierarchyNode<TreeNode>): number {
+  let depth = groupDepths.get(root);
+  if (depth === undefined) {
+    const total = root.leaves().length;
+    const nodes = root.descendants();
+    depth = 1;
+    while (
+      nodes.some(
+        (n) =>
+          n.depth === depth &&
+          n.children &&
+          n.leaves().length > total * dominantShare,
+      )
+    ) {
+      depth++;
+    }
+    groupDepths.set(root, depth);
+  }
+  return depth;
+}
+
+/**
+ * The palette color, 1 to paletteSize, of the group a node is in: each
+ * node at the group depth (see groupDepth) and everything under it share
+ * one color, as does each leaf above that depth. The nodes above the
+ * groups, the root among them, have none.
+ */
+export function groupColor(node: d3.HierarchyNode<TreeNode>): number | null {
+  const path = node.ancestors();
+  const root = path[path.length - 1];
+  const depth = groupDepth(root);
+  const group = path.find((n) => n.depth <= depth)!;
+  if (group.depth < depth && group.children) return null;
+  const groups = root
+    .descendants()
+    .filter((n) => n.depth === depth || (n.depth < depth && !n.children));
+  return (groups.indexOf(group) % paletteSize) + 1;
+}
+
+/** A node's name and the number of leaves under it, as hover text. */
+export const nodeTitle = (node: d3.HierarchyNode<TreeNode>) =>
+  node.children
+    ? `${node.data.name} (${node.value ?? node.leaves().length})`
+    : node.data.name;

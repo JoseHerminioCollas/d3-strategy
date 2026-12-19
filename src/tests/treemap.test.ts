@@ -1,4 +1,4 @@
-import treemap from "@charts/treemap";
+import treemap from "@charts/hierarchy/treemap";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { changedTree, emptyTree, tree } from "./trees";

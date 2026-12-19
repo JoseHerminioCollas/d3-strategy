@@ -1,4 +1,4 @@
-import calendarHeatmap from "@charts/calendarHeatmap";
+import calendarHeatmap from "@charts/dated/calendarHeatmap";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 

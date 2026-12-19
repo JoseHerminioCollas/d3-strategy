@@ -1,4 +1,4 @@
-import densityChart from "@charts/densityChart";
+import densityChart from "@charts/numbers/densityChart";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 

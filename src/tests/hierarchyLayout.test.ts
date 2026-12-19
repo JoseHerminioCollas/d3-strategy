@@ -5,7 +5,7 @@ import {
   type HierarchyLayoutOptions,
   type Kind,
   type Placed,
-} from "@charts/hierarchyLayout";
+} from "@charts/hierarchy/hierarchyLayout";
 import type { TreeNode } from "@charts/shapes";
 import { describe, expect, it, vi } from "vitest";
 

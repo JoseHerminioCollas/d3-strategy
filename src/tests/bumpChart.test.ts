@@ -1,4 +1,4 @@
-import bumpChart, { ranksOf } from "@charts/bumpChart";
+import bumpChart, { ranksOf } from "@charts/series/bumpChart";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { emptySeries, quarters } from "./series";

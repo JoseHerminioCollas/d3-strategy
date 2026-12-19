@@ -1,4 +1,4 @@
-import voronoi from "@charts/voronoi";
+import voronoi from "@charts/points/voronoi";
 import { describeChartContract } from "./chartContract";
 import { voronoiOptions } from "./options";
 import { movedPoints, points } from "./points";

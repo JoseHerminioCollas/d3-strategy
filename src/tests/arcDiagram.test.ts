@@ -1,4 +1,4 @@
-import arcDiagram from "@charts/arcDiagram";
+import arcDiagram from "@charts/graph/arcDiagram";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { changedGraph, emptyGraph, graph, translateOf } from "./trees";

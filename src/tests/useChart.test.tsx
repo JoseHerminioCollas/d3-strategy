@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { act, render } from "@testing-library/react";
 import type { ChartSize } from "@charts/contract";
-import histogram from "@charts/histogram";
+import histogram from "@charts/numbers/histogram";
 import type { OptionsOf } from "@charts/registry";
 import { useChart } from "@hooks/useChart";
 import { histogramOptions } from "./options";

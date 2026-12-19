@@ -1,4 +1,4 @@
-import tidyTree from "@charts/tidyTree";
+import tidyTree from "@charts/hierarchy/tidyTree";
 import { describeChartContract } from "./chartContract";
 import { tidyTreeOptions } from "./options";
 import { changedTree, emptyTree, translateOf, tree } from "./trees";

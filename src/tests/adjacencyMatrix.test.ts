@@ -1,4 +1,4 @@
-import adjacencyMatrix from "@charts/adjacencyMatrix";
+import adjacencyMatrix from "@charts/graph/adjacencyMatrix";
 import { describeChartContract } from "./chartContract";
 import { adjacencyMatrixOptions as testOptions } from "./options";
 import { changedGraph, emptyGraph, graph, translateOf } from "./trees";

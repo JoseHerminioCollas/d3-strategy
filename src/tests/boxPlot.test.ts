@@ -1,4 +1,4 @@
-import boxPlot from "@charts/boxPlot";
+import boxPlot from "@charts/numbers/boxPlot";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 
