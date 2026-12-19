@@ -1,5 +1,6 @@
 import type {
   DatedValue,
+  Flows,
   Geo,
   LabelledValue,
   Matrix,
@@ -149,6 +150,26 @@ export const jitterGeo = (
 });
 
 /**
+ * Moves every link's amount like `jitter`, keeping the nodes and unit. An
+ * amount stays above zero: a flow needs one, so it stops at the smallest
+ * step.
+ */
+export const jitterFlows = (
+  data: Flows,
+  maxStep: number,
+  random: () => number = Math.random,
+): Flows => {
+  const least = maxStep > 0 ? 10 ** Math.floor(Math.log10(maxStep)) : 0;
+  return {
+    ...data,
+    links: data.links.map((l) => ({
+      ...l,
+      value: Math.max(least, jitterOne(l.value, maxStep, random)),
+    })),
+  };
+};
+
+/**
  * Whether the demo animation can change data of this shape. A graph and a
  * hierarchy have no values to move, so their charts are not animated.
  */
@@ -200,6 +221,11 @@ export const jitterShaped = (
       };
     case "geo":
       return { shape: "geo", data: jitterGeo(shaped.data, maxStep, random) };
+    case "flows":
+      return {
+        shape: "flows",
+        data: jitterFlows(shaped.data, maxStep, random),
+      };
     case "graph":
     case "hierarchy":
       return shaped;

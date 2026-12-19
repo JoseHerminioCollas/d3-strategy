@@ -1,6 +1,7 @@
 import {
   animates,
   jitter,
+  jitterFlows,
   jitterGeo,
   jitterLabelled,
   jitterMatrix,
@@ -191,6 +192,33 @@ test("jitterGeo moves values, keeping ids, names, unit and zero or above", () =>
     data,
   });
   expect(animates("geo")).toBe(true);
+});
+
+test("jitterFlows moves amounts, keeping nodes and every amount above zero", () => {
+  const data = {
+    unit: "k$",
+    nodes: [{ id: "a" }, { id: "b" }],
+    links: [
+      { source: "a", target: "b", value: 10 },
+      { source: "b", target: "a", value: 1 },
+    ],
+  };
+  expect(jitterFlows(data, 1, () => 1)).toEqual({
+    ...data,
+    links: [
+      { source: "a", target: "b", value: 11 },
+      { source: "b", target: "a", value: 2 },
+    ],
+  });
+  // 1 - 1 would be zero: it stops at the smallest step, 1.
+  expect(jitterFlows(data, 1, () => 0).links.map((l) => l.value)).toEqual([
+    9, 1,
+  ]);
+  expect(jitterShaped({ shape: "flows", data }, 1, () => 0.5)).toEqual({
+    shape: "flows",
+    data,
+  });
+  expect(animates("flows")).toBe(true);
 });
 
 test("jitterShaped keeps dates, and leaves graphs unchanged", () => {

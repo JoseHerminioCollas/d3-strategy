@@ -7,6 +7,7 @@ import type { ChartSize } from "@charts/contract";
 import type { ChartType, OptionsOf } from "@charts/registry";
 import type {
   DatedValue,
+  Flows,
   Point,
   Records,
   Shape,
@@ -328,6 +329,87 @@ const lifeExpectancy = [
   ["894", "Zambia", 65],
   ["716", "Zimbabwe", 62],
   ["748", "eSwatini", 63],
+] as const;
+
+/**
+ * Flows from rows of [from, to, amount]: the nodes where flows start, then
+ * those where they end, each sorted by its total, largest first, with any
+ * "Other …" node last.
+ */
+const flowsOf = (
+  rows: readonly (readonly [string, string, number])[],
+  unit: string,
+): Flows => {
+  const ordered = (end: 0 | 1) => {
+    const totals = new Map<string, number>();
+    for (const row of rows) {
+      totals.set(row[end], (totals.get(row[end]) ?? 0) + row[2]);
+    }
+    const other = (id: string) => +id.startsWith("Other ");
+    return [...totals.keys()].sort(
+      (a, b) => other(a) - other(b) || totals.get(b)! - totals.get(a)!,
+    );
+  };
+  return {
+    unit,
+    nodes: [...ordered(0), ...ordered(1)].map((id) => ({ id })),
+    links: rows.map(([source, target, value]) => ({ source, target, value })),
+  };
+};
+
+/**
+ * The six largest stablecoins and the chains they sit on, in billions of
+ * US dollars: a DefiLlama snapshot (stablecoins.llama.fi) of 19 December
+ * 2026, rounded. Chains holding under 4 billion of these coins are put
+ * together as "Other chains".
+ */
+const stablecoins = [
+  ["USDT", "Ethereum", 64.9],
+  ["USDT", "Tron", 88.9],
+  ["USDT", "BSC", 9.2],
+  ["USDT", "Solana", 2.0],
+  ["USDT", "Other chains", 5.0],
+  ["USDC", "Ethereum", 43.8],
+  ["USDC", "BSC", 1.5],
+  ["USDC", "Solana", 6.2],
+  ["USDC", "Hyperliquid", 5.6],
+  ["USDC", "Base", 4.2],
+  ["USDC", "Other chains", 8.1],
+  ["USDe", "Ethereum", 2.6],
+  ["USDe", "BSC", 0.1],
+  ["USDe", "Solana", 0.3],
+  ["USDe", "Base", 0.3],
+  ["USDe", "Other chains", 1.5],
+  ["USDS", "Ethereum", 4.4],
+  ["DAI", "Ethereum", 3.1],
+  ["DAI", "Other chains", 0.5],
+  ["RLUSD", "Ethereum", 2.3],
+  ["RLUSD", "Other chains", 0.7],
+] as const;
+
+/**
+ * Stablecoins on seven smaller layer-1 chains, Hedera among them, in
+ * millions of US dollars: the same DefiLlama snapshot. Coins other than
+ * USDC, USDT, PYUSD and FUSD are put together as "Other coins".
+ */
+const smallerChains = [
+  ["USDC", "Polkadot", 29.3],
+  ["USDC", "Algorand", 58.4],
+  ["USDC", "Cardano", 35.8],
+  ["USDC", "Flow", 1.9],
+  ["USDC", "Hedera", 25.4],
+  ["USDC", "Fantom", 0.3],
+  ["USDT", "Polkadot", 37.0],
+  ["USDT", "Algorand", 0.8],
+  ["USDT", "Cardano", 0.2],
+  ["USDT", "Tezos", 27.3],
+  ["USDT", "Hedera", 0.1],
+  ["PYUSD", "Flow", 34.9],
+  ["FUSD", "Fantom", 18.9],
+  ["Other coins", "Algorand", 0.2],
+  ["Other coins", "Cardano", 19.2],
+  ["Other coins", "Tezos", 1.4],
+  ["Other coins", "Fantom", 1.0],
 ] as const;
 
 /**
@@ -676,6 +758,19 @@ export const datasets = {
       regions: lifeExpectancy.map(([id, name, value]) => ({ id, name, value })),
     },
   },
+  stablecoins: {
+    label: "Stablecoins by chain (billion US$)",
+    shape: "flows",
+    // Under 1, so the amounts keep their tenths.
+    maxStep: 0.5,
+    data: flowsOf(stablecoins, "billion US$"),
+  },
+  smallerChains: {
+    label: "Stablecoins on smaller chains (million US$)",
+    shape: "flows",
+    maxStep: 0.5,
+    data: flowsOf(smallerChains, "million US$"),
+  },
   clusters: {
     label: "Three clusters",
     shape: "points",
@@ -786,6 +881,7 @@ export const chartOptions: {
   parallelCoordinates: { margin: 20, duration: 750 },
   radar: { margin: 10, duration: 750 },
   choropleth: { margin: 10, duration: 750 },
+  sankey: { margin: 10, duration: 750 },
   // Africa and Europe face the viewer.
   globe: { margin: 10, duration: 750, center: [15, 15] },
   hierarchy: {
@@ -822,6 +918,8 @@ export const messages = {
         return `${chart} of ${data.rows.length} rows on ${data.fields.length} fields`;
       case "geo":
         return `${chart} of ${data.regions.length} countries`;
+      case "flows":
+        return `${chart} of ${data.links.length} flows between ${data.nodes.length} nodes`;
       default:
         return `${chart} of ${data.length} values`;
     }
@@ -841,6 +939,7 @@ export const messages = {
     matrix: "Tables",
     records: "Records",
     geo: "Maps",
+    flows: "Flows",
   } satisfies Record<Shape, string>,
   /** The titles of the drop-downs in the control bar. */
   chart: "Chart",

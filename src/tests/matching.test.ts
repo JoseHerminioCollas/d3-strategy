@@ -91,3 +91,24 @@ test("a chart offers the animation unless its data cannot move or it is still", 
   expect(chartAnimates("force")).toBe(false);
   expect(chartAnimates("globe")).toBe(false);
 });
+
+test("every flows data set links known nodes, with amounts and no cycles", () => {
+  for (const key of datasetKeys) {
+    const set = datasets[key];
+    if (set.shape !== "flows") continue;
+    const ids = set.data.nodes.map((n) => n.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const next = new Map<string, string[]>(ids.map((id) => [id, []]));
+    for (const link of set.data.links) {
+      expect(next.has(link.source) && next.has(link.target)).toBe(true);
+      expect(link.value).toBeGreaterThan(0);
+      next.get(link.source)!.push(link.target);
+    }
+    // A walk from any node never comes back to a node on its own path.
+    const visit = (id: string, path: Set<string>): void => {
+      expect(path.has(id)).toBe(false);
+      for (const to of next.get(id)!) visit(to, new Set([...path, id]));
+    };
+    for (const id of ids) visit(id, new Set());
+  }
+});

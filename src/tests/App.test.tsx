@@ -72,6 +72,7 @@ test("groups the charts by data shape, alphabetical in each group", () => {
     ["Tables", ["Chord diagram", "Heatmap"]],
     ["Records", ["Parallel coordinates", "Radar"]],
     ["Maps", ["Choropleth", "Globe"]],
+    ["Flows", ["Sankey"]],
   ]);
 });
 
@@ -218,6 +219,27 @@ test("draws the globe from the same geo data", () => {
   expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
   choose("Chart", "Choropleth");
   expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
+});
+
+test("draws the Sankey: stablecoins flowing to their chains", () => {
+  const { container } = render(<App />);
+  choose("Chart", "Sankey");
+  expectSelected("Stablecoins by chain (billion US$)");
+  expect(container.querySelectorAll("rect.flow-node")).toHaveLength(13);
+  expect(container.querySelectorAll("path.flow-link")).toHaveLength(21);
+  expect(
+    screen.getByRole("img", {
+      name: "Sankey of 21 flows between 13 nodes",
+    }),
+  ).toBeInTheDocument();
+  choose("Data", "Stablecoins on smaller chains (million US$)");
+  expect(container.querySelectorAll("rect.flow-node")).toHaveLength(12);
+  expect(
+    Array.from(
+      container.querySelectorAll("text.flow-name"),
+      (t) => t.textContent,
+    ),
+  ).toContain("Hedera 25.5");
 });
 
 test("draws parallel coordinates: a line per country, an axis per field", () => {

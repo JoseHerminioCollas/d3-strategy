@@ -29,6 +29,7 @@ import radar from "./records/radar";
 import radialBar from "./labelled/radialBar";
 import radialTree from "./hierarchy/radialTree";
 import ridgeline from "./series/ridgeline";
+import sankey from "./flows/sankey";
 import scatterPlot from "./points/scatterPlot";
 import type { Shape, Shapes } from "./shapes";
 import stackedArea from "./series/stackedArea";
@@ -193,6 +194,7 @@ export const charts = {
   // Half the world is hidden, so values moving show little; spinning the
   // globe is planned in #32.
   globe: entry({ label: "Globe", shape: "geo", factory: globe, still: true }),
+  sankey: entry({ label: "Sankey", shape: "flows", factory: sankey }),
 };
 
 export type ChartType = keyof typeof charts;

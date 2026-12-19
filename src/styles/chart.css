@@ -396,6 +396,7 @@
 }
 .chart .point-label,
 .chart .chord-name,
+.chart .flow-name,
 .chart .heat-cell text {
   fill: var(--chart-text);
   font-size: var(--chart-label-size);
@@ -453,6 +454,28 @@
 }
 .chart .country.no-data {
   fill: #ccc;
+}
+
+/* Sankey: bands in their start node's color (data-series), see-through
+   so crossings read; hovering a band fades the others. Nodes where flows
+   end are in the axis color. */
+.chart .flow-link {
+  fill: none;
+  stroke: currentcolor;
+  stroke-opacity: 0.35;
+}
+.chart .flow-links:hover .flow-link {
+  stroke-opacity: 0.12;
+}
+.chart .flow-links .flow-link:hover {
+  stroke-opacity: 0.6;
+}
+.chart .flow-node {
+  fill: currentcolor;
+}
+.chart .flow-link:not([data-series]),
+.chart .flow-node:not([data-series]) {
+  color: var(--chart-axis);
 }
 
 /* Heatmap: values written light on the dark cells. */

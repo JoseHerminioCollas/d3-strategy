@@ -80,6 +80,20 @@ export type GeoRegion = { id: string; name: string; value: number };
  */
 export type Geo = { unit?: string; regions: GeoRegion[] };
 
+/** A node of `Flows`, named by a unique id. */
+export type FlowNode = { id: string };
+
+/** An amount flowing from one node to another, by their ids. */
+export type FlowLink = { source: string; target: string; value: number };
+
+/**
+ * Amounts flowing between named things, such as money from income to
+ * spending, or stablecoins to the chains they sit on. Every link has an
+ * amount above zero, in `unit`, and no path of links leads back to where
+ * it started (no cycles), so the flow runs one way.
+ */
+export type Flows = { unit?: string; nodes: FlowNode[]; links: FlowLink[] };
+
 export type Shapes = {
   /** A list of numbers, such as measurements. */
   numbers: number[];
@@ -103,6 +117,8 @@ export type Shapes = {
   records: Records;
   /** A value for each country, such as life expectancy, on a map. */
   geo: Geo;
+  /** Amounts flowing one way between named things, such as a budget. */
+  flows: Flows;
 };
 
 export type Shape = keyof Shapes;
