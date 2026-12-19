@@ -872,6 +872,7 @@ export const chartOptions: {
   bubble: { margin: 30, duration: 750, sized: true, xScale: "linear" },
   voronoi: { margin: 30, duration: 750, xScale: "linear" },
   contour: { margin: 30, duration: 750, bandwidth: 18, xScale: "linear" },
+  hexbin: { margin: 30, duration: 750, radius: 12, xScale: "linear" },
   heatmap: {
     margin: 10,
     duration: 750,

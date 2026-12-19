@@ -82,3 +82,9 @@ export const globeOptions: OptionsOf<"globe"> = {
   ...testOptions,
   center: [15, 15],
 };
+
+export const hexbinOptions: OptionsOf<"hexbin"> = {
+  ...testOptions,
+  radius: 12,
+  xScale: "linear",
+};

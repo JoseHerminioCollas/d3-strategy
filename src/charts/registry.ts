@@ -20,6 +20,7 @@ import hierarchyMap from "./hierarchy/hierarchyMap";
 import adjacencyMatrix from "./graph/adjacencyMatrix";
 import arcDiagram from "./graph/arcDiagram";
 import circlePacking from "./hierarchy/circlePacking";
+import hexbin from "./points/hexbin";
 import histogram from "./numbers/histogram";
 import icicle from "./hierarchy/icicle";
 import multiLine from "./series/multiLine";
@@ -171,6 +172,7 @@ export const charts = {
     shape: "points",
     factory: contourDensity,
   }),
+  hexbin: entry({ label: "Hexbin", shape: "points", factory: hexbin }),
   heatmap: entry({ label: "Heatmap", shape: "matrix", factory: heatmap }),
   chord: entry({
     label: "Chord diagram",

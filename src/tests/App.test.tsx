@@ -68,7 +68,10 @@ test("groups the charts by data shape, alphabetical in each group", () => {
         "Streamgraph",
       ],
     ],
-    ["Points", ["Bubble chart", "Contour density", "Scatter plot", "Voronoi"]],
+    [
+      "Points",
+      ["Bubble chart", "Contour density", "Hexbin", "Scatter plot", "Voronoi"],
+    ],
     ["Tables", ["Chord diagram", "Heatmap"]],
     ["Records", ["Parallel coordinates", "Radar"]],
     ["Maps", ["Choropleth", "Globe"]],
