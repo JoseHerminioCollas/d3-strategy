@@ -1,6 +1,6 @@
 import { countryKey, worldCountries } from "@charts/geo/worldMap";
 import { charts, type ChartType } from "@charts/registry";
-import { datasetsFor, fits } from "../matching";
+import { chartAnimates, datasetsFor, fits } from "../matching";
 import { datasets, type DatasetKey } from "../presets";
 
 const chartTypes = Object.keys(charts) as ChartType[];
@@ -82,4 +82,11 @@ test("every geo data set names each country once, by an id on the map", () => {
       expect(Number.isFinite(region.value)).toBe(true);
     }
   }
+});
+
+test("a chart offers the animation unless its data cannot move or it is still", () => {
+  expect(chartAnimates("histogram")).toBe(true);
+  expect(chartAnimates("choropleth")).toBe(true);
+  expect(chartAnimates("force")).toBe(false);
+  expect(chartAnimates("globe")).toBe(false);
 });

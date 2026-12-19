@@ -13,6 +13,7 @@ import choropleth from "./geo/choropleth";
 import contourDensity from "./points/contourDensity";
 import densityChart from "./numbers/densityChart";
 import forceGraph from "./graph/forceGraph";
+import globe from "./geo/globe";
 import groupedBar from "./series/groupedBar";
 import heatmap from "./matrix/heatmap";
 import hierarchyMap from "./hierarchy/hierarchyMap";
@@ -41,11 +42,14 @@ import voronoi from "./points/voronoi";
 /**
  * A chart entry: its factory must draw data of the entry's shape. The
  * function keeps each chart's own options type, which presets.ts needs.
+ * `still` leaves out the demo animation for a chart whose moving values
+ * show little, though its shape can move.
  */
 const entry = <S extends Shape, O extends ChartOptions>(e: {
   label: string;
   shape: S;
   factory: ChartFactory<Shapes[S], O>;
+  still?: boolean;
 }) => e;
 
 export const charts = {
@@ -183,6 +187,9 @@ export const charts = {
     shape: "geo",
     factory: choropleth,
   }),
+  // Half the world is hidden, so values moving show little; spinning the
+  // globe is planned in #32.
+  globe: entry({ label: "Globe", shape: "geo", factory: globe, still: true }),
 };
 
 export type ChartType = keyof typeof charts;

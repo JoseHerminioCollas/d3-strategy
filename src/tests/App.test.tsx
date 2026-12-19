@@ -71,7 +71,7 @@ test("groups the charts by data shape, alphabetical in each group", () => {
     ["Points", ["Bubble chart", "Contour density", "Scatter plot", "Voronoi"]],
     ["Tables", ["Chord diagram", "Heatmap"]],
     ["Records", ["Parallel coordinates", "Radar"]],
-    ["Maps", ["Choropleth"]],
+    ["Maps", ["Choropleth", "Globe"]],
   ]);
 });
 
@@ -204,6 +204,20 @@ test("draws the choropleth: a world map shaded by life expectancy", () => {
   expect(
     screen.getByRole("img", { name: /^Choropleth of \d+ countries$/ }),
   ).toBeInTheDocument();
+});
+
+test("draws the globe from the same geo data", () => {
+  const { container } = render(<App />);
+  choose("Chart", "Globe");
+  expectSelected("Life expectancy by country");
+  expect(container.querySelector("path.graticule")).not.toBeNull();
+  expect(
+    screen.getByRole("img", { name: /^Globe of \d+ countries$/ }),
+  ).toBeInTheDocument();
+  // Moving values show little on a half-hidden globe: no animation.
+  expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
+  choose("Chart", "Choropleth");
+  expect(animate()).toHaveAttribute("aria-pressed", "false");
 });
 
 test("draws parallel coordinates: a line per country, an axis per field", () => {

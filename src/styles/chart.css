@@ -433,12 +433,19 @@
 .chart .contours ~ .points {
   color: var(--chart-axis);
 }
-/* Choropleth: the globe's outline as the sea, countries edged in the
-   background color, countries with no value in a plain grey. */
+/* Choropleth and globe: the globe's outline as the sea, lines of
+   latitude and longitude faint over it, countries edged in the background
+   color, countries with no value in a plain grey. */
 .chart .geo-sphere {
   fill: #f7fbff;
   stroke: var(--chart-axis);
   stroke-opacity: 0.3;
+}
+.chart .graticule {
+  fill: none;
+  stroke: var(--chart-axis);
+  stroke-opacity: 0.12;
+  stroke-width: 0.5;
 }
 .chart .country {
   stroke: var(--chart-background);

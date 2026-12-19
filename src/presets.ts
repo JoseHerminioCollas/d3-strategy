@@ -786,6 +786,8 @@ export const chartOptions: {
   parallelCoordinates: { margin: 20, duration: 750 },
   radar: { margin: 10, duration: 750 },
   choropleth: { margin: 10, duration: 750 },
+  // Africa and Europe face the viewer.
+  globe: { margin: 10, duration: 750, center: [15, 15] },
   hierarchy: {
     margin: 10,
     duration: 750,

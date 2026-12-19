@@ -1,14 +1,10 @@
 // src/charts/geo/choropleth.ts
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { valueFormat } from "@charts/format";
-import { withUnit } from "@charts/labelParts";
-import { fadeIn, fadeName } from "@charts/motion";
+import { fadeName } from "@charts/motion";
 import type { Geo } from "@charts/shapes";
-import { type Country, countryKey, worldCountries } from "./worldMap";
-
-/** The number of colors the values are shaded in (`--chart-level-*`). */
-const levels = 5;
+import { drawCountries } from "./geoParts";
+import { worldCountries } from "./worldMap";
 
 /** The outline of the whole globe, which the flat map is fitted to. */
 const sphere: d3.GeoPermissibleObjects = { type: "Sphere" };
@@ -68,42 +64,15 @@ const choropleth: ChartFactory<Geo, ChartOptions> = ({
   function render(data: Geo, animated: boolean) {
     current = data;
     const smooth = animated && opts.duration > 0;
-    const values = new Map(data.regions.map((r) => [r.id, r.value]));
-    const [lo = 0, hi = 1] = d3.extent(data.regions, (r) => r.value);
-    const level = d3
-      .scaleQuantize<number>()
-      .domain(lo === hi ? [lo, lo + 1] : [lo, hi])
-      .range(d3.range(1, levels + 1));
-    const format = valueFormat(opts.locale);
-    const unit = withUnit(data);
-    const valueOf = (c: Country) =>
-      c.id === undefined ? undefined : values.get(c.id);
-
-    // The map is drawn only when there is data, so an empty chart is empty.
-    const shown = data.regions.length ? worldCountries() : [];
-    outline.attr("display", shown.length ? null : "none");
-    const countries = shapes
-      .selectAll<SVGPathElement, Country>("path.country")
-      .data(shown, countryKey)
-      .join((enter) =>
-        enter
-          .append("path")
-          .attr("class", "country")
-          .call((s) => s.append("title"))
-          .call((s) => fadeIn(s, smooth, opts.duration)),
-      )
-      .attr("d", path)
-      .attr("data-level", (c) => {
-        const v = valueOf(c);
-        return v === undefined ? null : level(v);
-      })
-      .classed("no-data", (c) => valueOf(c) === undefined);
-    countries.select("title").text((c) => {
-      const v = valueOf(c);
-      return `${c.properties.name}: ${
-        v === undefined ? "no data" : `${format(v)}${unit}`
-      }`;
-    });
+    const drawn = drawCountries(
+      shapes,
+      path,
+      data,
+      smooth,
+      opts.duration,
+      opts.locale,
+    );
+    outline.attr("display", drawn ? null : "none");
   }
 
   function update(data: Geo, options?: ChartOptions) {

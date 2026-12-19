@@ -7,8 +7,8 @@ import Reveal from "@components/Reveal";
 import ChoiceControl from "@components/ChoiceControl";
 import { choicesFrom, groupedChoices } from "@components/choices";
 import D3OwnsDom from "./dom-strategies/D3OwnsDom";
-import { animates, jitterShaped } from "./jitter";
-import { datasetsFor, fits } from "./matching";
+import { jitterShaped } from "./jitter";
+import { chartAnimates, datasetsFor, fits } from "./matching";
 import {
   animation,
   chartOptions,
@@ -53,8 +53,8 @@ const App = () => {
   const selectChart = (type: ChartType) => {
     setChartType(type);
     if (!fits(type, datasetKey)) selectDataset(datasetsFor(type)[0]);
-    // A chart whose data cannot move turns the animation off.
-    if (!animates(charts[type].shape)) setAnimationOn(false);
+    // A chart that offers no animation turns it off.
+    if (!chartAnimates(type)) setAnimationOn(false);
   };
 
   const dataset = datasets[datasetKey];
@@ -104,8 +104,9 @@ const App = () => {
             selected={sizeKey}
             onSelect={setSizeKey}
           />
-          {/* Only charts whose data can move offer the animation. */}
-          <Reveal open={animates(charts[chartType].shape)}>
+          {/* Only charts whose data can move, and that are not still,
+              offer the animation. */}
+          <Reveal open={chartAnimates(chartType)}>
             <AnimateControl
               label={messages.animate}
               animationOn={animationOn}

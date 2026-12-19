@@ -77,3 +77,8 @@ export const heatmapOptions: OptionsOf<"heatmap"> = {
   ...testOptions,
   caption: "From each row to each column",
 };
+
+export const globeOptions: OptionsOf<"globe"> = {
+  ...testOptions,
+  center: [15, 15],
+};
