@@ -70,7 +70,7 @@ test("groups the charts by data shape, alphabetical in each group", () => {
     ],
     ["Points", ["Bubble chart", "Contour density", "Scatter plot", "Voronoi"]],
     ["Tables", ["Chord diagram", "Heatmap"]],
-    ["Records", ["Parallel coordinates"]],
+    ["Records", ["Parallel coordinates", "Radar"]],
   ]);
 });
 
@@ -204,6 +204,15 @@ test("draws parallel coordinates: a line per country, an axis per field", () => 
       name: "Parallel coordinates of 8 rows on 6 fields",
     }),
   ).toBeInTheDocument();
+});
+
+test("draws the radar: a shape per country, a spoke per field", () => {
+  const { container } = render(<App />);
+  choose("Chart", "Radar");
+  expectSelected("Countries: six measures");
+  expect(container.querySelectorAll("path.radar-area")).toHaveLength(8);
+  expect(container.querySelectorAll("line.radar-spoke")).toHaveLength(6);
+  expect(container.querySelectorAll("g.key-entry")).toHaveLength(8);
 });
 
 test("draws the time series from dated data", () => {

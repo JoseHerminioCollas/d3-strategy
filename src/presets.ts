@@ -597,6 +597,7 @@ export const chartOptions: {
   },
   chord: { margin: 10, duration: 750 },
   parallelCoordinates: { margin: 20, duration: 750 },
+  radar: { margin: 10, duration: 750 },
   hierarchy: {
     margin: 10,
     duration: 750,

@@ -1,7 +1,7 @@
 // src/charts/labelParts.ts
 // Small pieces charts of several shapes share: an estimate of how wide a
 // label is, a node's key and title, the color of its top-level group, a
-// series' color, and labels moved apart.
+// series' color, labels moved apart, and a key of colored names.
 import * as d3 from "d3";
 import type { TreeNode } from "./shapes";
 
@@ -121,4 +121,62 @@ export function spreadApart<T extends { y: number }>(
     items[i].y = Math.max(top, Math.min(items[i].y, limit));
   }
   return items;
+}
+
+/** The side of a key's color square. */
+const swatch = 10;
+/** Space after a square, and between two entries. */
+const swatchGap = 4;
+const entryGap = 12;
+/** The height of a line of the key. */
+export const keyLine = 14;
+
+type KeyEntry = { name: string; color: number; x: number; y: number };
+
+/**
+ * A key above the plot: a color square and each name, in its series
+ * color (`seriesColor`) by position, left to right, starting a new line where the next would not fit between x0
+ * and x1. Returns the key's height. `enter` is called on new entries, to
+ * fade them in.
+ */
+export function drawKey(
+  g: d3.Selection<SVGGElement, undefined, null, undefined>,
+  names: string[],
+  [x0, x1]: [number, number],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  enter: (s: d3.Selection<SVGGElement, KeyEntry, any, any>) => void,
+): number {
+  const entries: KeyEntry[] = [];
+  let x = x0;
+  let line = 0;
+  names.forEach((name, i) => {
+    const w = swatch + swatchGap + textWidth(name);
+    if (x > x0 && x + w > x1) {
+      x = x0;
+      line += 1;
+    }
+    entries.push({ name, color: seriesColor(i), x, y: line * keyLine });
+    x += w + entryGap;
+  });
+  g.selectAll<SVGGElement, KeyEntry>("g.key-entry")
+    .data(entries, (e) => e.name)
+    .join((e) => {
+      const entry = e.append("g").attr("class", "key-entry");
+      entry
+        .append("rect")
+        .attr("width", swatch)
+        .attr("height", swatch)
+        .attr("y", -swatch / 2);
+      entry
+        .append("text")
+        .attr("x", swatch + swatchGap)
+        .attr("dy", "0.35em");
+      entry.call(enter);
+      return entry;
+    })
+    .attr("data-series", (e) => e.color)
+    .attr("transform", (e) => `translate(${e.x},${e.y})`)
+    .select("text")
+    .text((e) => e.name);
+  return entries.length ? (line + 1) * keyLine : 0;
 }

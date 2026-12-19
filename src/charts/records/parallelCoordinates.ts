@@ -4,6 +4,7 @@ import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat, valueFormat } from "@charts/format";
 import { fadeIn, fadeName } from "@charts/motion";
 import type { RecordField, RecordRow, Records } from "@charts/shapes";
+import { fieldScale, rowTitle, titleLines } from "./recordsParts";
 import { seriesColor, spreadApart, textWidth } from "@charts/labelParts";
 
 /** The height of a line of an axis title. */
@@ -33,17 +34,6 @@ const titleSpace = 6;
 type Axis = { field: RecordField; f: number };
 type Line = { row: RecordRow; k: number };
 type Name = { line: Line; y: number };
-
-/**
- * A field's unit after a value: after a space when it is a word ("84
- * years"), straight after when it is a sign ("92%").
- */
-const withUnit = ({ unit }: RecordField) =>
-  !unit ? "" : /^\p{L}/u.test(unit) ? ` ${unit}` : unit;
-
-/** The lines of a field's title: its name, then its unit. */
-const titleLines = (field: RecordField) =>
-  field.unit ? [field.name, field.unit] : [field.name];
 
 /**
  * Rows measured on several fields: one vertical axis per field, in field
@@ -97,17 +87,7 @@ const parallelCoordinates: ChartFactory<Records> = ({
     const fieldCount = data.fields.length;
     const rows = fieldCount ? data.rows : [];
 
-    const y = data.fields.map((_, f) =>
-      d3
-        .scaleLinear()
-        .domain(d3.extent(rows, (r) => r.values[f]) as [number, number])
-        .nice(),
-    );
-    // A field whose rows all share one value draws them mid-axis.
-    y.forEach((s) => {
-      const [a, b] = s.domain();
-      if (a === undefined || a === b) s.domain([(a ?? 0) - 1, (a ?? 0) + 1]);
-    });
+    const y = data.fields.map((_, f) => fieldScale(rows, f));
     const tickCount = Math.max(2, Math.floor((size.height - 2 * margin) / 50));
 
     // Room at the left for the first axis's numbers and half its title,
@@ -215,17 +195,7 @@ const parallelCoordinates: ChartFactory<Records> = ({
           .call(fade),
       )
       .attr("data-series", (l) => seriesColor(l.k));
-    paths
-      .select("title")
-      .text((l) =>
-        [
-          l.row.label,
-          ...data.fields.map(
-            (field, f) =>
-              `${field.name}: ${format(l.row.values[f] ?? 0)}${withUnit(field)}`,
-          ),
-        ].join("\n"),
-      );
+    paths.select("title").text((l) => rowTitle(l.row, data.fields, format));
     animate(paths).attr("d", path);
 
     // Each name beside its line's end, moved apart so none overlap.

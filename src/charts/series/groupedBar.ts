@@ -3,8 +3,8 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat, valueFormat } from "@charts/format";
 import { fadeIn, fadeName } from "@charts/motion";
-import { seriesColor } from "@charts/labelParts";
-import { bandX, drawKey } from "./seriesParts";
+import { drawKey, seriesColor } from "@charts/labelParts";
+import { bandX } from "./seriesParts";
 import type { Series } from "@charts/shapes";
 
 /** Space between the key and the plot. */
@@ -64,8 +64,11 @@ const groupedBar: ChartFactory<Series> = ({ width, height, ...initial }) => {
     // The key sits in the top margin; when it takes more than one line,
     // the plot starts lower.
     key.attr("transform", `translate(${margin},${margin / 2})`);
-    const keyHeight = drawKey(key, data, [margin, size.width - margin], (s) =>
-      fadeIn(s, smooth, duration),
+    const keyHeight = drawKey(
+      key,
+      data.series.map((s) => s.name),
+      [margin, size.width - margin],
+      (s) => fadeIn(s, smooth, duration),
     );
     const top = Math.max(margin, margin / 2 + keyHeight + keyGap);
     y.range([size.height - margin, top]);

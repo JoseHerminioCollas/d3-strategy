@@ -555,3 +555,24 @@
   opacity: 1;
   stroke-width: 3;
 }
+
+/* Radar: rings and spokes behind see-through shapes; hovering the shapes
+   fades all but the one under the pointer. */
+.chart .radar-ring,
+.chart .radar-spoke {
+  stroke: var(--chart-link);
+  stroke-width: 0.5;
+}
+.chart .radar-area {
+  fill: currentcolor;
+  fill-opacity: 0.08;
+  stroke: currentcolor;
+  stroke-width: 2;
+}
+.chart .radar-areas:hover .radar-area {
+  opacity: 0.2;
+}
+.chart .radar-areas .radar-area:hover {
+  opacity: 1;
+  fill-opacity: 0.25;
+}

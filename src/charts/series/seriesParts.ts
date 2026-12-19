@@ -1,10 +1,9 @@
 // src/charts/series/seriesParts.ts
-// Pieces the series charts share: the x scale for lines and for bars, and
-// a key of the series' names.
+// Pieces the series charts share: the x scale for lines and for bars.
 import * as d3 from "d3";
 import { dateFormat } from "@charts/format";
 import type { Series } from "@charts/shapes";
-import { seriesColor, textWidth } from "@charts/labelParts";
+import { textWidth } from "@charts/labelParts";
 
 /** Whether the series are over dates rather than categories. */
 export const isDated = (data: Series) => data.x[0] instanceof Date;
@@ -94,62 +93,4 @@ export function bandX(
     .tickValues(band.domain().filter((_, i) => i % k === 0))
     .tickFormat((i) => labels[+i]);
   return { band, axis, labels };
-}
-
-/** The side of a key's color square. */
-const swatch = 10;
-/** Space after a square, and between two entries. */
-const swatchGap = 4;
-const entryGap = 12;
-/** The height of a line of the key. */
-export const keyLine = 14;
-
-type KeyEntry = { name: string; color: number; x: number; y: number };
-
-/**
- * A key above the plot: a color square and the name of each series, left
- * to right, starting a new line where the next would not fit between x0
- * and x1. Returns the key's height. `enter` is called on new entries, to
- * fade them in.
- */
-export function drawKey(
-  g: d3.Selection<SVGGElement, undefined, null, undefined>,
-  data: Series,
-  [x0, x1]: [number, number],
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  enter: (s: d3.Selection<SVGGElement, KeyEntry, any, any>) => void,
-): number {
-  const entries: KeyEntry[] = [];
-  let x = x0;
-  let line = 0;
-  data.series.forEach((s, i) => {
-    const w = swatch + swatchGap + textWidth(s.name);
-    if (x > x0 && x + w > x1) {
-      x = x0;
-      line += 1;
-    }
-    entries.push({ name: s.name, color: seriesColor(i), x, y: line * keyLine });
-    x += w + entryGap;
-  });
-  g.selectAll<SVGGElement, KeyEntry>("g.key-entry")
-    .data(entries, (e) => e.name)
-    .join((e) => {
-      const entry = e.append("g").attr("class", "key-entry");
-      entry
-        .append("rect")
-        .attr("width", swatch)
-        .attr("height", swatch)
-        .attr("y", -swatch / 2);
-      entry
-        .append("text")
-        .attr("x", swatch + swatchGap)
-        .attr("dy", "0.35em");
-      entry.call(enter);
-      return entry;
-    })
-    .attr("data-series", (e) => e.color)
-    .attr("transform", (e) => `translate(${e.x},${e.y})`)
-    .select("text")
-    .text((e) => e.name);
-  return entries.length ? (line + 1) * keyLine : 0;
 }

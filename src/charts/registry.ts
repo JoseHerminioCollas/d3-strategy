@@ -23,6 +23,7 @@ import icicle from "./hierarchy/icicle";
 import multiLine from "./series/multiLine";
 import parallelCoordinates from "./records/parallelCoordinates";
 import pieChart from "./labelled/pieChart";
+import radar from "./records/radar";
 import radialBar from "./labelled/radialBar";
 import radialTree from "./hierarchy/radialTree";
 import ridgeline from "./series/ridgeline";
@@ -175,6 +176,7 @@ export const charts = {
     shape: "records",
     factory: parallelCoordinates,
   }),
+  radar: entry({ label: "Radar", shape: "records", factory: radar }),
 };
 
 export type ChartType = keyof typeof charts;
