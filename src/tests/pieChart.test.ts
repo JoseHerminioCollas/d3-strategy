@@ -112,3 +112,59 @@ test("names each slice and its value in hover text", () => {
     ),
   ).toEqual(["Apples: 3", "Bananas: 5", "Cherries: 2"]);
 });
+
+describe("the key to slices with no label", () => {
+  // Two thin slices among three wide ones.
+  const thin = [
+    { label: "Big", value: 40 },
+    { label: "Tiny", value: 1 },
+    { label: "Large", value: 30 },
+    { label: "Wee", value: 0.5 },
+    { label: "Main", value: 30 },
+  ];
+  const entries = (chart: Element) =>
+    Array.from(chart.querySelectorAll("g.slice-key-entry"));
+  const sliceOf = (chart: Element, label: string) =>
+    Array.from(chart.querySelectorAll("path.slice")).find((p) =>
+      p.querySelector("title")!.textContent!.startsWith(`${label}:`),
+    )!;
+
+  test("lists each slice too thin for a label, with its color and value", () => {
+    const chart = make();
+    chart.update(thin);
+    expect(entries(chart).map((e) => e.textContent)).toEqual([
+      "Tiny 1",
+      "Wee 0.5",
+    ]);
+    for (const [entry, label] of [
+      [entries(chart)[0], "Tiny"],
+      [entries(chart)[1], "Wee"],
+    ] as const)
+      expect(entry.querySelector("rect")!.getAttribute("data-color")).toBe(
+        sliceOf(chart, label).getAttribute("data-color"),
+      );
+  });
+
+  test("is empty when every slice has its label", () => {
+    const chart = make();
+    chart.update(fruit);
+    expect(entries(chart)).toHaveLength(0);
+  });
+
+  test("goes beside the pie when the chart is wide, else under it", () => {
+    const place = (width: number, height: number) => {
+      const chart = pieChart({ width, height, ...pieOptions, hole: 0 });
+      chart.update(thin);
+      const xy = (el: Element) =>
+        /translate\(([-\d.e]+),([-\d.e]+)\)/
+          .exec(el.getAttribute("transform")!)!
+          .slice(1)
+          .map(Number);
+      const [cx, cy] = xy(chart.querySelector("svg > g")!);
+      const [kx, ky] = xy(chart.querySelector("g.slice-key")!);
+      return { right: kx > cx, below: ky > cy };
+    };
+    expect(place(600, 300)).toEqual({ right: true, below: false });
+    expect(place(300, 300)).toMatchObject({ below: true });
+  });
+});

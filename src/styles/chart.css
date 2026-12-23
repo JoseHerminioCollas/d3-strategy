@@ -59,13 +59,15 @@
 .chart .ring text,
 .chart .level-key text,
 .chart .key-title,
-.chart .size-key-value {
+.chart .size-key-value,
+.chart .slice-key-entry text {
   font-size: var(--chart-tick-size);
 }
 .chart .ring text,
 .chart .level-key text,
 .chart .key-title,
-.chart .size-key-value {
+.chart .size-key-value,
+.chart .slice-key-entry text {
   fill: var(--chart-text);
 }
 .chart .bar-value,
@@ -202,6 +204,10 @@
   fill: currentcolor;
   stroke: var(--chart-background);
   stroke-width: 1;
+}
+/* A pie key's square takes its slice's color, as the slice does. */
+.chart .slice-key-entry rect {
+  fill: currentcolor;
 }
 .chart [data-color="1"] {
   color: var(--chart-slice-1);
