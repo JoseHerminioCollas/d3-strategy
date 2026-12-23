@@ -10,7 +10,7 @@ import {
   textWidth,
   toHierarchy,
 } from "@charts/labelParts";
-import { animator } from "@charts/motion";
+import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
 
 type Cell = d3.HierarchyRectangularNode<TreeNode>;
 
@@ -55,6 +55,8 @@ const treemap: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
     current = data;
     const { duration, margin } = opts;
     const animate = animator(animated, duration);
+    // New marks, all of them on load, fade in (motion.ts).
+    const fade = (s: AnySelection) => fadeIn(s, animated, duration);
 
     const tree = toHierarchy(data);
     const placed = tree
@@ -85,7 +87,7 @@ const treemap: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
         g.append("title");
         g.append("rect");
         g.append("text").attr("dy", "0.9em");
-        return g;
+        return g.call(fade);
       })
       .classed("leaf", (c) => !c.children)
       .attr("data-color", groupColor);
@@ -128,14 +130,14 @@ const treemap: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
   function resize(next: ChartSize) {
     if (destroyed) return;
     size = next;
-    root.selectAll("*").interrupt();
+    root.selectAll("*").interrupt().interrupt(fadeName);
     layout();
     render(current, false);
   }
 
   function destroy() {
     destroyed = true;
-    root.selectAll("*").interrupt();
+    root.selectAll("*").interrupt().interrupt(fadeName);
   }
 
   setOptions(initial);

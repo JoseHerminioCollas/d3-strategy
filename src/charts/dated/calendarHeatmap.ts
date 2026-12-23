@@ -3,7 +3,7 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { valueFormat } from "@charts/format";
 import type { DatedValue } from "@charts/shapes";
-import { animator } from "@charts/motion";
+import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
 
 /** The number of color levels in the CSS palette (`--chart-level-1..5`). */
 const levelCount = 5;
@@ -66,6 +66,8 @@ const calendarHeatmap: ChartFactory<DatedValue[]> = ({
     current = data;
     const { duration, margin } = opts;
     const animate = animator(animated, duration);
+    // New marks, all of them on load, fade in (motion.ts).
+    const fade = (s: AnySelection) => fadeIn(s, animated, duration);
 
     const sorted = d3.sort(data, keyOf);
     const first = sorted[0]?.date ?? new Date(0);
@@ -113,7 +115,8 @@ const calendarHeatmap: ChartFactory<DatedValue[]> = ({
           .append("rect")
           .attr("class", "day")
           .attr("transform", place)
-          .call((r) => r.append("title")),
+          .call((r) => r.append("title"))
+          .call(fade),
       )
       .attr("data-level", (d) => level(d.value));
     cells
@@ -181,14 +184,14 @@ const calendarHeatmap: ChartFactory<DatedValue[]> = ({
   function resize(next: ChartSize) {
     if (destroyed) return;
     size = next;
-    root.selectAll("*").interrupt();
+    root.selectAll("*").interrupt().interrupt(fadeName);
     layout();
     render(current, false);
   }
 
   function destroy() {
     destroyed = true;
-    root.selectAll("*").interrupt();
+    root.selectAll("*").interrupt().interrupt(fadeName);
   }
 
   setOptions(initial);

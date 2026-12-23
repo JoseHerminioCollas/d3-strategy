@@ -2,7 +2,7 @@
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat } from "@charts/format";
-import { animator } from "@charts/motion";
+import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
 import { tickCount, xTickSpacing } from "@charts/labelParts";
 
 /** Radius of a value's dot. */
@@ -82,6 +82,8 @@ const beeswarm: ChartFactory<number[]> = ({ width, height, ...initial }) => {
     current = data;
     const { duration } = opts;
     const animate = animator(animated, duration);
+    // New marks, all of them on load, fade in (motion.ts).
+    const fade = (s: AnySelection) => fadeIn(s, animated, duration);
 
     const values = data.filter(Number.isFinite);
     const [lo = 0, hi = 1] = d3.extent(values);
@@ -101,7 +103,8 @@ const beeswarm: ChartFactory<number[]> = ({ width, height, ...initial }) => {
           .append("circle")
           .attr("class", "point")
           .attr("r", dotRadius)
-          .attr("transform", (_, i) => place(i)),
+          .attr("transform", (_, i) => place(i))
+          .call(fade),
       );
     animate(circles).attr("transform", (_, i) => place(i));
 
@@ -126,14 +129,14 @@ const beeswarm: ChartFactory<number[]> = ({ width, height, ...initial }) => {
   function resize(next: ChartSize) {
     if (destroyed) return;
     size = next;
-    root.selectAll("*").interrupt();
+    root.selectAll("*").interrupt().interrupt(fadeName);
     layout();
     render(current, false);
   }
 
   function destroy() {
     destroyed = true;
-    root.selectAll("*").interrupt();
+    root.selectAll("*").interrupt().interrupt(fadeName);
   }
 
   setOptions(initial);

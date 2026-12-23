@@ -3,7 +3,7 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import type { Graph, GraphLink, GraphNode } from "@charts/shapes";
 import { nameSize, textWidth } from "@charts/labelParts";
-import { animator } from "@charts/motion";
+import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
 
 /** Space between a name and the grid. */
 const nameGap = 4;
@@ -76,6 +76,8 @@ const adjacencyMatrix: ChartFactory<Graph, AdjacencyMatrixOptions> = ({
     current = data;
     const { duration, margin } = opts;
     const animate = animator(animated, duration);
+    // New marks, all of them on load, fade in (motion.ts).
+    const fade = (s: AnySelection) => fadeIn(s, animated, duration);
 
     const known = new Set(data.nodes.map((n) => n.id));
     const links = data.links.filter(
@@ -129,7 +131,8 @@ const adjacencyMatrix: ChartFactory<Graph, AdjacencyMatrixOptions> = ({
           .append("rect")
           .attr("class", "matrix-cell")
           .attr("transform", place)
-          .call((r) => r.append("title")),
+          .call((r) => r.append("title"))
+          .call(fade),
       );
     squares.select("title").text((l) => `${l.source} → ${l.target}`);
     animate(squares)
@@ -185,14 +188,14 @@ const adjacencyMatrix: ChartFactory<Graph, AdjacencyMatrixOptions> = ({
   function resize(next: ChartSize) {
     if (destroyed) return;
     size = next;
-    root.selectAll("*").interrupt();
+    root.selectAll("*").interrupt().interrupt(fadeName);
     layout();
     render(current, false);
   }
 
   function destroy() {
     destroyed = true;
-    root.selectAll("*").interrupt();
+    root.selectAll("*").interrupt().interrupt(fadeName);
   }
 
   setOptions(initial);

@@ -10,7 +10,7 @@ import {
   textWidth,
   toHierarchy,
 } from "@charts/labelParts";
-import { animator } from "@charts/motion";
+import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
 
 type Circle = d3.HierarchyCircularNode<TreeNode>;
 
@@ -132,6 +132,8 @@ const circlePacking: ChartFactory<TreeNode> = ({
     current = data;
     const { duration, margin } = opts;
     const animate = animator(animated, duration);
+    // New marks, all of them on load, fade in (motion.ts).
+    const fade = (s: AnySelection) => fadeIn(s, animated, duration);
 
     const side = Math.max(0, Math.min(size.width, size.height) - 2 * margin);
     plot.attr(
@@ -152,7 +154,7 @@ const circlePacking: ChartFactory<TreeNode> = ({
           .attr("transform", at);
         g.append("title");
         g.append("circle");
-        return g;
+        return g.call(fade);
       })
       .classed("leaf", (c) => !c.children)
       .attr("data-color", groupColor);
@@ -174,7 +176,8 @@ const circlePacking: ChartFactory<TreeNode> = ({
           .attr("class", "pack-name")
           .attr("dy", "0.35em")
           .attr("text-anchor", "middle")
-          .attr("transform", at),
+          .attr("transform", at)
+          .call(fade),
       )
       .text((c) => c.data.name)
       .style("font-size", (c) => `${leafSize(c)}px`)
@@ -214,7 +217,7 @@ const circlePacking: ChartFactory<TreeNode> = ({
           })
           .attr("startOffset", "50%")
           .attr("text-anchor", "middle");
-        return g;
+        return g.call(fade);
       });
     labels
       .select("text")
@@ -240,14 +243,14 @@ const circlePacking: ChartFactory<TreeNode> = ({
   function resize(next: ChartSize) {
     if (destroyed) return;
     size = next;
-    root.selectAll("*").interrupt();
+    root.selectAll("*").interrupt().interrupt(fadeName);
     layout();
     render(current, false);
   }
 
   function destroy() {
     destroyed = true;
-    root.selectAll("*").interrupt();
+    root.selectAll("*").interrupt().interrupt(fadeName);
   }
 
   setOptions(initial);
