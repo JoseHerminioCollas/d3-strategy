@@ -41,16 +41,35 @@
   stroke-width: 3;
 }
 
-/* Text written on the chart: bar values, slice labels, node names.
-   --chart-label-size must match labelSize in src/charts/labelParts.ts,
-   which charts use to work out what fits. */
+/* Text written on the chart, at three levels, so a theme can change each:
+   tick numbers on axes and scales, values written on marks, and names
+   (of nodes, series, rows, months) and axis titles.
+   The sizes must match tickSize, valueSize and nameSize in
+   src/charts/labelParts.ts, which charts use to work out what fits. */
 .chart {
   --chart-text: #333;
+  --chart-value-text: #222;
   --chart-link: #999;
-  --chart-label-size: 10px;
+  --chart-tick-size: 10px;
+  --chart-value-size: 11px;
+  --chart-name-size: 12px;
+  --chart-name-weight: 500;
+}
+.chart .tick text,
+.chart .ring text {
+  font-size: var(--chart-tick-size);
+}
+.chart .ring text {
+  fill: var(--chart-text);
+}
+.chart .bar-value,
+.chart .box-value text,
+.chart .heat-cell text,
+.chart .matrix-caption {
+  fill: var(--chart-value-text);
+  font-size: var(--chart-value-size);
 }
 .chart .axis-title,
-.chart .bar-value,
 .chart .tree-node text,
 .chart .cell text,
 .chart .pack-name,
@@ -58,17 +77,20 @@
 .chart .icicle-node text,
 .chart .arc-node text,
 .chart .matrix-row,
-.chart .matrix-caption,
 .chart .matrix-column,
-.chart .box-value text,
 .chart .slice-label,
 .chart .month-label,
 .chart .weekday-label,
 .chart .radial-bar-label,
-.chart .ring text,
-.chart .node text {
+.chart .node text,
+.chart .point-label,
+.chart .chord-name,
+.chart .flow-name,
+.chart .key-entry text,
+.chart .ridge-name {
   fill: var(--chart-text);
-  font-size: var(--chart-label-size);
+  font-size: var(--chart-name-size);
+  font-weight: var(--chart-name-weight);
 }
 .chart .points {
   color: var(--chart-mark);
@@ -163,14 +185,9 @@
   stroke: var(--chart-background);
   stroke-width: 1.5;
 }
-.chart .series-name,
-.chart .key-entry text,
-.chart .ridge-name {
-  font-size: var(--chart-label-size);
-}
-.chart .key-entry text,
-.chart .ridge-name {
-  fill: var(--chart-text);
+.chart .series-name {
+  font-size: var(--chart-name-size);
+  font-weight: var(--chart-name-weight);
 }
 .chart .series-name {
   fill: currentcolor;
@@ -400,13 +417,6 @@
   fill-opacity: 0.35;
   stroke: currentcolor;
   stroke-width: 1;
-}
-.chart .point-label,
-.chart .chord-name,
-.chart .flow-name,
-.chart .heat-cell text {
-  fill: var(--chart-text);
-  font-size: var(--chart-label-size);
 }
 /* A bubble's label reads over the smaller bubbles drawn on it. */
 .chart .point-label {

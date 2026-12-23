@@ -1,4 +1,5 @@
 import adjacencyMatrix from "@charts/graph/adjacencyMatrix";
+import { nameSize } from "@charts/labelParts";
 import { describeChartContract } from "./chartContract";
 import { adjacencyMatrixOptions as testOptions } from "./options";
 import { changedGraph, emptyGraph, graph, translateOf } from "./trees";
@@ -72,7 +73,7 @@ test("draws a square grid with every name, at any size", () => {
   }
 });
 
-test("writes names smaller when the rows are too thin for 10px", () => {
+test("writes names smaller when the rows are too thin for the name size", () => {
   const sizeAt = (width: number) => {
     const chart = adjacencyMatrix({ width, height: width, ...testOptions });
     chart.update(modules);
@@ -80,8 +81,8 @@ test("writes names smaller when the rows are too thin for 10px", () => {
       (chart.querySelector("text.matrix-row") as SVGElement).style.fontSize,
     );
   };
-  expect(sizeAt(600)).toBe(10);
-  expect(sizeAt(240)).toBeLessThan(10);
+  expect(sizeAt(600)).toBe(nameSize);
+  expect(sizeAt(240)).toBeLessThan(nameSize);
   expect(sizeAt(240)).toBeGreaterThan(5);
 });
 

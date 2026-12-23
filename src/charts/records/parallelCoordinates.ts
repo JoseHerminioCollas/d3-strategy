@@ -6,14 +6,16 @@ import { animator, fadeIn, fadeName } from "@charts/motion";
 import type { RecordField, RecordRow, Records } from "@charts/shapes";
 import { fieldScale, rowTitle, titleLines } from "./recordsParts";
 import {
-  labelLine,
+  lineHeight,
   seriesColor,
   spreadApart,
   textWidth,
+  textWidthAt,
+  tickSize,
 } from "@charts/labelParts";
 
 /** The height of a line of an axis title. */
-const titleLine = labelLine;
+const titleLine = lineHeight();
 
 /** Space between a title and the top of its axis. */
 const titleGap = 6;
@@ -22,7 +24,7 @@ const titleGap = 6;
 const nameGap = 8;
 
 /** The least distance between two names, so they don't overlap. */
-const nameStep = labelLine;
+const nameStep = lineHeight();
 
 /** Names are left out when they would leave each axis less room. */
 const minAxisGap = 34;
@@ -104,7 +106,10 @@ const parallelCoordinates: ChartFactory<Records> = ({
       : [];
     const left =
       margin +
-      Math.max(halfTitle(0), (d3.max(firstTicks, textWidth) ?? 0) + tickRoom);
+      Math.max(
+        halfTitle(0),
+        (d3.max(firstTicks, (t) => textWidthAt(t, tickSize)) ?? 0) + tickRoom,
+      );
     const right = size.width - margin - halfTitle(fieldCount - 1);
 
     // Names on the right, if the axes keep enough room beside them.

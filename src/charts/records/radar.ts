@@ -5,7 +5,7 @@ import { valueFormat } from "@charts/format";
 import {
   drawKey,
   keyLine,
-  labelLine,
+  lineHeight,
   seriesColor,
   textWidth,
 } from "@charts/labelParts";
@@ -14,7 +14,7 @@ import type { RecordField, RecordRow, Records } from "@charts/shapes";
 import { fieldScale, rowTitle, titleLines } from "./recordsParts";
 
 /** The height of a line of a spoke's title. */
-const titleLine = labelLine;
+const titleLine = lineHeight();
 
 /** Space between a spoke's end and its title. */
 const titleGap = 6;

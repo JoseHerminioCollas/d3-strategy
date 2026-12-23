@@ -2,7 +2,7 @@
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import type { Graph } from "@charts/shapes";
-import { labelSize, textWidth } from "@charts/labelParts";
+import { nameSize, textWidth } from "@charts/labelParts";
 
 type SimNode = d3.SimulationNodeDatum & { id: string };
 type SimLink = d3.SimulationLinkDatum<SimNode> & { key: string };
@@ -20,7 +20,7 @@ const chargePerArea = 0.02;
 const edgeGap = 15;
 
 /** Least distance, up and down, between two names that would overlap. */
-const lineHeight = (labelSize * 7) / 5;
+const lineHeight = (nameSize * 7) / 5;
 
 /** Space between a node's dot and its name. */
 const nameGap = 3;

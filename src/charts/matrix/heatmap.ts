@@ -4,16 +4,18 @@ import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { valueFormat } from "@charts/format";
 import { animator, fadeIn, fadeName } from "@charts/motion";
 import type { Matrix } from "@charts/shapes";
-import { labelSize, textWidth } from "@charts/labelParts";
+import {
+  nameSize,
+  textWidth,
+  textWidthAt,
+  valueSize,
+} from "@charts/labelParts";
 
 /** Space between a name and the grid. */
 const nameGap = 4;
 
 /** Space between neighboring cells, as a fraction of a cell. */
 const cellGap = 0.06;
-
-/** The size of the names and values, in px, when there is room for it. */
-const nameSize = labelSize;
 
 /** Names are at most this share of a row's height. */
 const nameFill = 0.9;
@@ -152,13 +154,15 @@ const heatmap: ChartFactory<Matrix, HeatmapOptions> = ({
       .text((c) => `${names[c.row]} → ${names[c.column]}: ${format(c.value)}`);
     animate(groups).attr("transform", at);
     animate(groups.select("rect")).attr("width", step).attr("height", step);
-    // A value is written only where it fits its cell.
+    // A value is written only where it fits its cell, at the value size,
+    // shrinking with the names.
+    const valueFont = (fontSize * valueSize) / nameSize;
     groups
       .select("text")
       .text((c) => format(c.value))
-      .style("font-size", `${fontSize}px`)
+      .style("font-size", `${valueFont}px`)
       .attr("display", (c) =>
-        (textWidth(format(c.value)) * fontSize) / nameSize <= step * nameFill
+        textWidthAt(format(c.value), valueFont) <= step * nameFill
           ? null
           : "none",
       )

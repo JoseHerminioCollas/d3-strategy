@@ -4,7 +4,7 @@ import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import type { TreeNode } from "@charts/shapes";
 import {
   groupColor,
-  labelSize,
+  nameSize,
   nodeKey,
   nodeTitle,
   textWidth,
@@ -19,9 +19,6 @@ const padding = 3;
 
 /** Width of the band inside a group's circle where its name is written. */
 const band = 13;
-
-/** The names' size, in px, when there is room for it. */
-const nameSize = labelSize;
 
 /** A leaf's name is not written smaller than this, in px. */
 const minLeafSize = 6;

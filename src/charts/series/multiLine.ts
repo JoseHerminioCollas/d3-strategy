@@ -4,7 +4,7 @@ import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat, valueFormat } from "@charts/format";
 import { animator, fadeIn, fadeName } from "@charts/motion";
 import {
-  labelSize,
+  nameSize,
   seriesColor,
   spreadApart,
   textWidth,
@@ -16,7 +16,7 @@ import type { Series, SeriesLine } from "@charts/shapes";
 const nameGap = 6;
 
 /** The least distance between two names at the right, one line of text. */
-const nameStep = (labelSize * 6) / 5;
+const nameStep = (nameSize * 6) / 5;
 
 /** Radius of a value's dot. */
 const dotRadius = 2.5;

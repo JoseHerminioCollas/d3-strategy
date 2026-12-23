@@ -18,24 +18,43 @@ export const withUnit = ({ unit }: { unit?: string }) =>
 /** The number of category colors in the CSS palette (`--chart-slice-1..12`). */
 export const paletteSize = 12;
 
-/**
- * The size of label text, in px. It must match `--chart-label-size` in
- * chart.css: charts work out from it what fits without measuring the page,
- * so a change to one is a change to both.
+/*
+ * The sizes of label text, in px, at its three levels. They must match
+ * `--chart-tick-size`, `--chart-value-size` and `--chart-name-size` in
+ * chart.css: charts work out from them what fits without measuring the
+ * page, so a change to one is a change to both.
  */
-export const labelSize = 10;
+/** Tick numbers on axes and scales. */
+export const tickSize = 10;
+/** Values written on marks: bar values, box plot values, heatmap values. */
+export const valueSize = 11;
+/** Names (of nodes, series, rows, months), axis titles, keys. */
+export const nameSize = 12;
 
-/** An estimate of a character's width in label text. */
-export const charWidth = (labelSize * 3) / 5;
+/**
+ * Names that shrink to fit are never written smaller than this, in px: 7
+ * at the usual sizes, worked out from the tick size, the smallest text.
+ */
+export const minTextSize = (tickSize * 7) / 10;
 
-/** One line of label text with a little room: lines of a title, names in a column. */
-export const labelLine = (labelSize * 11) / 10;
+/** The estimated width of a label written at `size`. */
+export const textWidthAt = (text: string, size: number) =>
+  (text.length * size * 3) / 5;
+
+/**
+ * The estimated width of a name. It takes the text only, so it can be
+ * passed to `d3.max` and `map`, which would pass an index as a size.
+ */
+export const textWidth = (text: string) => textWidthAt(text, nameSize);
+
+/**
+ * One line of label text written at `size`, with a little room: lines of
+ * a title, names in a column. A name by default.
+ */
+export const lineHeight = (size = nameSize) => (size * 11) / 10;
 
 /** The least room, in pixels, for one date label on the x axis. */
-export const dateTickSpacing = labelSize * 7;
-
-/** The estimated width of a label. */
-export const textWidth = (text: string) => text.length * charWidth;
+export const dateTickSpacing = tickSize * 7;
 
 /**
  * The tree as a d3 hierarchy, each leaf counted as 1, so a node's value is
@@ -149,7 +168,7 @@ const swatch = 10;
 const swatchGap = 4;
 const entryGap = 12;
 /** The height of a line of the key. */
-export const keyLine = (labelSize * 7) / 5;
+export const keyLine = (nameSize * 7) / 5;
 
 type KeyEntry = { name: string; color: number; x: number; y: number };
 

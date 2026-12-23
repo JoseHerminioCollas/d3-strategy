@@ -3,7 +3,7 @@
 import * as d3 from "d3";
 import { dateFormat } from "@charts/format";
 import type { Series } from "@charts/shapes";
-import { dateTickSpacing, textWidth } from "@charts/labelParts";
+import { dateTickSpacing, textWidthAt, tickSize } from "@charts/labelParts";
 
 /** Whether the series are over dates rather than categories. */
 export const isDated = (data: Series) => data.x[0] instanceof Date;
@@ -20,7 +20,7 @@ const labelGap = 4;
 
 /** Write every k-th of these labels, k as small as lets the longest fit. */
 const every = (labels: string[], step: number) => {
-  const widest = d3.max(labels, (l) => textWidth(l)) ?? 0;
+  const widest = d3.max(labels, (l) => textWidthAt(l, tickSize)) ?? 0;
   return Math.max(1, Math.ceil((widest + labelGap) / (step || 1)));
 };
 

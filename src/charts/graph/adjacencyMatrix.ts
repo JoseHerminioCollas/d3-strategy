@@ -2,7 +2,7 @@
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import type { Graph, GraphLink, GraphNode } from "@charts/shapes";
-import { labelSize, textWidth } from "@charts/labelParts";
+import { nameSize, textWidth } from "@charts/labelParts";
 import { animator } from "@charts/motion";
 
 /** Space between a name and the grid. */
@@ -10,9 +10,6 @@ const nameGap = 4;
 
 /** Space between neighboring cells, as a fraction of a cell. */
 const cellGap = 0.1;
-
-/** The size of the names, in px, when the rows have room for it. */
-const nameSize = labelSize;
 
 /** Names are at most this share of a row's height. */
 const nameFill = 0.9;

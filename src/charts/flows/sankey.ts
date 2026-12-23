@@ -9,7 +9,7 @@ import {
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { valueFormat } from "@charts/format";
 import {
-  labelLine,
+  lineHeight,
   seriesColor,
   spreadApart,
   withUnit,
@@ -27,7 +27,7 @@ const nodePadding = 10;
 const nameGap = 6;
 
 /** The least space between two names in a column: one line of text. */
-const nameStep = labelLine;
+const nameStep = lineHeight();
 
 type Node = SankeyNode<FlowNode, FlowLink>;
 type Link = SankeyLink<FlowNode, FlowLink>;

@@ -4,7 +4,7 @@ import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat, valueFormat } from "@charts/format";
 import type { LabelledValue } from "@charts/shapes";
 import { animator } from "@charts/motion";
-import { charWidth } from "@charts/labelParts";
+import { textWidthAt, tickSize, valueSize } from "@charts/labelParts";
 
 /** The least space between two axis labels. */
 const labelGap = 4;
@@ -96,7 +96,7 @@ const barChart: ChartFactory<LabelledValue[]> = ({
     // Values are written only when all of them fit their bars: a few
     // scattered values would read as noise.
     const allFit = data.every(
-      (d) => format(d.value).length * charWidth <= x.bandwidth(),
+      (d) => textWidthAt(format(d.value), valueSize) <= x.bandwidth(),
     );
     const valueY = (d: LabelledValue) =>
       d.value < 0 ? y(d.value) + 12 : y(d.value) - 4;
@@ -120,7 +120,7 @@ const barChart: ChartFactory<LabelledValue[]> = ({
 
     // The label axis sits on the zero line.
     // Write every k-th label, k as small as lets the longest one fit.
-    const widest = (d3.max(data, (d) => d.label.length) ?? 0) * charWidth;
+    const widest = d3.max(data, (d) => textWidthAt(d.label, tickSize)) ?? 0;
     const every = Math.max(1, Math.ceil((widest + labelGap) / x.step()));
     const animateAxis = animator(animated && axesDrawn, duration);
     animateAxis(xAxis)

@@ -4,7 +4,7 @@
 // charts that draw that shape. Data sets from goatstone/d3-frame: line
 // quality, letter frequency. Module descriptions: d3js.org.
 import type { ChartSize } from "@charts/contract";
-import { labelSize } from "@charts/labelParts";
+import { nameSize } from "@charts/labelParts";
 import type { ChartType, OptionsOf } from "@charts/registry";
 import type {
   DatedValue,
@@ -889,8 +889,8 @@ export const chartOptions: {
   hierarchy: {
     margin: 10,
     duration: 750,
-    // The chart's label size, so the layout grows with it.
-    fontSize: labelSize,
+    // The chart's name size, so the layout grows with it.
+    fontSize: nameSize,
     wrapWidth: 7,
     // An estimate: the average width of a character in a sans-serif font.
     measure: (text, fontSize) => text.length * fontSize * 0.55,
