@@ -1,5 +1,6 @@
 // src/hooks/useChart.ts
 import { useEffect, useRef } from "react";
+import { attachTooltip } from "@charts/tooltip";
 import type {
   ChartElement,
   ChartFactory,
@@ -67,6 +68,8 @@ export function useChart<D, O extends ChartOptions>(
     appliedSize.current = size;
     givenSize.current = size;
     container.replaceChildren(chart);
+    // Hover text in a box of its own (tooltip.ts).
+    const detachTooltip = attachTooltip(chart);
 
     // Tell the chart when its container changes width, keeping the aspect
     // ratio of the requested size. Charts without resize() simply scale
@@ -100,6 +103,7 @@ export function useChart<D, O extends ChartOptions>(
 
     return () => {
       observer?.disconnect();
+      detachTooltip();
       chart.destroy();
       chart.remove();
       chartRef.current = null;

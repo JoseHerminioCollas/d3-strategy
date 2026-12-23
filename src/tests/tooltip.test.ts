@@ -1,0 +1,64 @@
+import { fireEvent } from "@testing-library/react";
+import { attachTooltip } from "@charts/tooltip";
+
+/** A chart root with two marks, one inside a group, and a plain line. */
+function chart() {
+  const root = document.createElement("div");
+  root.className = "chart";
+  root.innerHTML = `<svg>
+    <circle class="a"><title>Apples: 3</title></circle>
+    <g class="c"><rect></rect><title>Cherries: 2</title></g>
+    <line class="plain"></line>
+  </svg>`;
+  document.body.append(root);
+  const detach = attachTooltip(root);
+  const box = root.querySelector<HTMLElement>(".chart-tooltip")!;
+  const titleOf = (sel: string) => root.querySelector(`${sel} > title`)!;
+  return { root, detach, box, titleOf };
+}
+afterEach(() => document.body.replaceChildren());
+
+test("shows a mark's hover text in the box, in place of the browser's", () => {
+  const { root, box, titleOf } = chart();
+  expect(box.hidden).toBe(true);
+  fireEvent.mouseOver(root.querySelector("circle.a")!);
+  expect(box.hidden).toBe(false);
+  expect(box.textContent).toBe("Apples: 3");
+  // The <title> is emptied meanwhile, so the browser shows no box of its own.
+  expect(titleOf("circle.a").textContent).toBe("");
+  // A mark's text is found from any of its parts.
+  fireEvent.mouseOver(root.querySelector("g.c rect")!);
+  expect(box.textContent).toBe("Cherries: 2");
+  expect(titleOf("circle.a").textContent).toBe("Apples: 3");
+});
+
+test("hides the box, and puts the text back, over no mark or out of the chart", () => {
+  const { root, box, titleOf } = chart();
+  fireEvent.mouseOver(root.querySelector("circle.a")!);
+  fireEvent.mouseOver(root.querySelector("line.plain")!);
+  expect(box.hidden).toBe(true);
+  expect(titleOf("circle.a").textContent).toBe("Apples: 3");
+  fireEvent.mouseOver(root.querySelector("circle.a")!);
+  fireEvent.mouseOut(root.querySelector("circle.a")!, {
+    relatedTarget: document.body,
+  });
+  expect(box.hidden).toBe(true);
+});
+
+test("keeps text the chart wrote while the box showed", () => {
+  const { root, titleOf } = chart();
+  fireEvent.mouseOver(root.querySelector("circle.a")!);
+  titleOf("circle.a").textContent = "Apples: 4";
+  fireEvent.mouseOver(root.querySelector("line.plain")!);
+  expect(titleOf("circle.a").textContent).toBe("Apples: 4");
+});
+
+test("detaching takes the box and the listeners away", () => {
+  const { root, detach, titleOf } = chart();
+  fireEvent.mouseOver(root.querySelector("circle.a")!);
+  detach();
+  expect(root.querySelector(".chart-tooltip")).toBeNull();
+  expect(titleOf("circle.a").textContent).toBe("Apples: 3");
+  fireEvent.mouseOver(root.querySelector("circle.a")!);
+  expect(titleOf("circle.a").textContent).toBe("Apples: 3");
+});
