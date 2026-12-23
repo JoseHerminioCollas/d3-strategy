@@ -3,7 +3,7 @@ import { act, render } from "@testing-library/react";
 import type { ChartSize } from "@charts/contract";
 import histogram from "@charts/numbers/histogram";
 import type { OptionsOf } from "@charts/registry";
-import { useChart } from "@hooks/useChart";
+import { fillRoom, useChart } from "@hooks/useChart";
 import { histogramOptions } from "./options";
 
 const data = [1, 2, 2, 3, 8];
@@ -79,18 +79,30 @@ test("does not resize for an equal size written inline", () => {
   expect(container.innerHTML).toBe(before);
 });
 
+test("a filling chart takes the room's height, at its shape's width or the room's", () => {
+  const shape = { width: 900, height: 600 };
+  expect(fillRoom({ width: 1000, height: 400 }, shape)).toEqual({
+    width: 600,
+    height: 400,
+  });
+  expect(fillRoom({ width: 360, height: 420 }, shape)).toEqual({
+    width: 360,
+    height: 420,
+  });
+});
+
 describe("with a ResizeObserver", () => {
-  /** Reports a width for every observer, as the browser would. */
-  let report: (width: number) => void;
+  /** Reports a size for every observer, as the browser would. */
+  let report: (width: number, height?: number) => void;
   const resized = vi.fn();
 
   beforeEach(() => {
     const observers: ResizeObserverCallback[] = [];
-    report = (width) =>
+    report = (width, height = 0) =>
       act(() =>
         observers.forEach((callback) =>
           callback(
-            [{ contentRect: { width } } as ResizeObserverEntry],
+            [{ contentRect: { width, height } } as ResizeObserverEntry],
             {} as ResizeObserver,
           ),
         ),
@@ -120,8 +132,8 @@ describe("with a ResizeObserver", () => {
       },
     });
   };
-  function Counted({ size }: { size: ChartSize }) {
-    const ref = useChart(counted, size, data, histogramOptions);
+  function Counted({ size, fill }: { size: ChartSize; fill?: boolean }) {
+    const ref = useChart(counted, size, data, histogramOptions, fill);
     return <div ref={ref} />;
   }
 
@@ -146,5 +158,33 @@ describe("with a ResizeObserver", () => {
     rerender(<Counted size={{ width: 600, height: 300 }} />);
     report(600);
     expect(resized).toHaveBeenCalledTimes(1);
+  });
+
+  describe("filling its container", () => {
+    const start = { width: 360, height: 360 };
+
+    test("takes the container's height, at its size's shape, no wider than the container", () => {
+      const { container } = render(<Counted size={start} fill />);
+      // A wide room: the full height, as wide as the (square) shape makes it.
+      report(800, 250);
+      expect(viewBoxOf(container)).toEqual([0, 0, 250, 250]);
+      // A tall, narrow room: the full height, and the room's width.
+      report(400, 600);
+      expect(viewBoxOf(container)).toEqual([0, 0, 400, 600]);
+    });
+
+    test("a report of the size it already has does not resize it", () => {
+      render(<Counted size={start} fill />);
+      report(800, 250);
+      report(800.2, 250.3);
+      expect(resized).toHaveBeenCalledTimes(1);
+    });
+
+    test("a fixed size again resizes it to that size", () => {
+      const { container, rerender } = render(<Counted size={start} fill />);
+      report(800, 250);
+      rerender(<Counted size={start} />);
+      expect(viewBoxOf(container)).toEqual([0, 0, 360, 360]);
+    });
   });
 });

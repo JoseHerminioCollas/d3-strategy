@@ -169,8 +169,27 @@ button:focus-visible {
   /* The width comes from the size App passes in; never wider than the page. */
   max-width: 100%;
 }
+.chart-host.fill {
+  /* Fills the main area, which takes the window's height between the
+     header and the footer. The chart is laid over the host, so its height
+     can't make the host taller, as wide as useChart works out for it
+     (--fill-width) and in the middle. */
+  flex: 1;
+  align-self: stretch;
+  position: relative;
+  min-height: 240px;
+}
+.chart-host.fill > .chart {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--fill-width, 100%);
+  transform: translateX(-50%);
+}
 .layout {
   width: 100%;
+  flex: 1 1 auto;
   display: flex;
   justify-content: center;
   align-items: flex-start;

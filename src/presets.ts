@@ -824,7 +824,11 @@ export const sizes = {
   medium: { label: "Medium", size: { width: 360, height: 360 } },
   wide: { label: "Wide", size: { width: 600, height: 300 } },
   large: { label: "Large", size: { width: 900, height: 600 } },
-} satisfies Record<string, { label: string; size: ChartSize }>;
+  // The height of the room between the header and the footer, measured
+  // once the chart is in the page, at this size's shape: as wide as that
+  // makes it, or the room's width if less.
+  fill: { label: "Fill window", size: { width: 900, height: 600 }, fill: true },
+} satisfies Record<string, { label: string; size: ChartSize; fill?: boolean }>;
 
 export type SizeKey = keyof typeof sizes;
 

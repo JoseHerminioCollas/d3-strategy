@@ -126,6 +126,7 @@ const App = () => {
             label: messages.chartName(charts[chartType].label, data),
           }}
           size={sizes[sizeKey].size}
+          fill={"fill" in sizes[sizeKey]}
         />
       </main>
       <Footer {...site} />
