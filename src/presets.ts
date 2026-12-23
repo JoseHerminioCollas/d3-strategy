@@ -826,7 +826,7 @@ export const sizes = {
   // The height of the room between the header and the footer, measured
   // once the chart is in the page, at this size's shape: as wide as that
   // makes it, or the room's width if less.
-  fill: { label: "Fill window", size: { width: 900, height: 600 }, fill: true },
+  fill: { label: "Large", size: { width: 900, height: 600 }, fill: true },
 } satisfies Record<string, { label: string; size: ChartSize; fill?: boolean }>;
 
 export type SizeKey = keyof typeof sizes;
