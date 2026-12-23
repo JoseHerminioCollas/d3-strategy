@@ -8,8 +8,10 @@ import {
   nodeKey,
   nodeTitle,
   textWidthAt,
+  tickSize,
   toHierarchy,
 } from "@charts/labelParts";
+import { type Box, placeLabels, textBox } from "@charts/labels";
 import { animator } from "@charts/motion";
 
 type TidyTreeOptions = ChartOptions & {
@@ -22,6 +24,8 @@ type TidyTreeOptions = ChartOptions & {
 
 type Node = d3.HierarchyPointNode<TreeNode>;
 type Link = d3.HierarchyPointLink<TreeNode>;
+/** Where a node's name is drawn, from its dot. */
+type NamePlace = { x: number; y: number; anchor: "start" | "middle" | "end" };
 
 /** Radius of a node's dot. */
 const dotRadius = 3;
@@ -33,13 +37,22 @@ const nameGap = 5;
 const nameFill = 0.9;
 
 /**
+ * A name moved off its side, or made smaller than the tree's names, to
+ * make room, is no smaller than this, the tick size (or the tree's own
+ * size, if smaller): rather hidden than tiny.
+ */
+const minMovedSize = tickSize;
+
+/**
  * A tree drawn left to right: the root on the left, each level of children
  * a column further right, joined by curved links. A parent's name is
  * written left of its dot, a leaf's to the right. Room for the longest
  * names is kept at both ends. Names shrink, to no less than minTextSize,
  * when the nodes in a column are too close for them. A parent's name may
- * cross the links to its left; its halo keeps it readable. With
- * `layout: "cluster"` it is a dendrogram.
+ * cross the links to its left; its halo keeps it readable. A name that
+ * would run into another node or name, in a narrow chart, is moved above
+ * or below its dot, or made smaller down to minMovedSize, or else hidden
+ * (labels.ts); its hover text still gives it. With `layout: "cluster"` it is a dendrogram.
  */
 const tidyTree: ChartFactory<TreeNode, TidyTreeOptions> = ({
   width,
@@ -120,6 +133,55 @@ const tidyTree: ChartFactory<TreeNode, TidyTreeOptions> = ({
       );
     animate(paths).attr("d", curve);
 
+    // Each name on its side of the dot (a parent's left, a leaf's right),
+    // else above or below it, at the tree's size or smaller, clear of the
+    // dots and the names placed before it: the root first, then level by
+    // level.
+    const all = placed?.descendants() ?? [];
+    const dots: Box[] = all.map((n) => [
+      n.y - dotRadius,
+      n.x - dotRadius,
+      n.y + dotRadius,
+      n.x + dotRadius,
+    ]);
+    const off = dotRadius + nameGap;
+    const fits = placeLabels(
+      all.map((n) => ({
+        size: fontSize,
+        places: (fs: number) =>
+          (
+            [
+              n.children
+                ? { x: -off, y: 0, anchor: "end" }
+                : { x: off, y: 0, anchor: "start" },
+              { x: 0, y: -off - fs / 2, anchor: "middle" },
+              { x: 0, y: off + fs / 2, anchor: "middle" },
+            ] as NamePlace[]
+          ).map((place) => ({
+            box: textBox(
+              n.y + place.x,
+              n.x + place.y,
+              n.data.name,
+              fs,
+              place.anchor,
+            ),
+            place,
+          })),
+      })),
+      {
+        taken: dots,
+        minSize: Math.min(fontSize, minMovedSize),
+        // The whole chart, in the plot's coordinates.
+        bounds: [
+          -margin - left,
+          -margin,
+          across + right + margin,
+          down + margin,
+        ],
+      },
+    );
+    const fit = new Map(all.map((n, i) => [n, fits[i]]));
+
     const groups = nodes
       .selectAll<SVGGElement, Node>("g.tree-node")
       .data(placed?.descendants() ?? [], nodeKey)
@@ -138,9 +200,11 @@ const tidyTree: ChartFactory<TreeNode, TidyTreeOptions> = ({
     groups
       .select("text")
       .text((n) => n.data.name)
-      .style("font-size", `${fontSize}px`)
-      .attr("x", (n) => (n.children ? -1 : 1) * (dotRadius + nameGap))
-      .attr("text-anchor", (n) => (n.children ? "end" : "start"));
+      .style("font-size", (n) => `${fit.get(n)?.size ?? fontSize}px`)
+      .attr("x", (n) => fit.get(n)?.place.x ?? 0)
+      .attr("y", (n) => fit.get(n)?.place.y ?? 0)
+      .attr("text-anchor", (n) => fit.get(n)?.place.anchor ?? "start")
+      .attr("display", (n) => (fit.get(n) ? null : "none"));
     animate(groups).attr("transform", at);
   }
 

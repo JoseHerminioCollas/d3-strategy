@@ -2,6 +2,10 @@ import tidyTree from "@charts/hierarchy/tidyTree";
 import { describeChartContract } from "./chartContract";
 import { tidyTreeOptions } from "./options";
 import { changedTree, emptyTree, translateOf, tree } from "./trees";
+import { datasets } from "../presets";
+import { tickSize } from "@charts/labelParts";
+import { overlaps, textBox } from "@charts/labels";
+import type { TreeNode } from "@charts/shapes";
 
 describeChartContract(
   "tidyTree",
@@ -67,4 +71,55 @@ test("writes parents' names before their dots and leaves' after", () => {
   );
   expect(anchors.Alpha).toBe("end");
   expect(anchors.a1).toBe("start");
+});
+
+describe("names in a narrow tree", () => {
+  // The tree of life at Medium: short leaves sit just before the next
+  // column, and their names would run into it.
+  const crowded = () => {
+    const chart = tidyTree({
+      width: 360,
+      height: 360,
+      ...tidyTreeOptions,
+      layout: "tree",
+    });
+    chart.update(datasets.life.data as TreeNode);
+    return chart;
+  };
+  const names = (chart: Element) =>
+    Array.from(chart.querySelectorAll("g.tree-node"), (g) => {
+      const t = g.querySelector("text")!;
+      const [x, y] = translateOf(g);
+      const size = parseFloat(t.style.fontSize);
+      return {
+        shown: t.getAttribute("display") !== "none",
+        size,
+        box: textBox(
+          x + Number(t.getAttribute("x")),
+          y + Number(t.getAttribute("y")),
+          t.textContent ?? "",
+          size,
+          (t.getAttribute("text-anchor") ?? "start") as "start",
+        ),
+      };
+    });
+
+  test("no two shown names overlap", () => {
+    const chart = crowded();
+    const shown = names(chart).filter((n) => n.shown);
+    expect(shown.length).toBeGreaterThan(0);
+    for (let i = 0; i < shown.length; i++)
+      for (let j = i + 1; j < shown.length; j++)
+        expect(overlaps(shown[i].box, shown[j].box)).toBe(false);
+    chart.destroy();
+  });
+
+  test("a name without room is hidden rather than made tiny", () => {
+    const chart = crowded();
+    const all = names(chart);
+    expect(all.some((n) => !n.shown)).toBe(true);
+    for (const n of all.filter((n) => n.shown))
+      expect(n.size).toBeGreaterThanOrEqual(tickSize);
+    chart.destroy();
+  });
 });
