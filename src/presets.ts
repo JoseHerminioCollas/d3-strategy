@@ -823,6 +823,7 @@ export const sizes = {
   small: { label: "Small", size: { width: 240, height: 240 } },
   medium: { label: "Medium", size: { width: 360, height: 360 } },
   wide: { label: "Wide", size: { width: 600, height: 300 } },
+  large: { label: "Large", size: { width: 900, height: 600 } },
 } satisfies Record<string, { label: string; size: ChartSize }>;
 
 export type SizeKey = keyof typeof sizes;
