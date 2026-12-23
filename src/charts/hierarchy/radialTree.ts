@@ -1,7 +1,11 @@
 // src/charts/hierarchy/radialTree.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import type { TreeNode } from "@charts/shapes";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import type { TreeNode } from "@charts/core/shapes";
 import {
   minTextSize,
   nameSize,
@@ -9,9 +13,14 @@ import {
   nodeTitle,
   textWidth,
   toHierarchy,
-} from "@charts/labelParts";
-import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
-import { type Box, placeLabels, textBox } from "@charts/labels";
+} from "@charts/core/labelParts";
+import {
+  animator,
+  fadeIn,
+  fadeName,
+  type AnySelection,
+} from "@charts/core/motion";
+import { type Box, placeLabels, textBox } from "@charts/core/labels";
 
 type Node = d3.HierarchyPointNode<TreeNode>;
 type Link = d3.HierarchyPointLink<TreeNode>;

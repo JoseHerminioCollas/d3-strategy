@@ -2,8 +2,8 @@ import icicle from "@charts/hierarchy/icicle";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { datasets } from "../presets";
-import { minTextSize } from "@charts/labelParts";
-import type { TreeNode } from "@charts/shapes";
+import { minTextSize } from "@charts/core/labelParts";
+import type { TreeNode } from "@charts/core/shapes";
 import { changedTree, emptyTree, translateOf, tree } from "./trees";
 
 describeChartContract(

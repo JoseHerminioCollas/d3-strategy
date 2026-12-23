@@ -3,8 +3,8 @@ import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { datasets } from "../presets";
 import * as d3 from "d3";
-import { minTextSize, nameSize } from "@charts/labelParts";
-import type { TreeNode } from "@charts/shapes";
+import { minTextSize, nameSize } from "@charts/core/labelParts";
+import type { TreeNode } from "@charts/core/shapes";
 import { changedTree, emptyTree, tree } from "./trees";
 
 describeChartContract(

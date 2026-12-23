@@ -1,8 +1,12 @@
 // src/charts/geo/choropleth.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { fadeName } from "@charts/motion";
-import type { Geo } from "@charts/shapes";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { fadeName } from "@charts/core/motion";
+import type { Geo } from "@charts/core/shapes";
 import { drawCountries, drawMapKey, mapKeyRoom } from "./geoParts";
 import { worldCountries } from "./worldMap";
 

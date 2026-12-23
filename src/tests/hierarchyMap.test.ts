@@ -1,5 +1,5 @@
 import hierarchyMap from "@charts/hierarchy/hierarchyMap";
-import type { TreeNode } from "@charts/shapes";
+import type { TreeNode } from "@charts/core/shapes";
 import { describeChartContract } from "./chartContract";
 import { hierarchyMapOptions } from "./options";
 

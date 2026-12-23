@@ -14,7 +14,7 @@ import {
   type HierarchyPointNode,
 } from "d3-hierarchy";
 import { linkHorizontal } from "d3-shape";
-import type { TreeNode } from "@charts/shapes";
+import type { TreeNode } from "@charts/core/shapes";
 
 /** The root; a node with children, drawn as a pill; a node without, a dot. */
 export type Kind = "root" | "branch" | "leaf";

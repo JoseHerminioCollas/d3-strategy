@@ -1,12 +1,12 @@
 // src/hooks/useChart.ts
 import { useEffect, useRef } from "react";
-import { attachTooltip } from "@charts/tooltip";
+import { attachTooltip } from "@charts/core/tooltip";
 import type {
   ChartElement,
   ChartFactory,
   ChartOptions,
   ChartSize,
-} from "@charts/contract";
+} from "@charts/core/contract";
 
 /**
  * The size a filling chart takes in a room: the room's height, and the

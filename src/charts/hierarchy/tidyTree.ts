@@ -1,7 +1,11 @@
 // src/charts/hierarchy/tidyTree.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import type { TreeNode } from "@charts/shapes";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import type { TreeNode } from "@charts/core/shapes";
 import {
   minTextSize,
   nameSize,
@@ -9,9 +13,9 @@ import {
   nodeTitle,
   textWidthAt,
   toHierarchy,
-} from "@charts/labelParts";
-import { type Box, placeLabels, textBox } from "@charts/labels";
-import { animator } from "@charts/motion";
+} from "@charts/core/labelParts";
+import { type Box, placeLabels, textBox } from "@charts/core/labels";
+import { animator } from "@charts/core/motion";
 
 type TidyTreeOptions = ChartOptions & {
   /**

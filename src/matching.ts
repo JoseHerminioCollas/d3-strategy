@@ -1,7 +1,7 @@
 // Which data sets each chart can draw: a data set fits a chart when both
-// have the same shape (src/charts/shapes.ts). Also whether a chart offers
+// have the same shape (src/charts/core/shapes.ts). Also whether a chart offers
 // the demo animation.
-import { charts, type ChartType } from "@charts/registry";
+import { charts, type ChartType } from "@charts/core/registry";
 import { animates } from "./jitter";
 import { datasets, type DatasetKey } from "./presets";
 

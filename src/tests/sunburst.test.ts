@@ -3,8 +3,8 @@ import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { changedTree, emptyTree, tree } from "./trees";
 import { datasets } from "../presets";
-import { minTextSize } from "@charts/labelParts";
-import type { TreeNode } from "@charts/shapes";
+import { minTextSize } from "@charts/core/labelParts";
+import type { TreeNode } from "@charts/core/shapes";
 
 describeChartContract(
   "sunburst",

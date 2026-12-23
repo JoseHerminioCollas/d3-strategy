@@ -1,6 +1,6 @@
 // src/tests/chartContract.ts
 import { describe, expect, test } from "vitest";
-import type { ChartFactory, ChartOptions } from "@charts/contract";
+import type { ChartFactory, ChartOptions } from "@charts/core/contract";
 
 export type ContractFixture<D> = {
   /** Data the chart draws. */

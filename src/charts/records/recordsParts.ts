@@ -2,8 +2,8 @@
 // Pieces the records charts share: a field's title, a row's
 // hover text and a field's scale.
 import * as d3 from "d3";
-import { withUnit } from "@charts/labelParts";
-import type { RecordField, RecordRow } from "@charts/shapes";
+import { withUnit } from "@charts/core/labelParts";
+import type { RecordField, RecordRow } from "@charts/core/shapes";
 
 /** The lines of a field's title: its name, then its unit. */
 export const titleLines = (field: RecordField) =>

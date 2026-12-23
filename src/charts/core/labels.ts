@@ -1,4 +1,4 @@
-// src/charts/labels.ts
+// src/charts/core/labels.ts
 // Placing labels in crowded charts, the same way in every chart (#48):
 // each label, most important first, takes the first of its places that is
 // clear of what is already drawn, at its full size and then smaller, or

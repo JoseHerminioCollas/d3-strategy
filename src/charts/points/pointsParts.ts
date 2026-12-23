@@ -3,8 +3,8 @@
 // their axes, each point's key and hover text, and moving the points of a
 // chart that redraws from them on every frame.
 import * as d3 from "d3";
-import { numberFormat, valueFormat } from "@charts/format";
-import type { Point } from "@charts/shapes";
+import { numberFormat, valueFormat } from "@charts/core/format";
+import type { Point } from "@charts/core/shapes";
 import {
   drawLevelKey,
   drawStepKey,
@@ -13,7 +13,7 @@ import {
   tickCount,
   xTickSpacing,
   yTickSpacing,
-} from "@charts/labelParts";
+} from "@charts/core/labelParts";
 
 /** Options every points chart takes. */
 export type PointsOptions = {

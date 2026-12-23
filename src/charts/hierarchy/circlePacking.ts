@@ -1,7 +1,11 @@
 // src/charts/hierarchy/circlePacking.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import type { TreeNode } from "@charts/shapes";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import type { TreeNode } from "@charts/core/shapes";
 import {
   groupColor,
   nameSize,
@@ -9,8 +13,13 @@ import {
   nodeTitle,
   textWidth,
   toHierarchy,
-} from "@charts/labelParts";
-import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
+} from "@charts/core/labelParts";
+import {
+  animator,
+  fadeIn,
+  fadeName,
+  type AnySelection,
+} from "@charts/core/motion";
 
 type Circle = d3.HierarchyCircularNode<TreeNode>;
 

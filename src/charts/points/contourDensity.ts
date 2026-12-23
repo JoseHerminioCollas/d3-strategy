@@ -1,8 +1,12 @@
 // src/charts/points/contourDensity.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { animator, fadeIn, fadeName } from "@charts/motion";
-import { levelCount } from "@charts/labelParts";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { animator, fadeIn, fadeName } from "@charts/core/motion";
+import { levelCount } from "@charts/core/labelParts";
 import {
   drawPointAxes,
   drawPointKey,
@@ -14,7 +18,7 @@ import {
   type Placed,
   type PointsOptions,
 } from "./pointsParts";
-import type { Point } from "@charts/shapes";
+import type { Point } from "@charts/core/shapes";
 
 type ContourOptions = ChartOptions &
   PointsOptions & {

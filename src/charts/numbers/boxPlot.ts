@@ -1,9 +1,13 @@
 // src/charts/numbers/boxPlot.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { numberFormat, valueFormat } from "@charts/format";
-import { animator } from "@charts/motion";
-import { tickCount, yTickSpacing } from "@charts/labelParts";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { numberFormat, valueFormat } from "@charts/core/format";
+import { animator } from "@charts/core/motion";
+import { tickCount, yTickSpacing } from "@charts/core/labelParts";
 
 /** The numbers a box plot draws, from one list of values. */
 type Summary = {

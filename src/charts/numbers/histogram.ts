@@ -1,9 +1,13 @@
 // src/charts/numbers/histogram.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { numberFormat } from "@charts/format";
-import { animator } from "@charts/motion";
-import { tickCount, xTickSpacing, yTickSpacing } from "@charts/labelParts";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { numberFormat } from "@charts/core/format";
+import { animator } from "@charts/core/motion";
+import { tickCount, xTickSpacing, yTickSpacing } from "@charts/core/labelParts";
 
 type HistogramOptions = ChartOptions & {
   /** Approximate number of bins. */

@@ -3,9 +3,9 @@ import { describeChartContract } from "./chartContract";
 import { tidyTreeOptions } from "./options";
 import { changedTree, emptyTree, translateOf, tree } from "./trees";
 import { datasets } from "../presets";
-import { minTextSize, nameSize } from "@charts/labelParts";
-import { overlaps, textBox } from "@charts/labels";
-import type { TreeNode } from "@charts/shapes";
+import { minTextSize, nameSize } from "@charts/core/labelParts";
+import { overlaps, textBox } from "@charts/core/labels";
+import type { TreeNode } from "@charts/core/shapes";
 
 describeChartContract(
   "tidyTree",

@@ -3,7 +3,7 @@ import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { changedTree, emptyTree, tree } from "./trees";
 import { datasets, sizes } from "../presets";
-import type { TreeNode } from "@charts/shapes";
+import type { TreeNode } from "@charts/core/shapes";
 
 describeChartContract(
   "radialTree",

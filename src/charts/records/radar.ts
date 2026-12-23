@@ -1,16 +1,20 @@
 // src/charts/records/radar.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { valueFormat } from "@charts/format";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { valueFormat } from "@charts/core/format";
 import {
   drawKey,
   keyLine,
   lineHeight,
   seriesColor,
   textWidth,
-} from "@charts/labelParts";
-import { animator, fadeIn, fadeName } from "@charts/motion";
-import type { RecordField, RecordRow, Records } from "@charts/shapes";
+} from "@charts/core/labelParts";
+import { animator, fadeIn, fadeName } from "@charts/core/motion";
+import type { RecordField, RecordRow, Records } from "@charts/core/shapes";
 import { fieldScale, rowTitle, titleLines, titleStyles } from "./recordsParts";
 
 /** The height of a line of a spoke's title. */

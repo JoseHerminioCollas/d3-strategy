@@ -1,15 +1,24 @@
 // src/charts/dated/calendarHeatmap.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { valueFormat } from "@charts/format";
-import type { DatedValue } from "@charts/shapes";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { valueFormat } from "@charts/core/format";
+import type { DatedValue } from "@charts/core/shapes";
 import {
   drawLevelKey,
   levelCount,
   levelKeyRoom,
   levelKeyWidth,
-} from "@charts/labelParts";
-import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
+} from "@charts/core/labelParts";
+import {
+  animator,
+  fadeIn,
+  fadeName,
+  type AnySelection,
+} from "@charts/core/motion";
 
 /** Space between day cells, as a fraction of a cell. */
 const cellGap = 0.1;

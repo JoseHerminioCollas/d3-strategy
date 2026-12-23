@@ -1,16 +1,20 @@
 // src/charts/series/stackedBar.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { numberFormat, valueFormat } from "@charts/format";
-import { animator, fadeIn, fadeName } from "@charts/motion";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { numberFormat, valueFormat } from "@charts/core/format";
+import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import {
   drawKey,
   seriesColor,
   tickCount,
   yTickSpacing,
-} from "@charts/labelParts";
+} from "@charts/core/labelParts";
 import { bandX } from "./seriesParts";
-import type { Series, SeriesLine } from "@charts/shapes";
+import type { Series, SeriesLine } from "@charts/core/shapes";
 
 /** Space between the key and the plot. */
 const keyGap = 10;

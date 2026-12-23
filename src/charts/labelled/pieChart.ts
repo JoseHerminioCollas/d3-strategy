@@ -1,9 +1,13 @@
 // src/charts/labelled/pieChart.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { valueFormat } from "@charts/format";
-import type { LabelledValue } from "@charts/shapes";
-import { keyLine, textWidthAt, tickSize } from "@charts/labelParts";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { valueFormat } from "@charts/core/format";
+import type { LabelledValue } from "@charts/core/shapes";
+import { keyLine, textWidthAt, tickSize } from "@charts/core/labelParts";
 
 type Slice = d3.PieArcDatum<LabelledValue>;
 

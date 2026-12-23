@@ -1,8 +1,8 @@
 // src/charts/dated/datedParts.ts
 // Pieces the dated charts share.
 import * as d3 from "d3";
-import { valueFormat } from "@charts/format";
-import type { DatedValue } from "@charts/shapes";
+import { valueFormat } from "@charts/core/format";
+import type { DatedValue } from "@charts/core/shapes";
 
 /**
  * Hover text for a chart that draws its values as one path, which has no

@@ -1,4 +1,4 @@
-// src/charts/contract.ts
+// src/charts/core/contract.ts
 export type ChartSize = {
   width: number;
   height: number;

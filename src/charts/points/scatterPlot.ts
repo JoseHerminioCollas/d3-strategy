@@ -1,7 +1,11 @@
 // src/charts/points/scatterPlot.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { animator, fadeIn, fadeName } from "@charts/motion";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import {
   drawPointAxes,
   pointKey,
@@ -9,9 +13,9 @@ import {
   pointTitle,
   type PointsOptions,
 } from "./pointsParts";
-import type { Point } from "@charts/shapes";
-import { nameSize, tickSize, textWidthAt } from "@charts/labelParts";
-import { type Box, overlaps, placeLabels, textBox } from "@charts/labels";
+import type { Point } from "@charts/core/shapes";
+import { nameSize, tickSize, textWidthAt } from "@charts/core/labelParts";
+import { type Box, overlaps, placeLabels, textBox } from "@charts/core/labels";
 
 type ScatterOptions = ChartOptions &
   PointsOptions & {

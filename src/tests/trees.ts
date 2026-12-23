@@ -1,5 +1,5 @@
 // Shared test data for the tree and graph charts.
-import type { Graph, TreeNode } from "@charts/shapes";
+import type { Graph, TreeNode } from "@charts/core/shapes";
 
 /** A root with three groups: 2, 2 and 1 leaves. */
 export const tree: TreeNode = {

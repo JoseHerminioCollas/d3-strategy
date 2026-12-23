@@ -1,11 +1,11 @@
 // The data sets and chart sizes the demo can show. Like the chart registry
-// (src/charts/registry.ts), each entry has a label for the UI. Each data set
-// is tagged with its shape (src/charts/shapes.ts), and is offered only to
+// (src/charts/core/registry.ts), each entry has a label for the UI. Each data set
+// is tagged with its shape (src/charts/core/shapes.ts), and is offered only to
 // charts that draw that shape. Data sets from goatstone/d3-frame: line
 // quality, letter frequency. Module descriptions: d3js.org.
-import type { ChartSize } from "@charts/contract";
-import { nameSize } from "@charts/labelParts";
-import type { ChartType, OptionsOf } from "@charts/registry";
+import type { ChartSize } from "@charts/core/contract";
+import { nameSize } from "@charts/core/labelParts";
+import type { ChartType, OptionsOf } from "@charts/core/registry";
 import type {
   DatedValue,
   Flows,
@@ -15,7 +15,7 @@ import type {
   ShapedData,
   Shapes,
   TreeNode,
-} from "@charts/shapes";
+} from "@charts/core/shapes";
 import type { PointsOptions } from "@charts/points/pointsParts";
 
 /**

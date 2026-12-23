@@ -1,8 +1,12 @@
 // src/charts/geo/globe.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { fadeName } from "@charts/motion";
-import type { Geo } from "@charts/shapes";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { fadeName } from "@charts/core/motion";
+import type { Geo } from "@charts/core/shapes";
 import { drawCountries, drawMapKey, mapKeyRoom } from "./geoParts";
 
 /** The outline of the globe. */

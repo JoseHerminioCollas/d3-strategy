@@ -1,11 +1,15 @@
 // src/charts/series/bumpChart.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { valueFormat } from "@charts/format";
-import { animator, fadeIn, fadeName } from "@charts/motion";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { valueFormat } from "@charts/core/format";
+import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import { lineX, xLabels } from "./seriesParts";
-import type { Series, SeriesLine } from "@charts/shapes";
-import { seriesColor, textWidth } from "@charts/labelParts";
+import type { Series, SeriesLine } from "@charts/core/shapes";
+import { seriesColor, textWidth } from "@charts/core/labelParts";
 
 /** Space between a line's end and its name. */
 const nameGap = 8;

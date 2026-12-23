@@ -1,14 +1,14 @@
 // src/charts/series/seriesParts.ts
 // Pieces the series charts share: the x scale for lines and for bars.
 import * as d3 from "d3";
-import { dateFormat } from "@charts/format";
-import type { Series } from "@charts/shapes";
+import { dateFormat } from "@charts/core/format";
+import type { Series } from "@charts/core/shapes";
 import {
   dateTickSpacing,
   textWidthAt,
   tickCount,
   tickSize,
-} from "@charts/labelParts";
+} from "@charts/core/labelParts";
 
 /** Whether the series are over dates rather than categories. */
 export const isDated = (data: Series) => data.x[0] instanceof Date;

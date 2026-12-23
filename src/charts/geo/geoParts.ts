@@ -2,15 +2,15 @@
 // Pieces the geo charts share: each country's level and hover text,
 // drawing the countries, and the key to their levels.
 import * as d3 from "d3";
-import { valueFormat } from "@charts/format";
+import { valueFormat } from "@charts/core/format";
 import {
   drawLevelKey,
   levelCount,
   levelKeyRoom,
   withUnit,
-} from "@charts/labelParts";
-import { fadeIn } from "@charts/motion";
-import type { Geo } from "@charts/shapes";
+} from "@charts/core/labelParts";
+import { fadeIn } from "@charts/core/motion";
+import type { Geo } from "@charts/core/shapes";
 import { type Country, countryKey, worldCountries } from "./worldMap";
 
 /** The room under the map for its key. */

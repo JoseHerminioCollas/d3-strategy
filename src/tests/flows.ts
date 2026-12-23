@@ -1,6 +1,6 @@
 // src/tests/flows.ts
 // Flows the flow chart tests share: two sources into three uses.
-import type { Flows } from "@charts/shapes";
+import type { Flows } from "@charts/core/shapes";
 
 export const flows: Flows = {
   unit: "k$",

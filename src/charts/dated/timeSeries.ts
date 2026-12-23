@@ -1,11 +1,19 @@
 // src/charts/dated/timeSeries.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { dateFormat, numberFormat } from "@charts/format";
-import type { DatedValue } from "@charts/shapes";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { dateFormat, numberFormat } from "@charts/core/format";
+import type { DatedValue } from "@charts/core/shapes";
 import { drawDateBands } from "./datedParts";
-import { animator } from "@charts/motion";
-import { dateTickSpacing, tickCount, yTickSpacing } from "@charts/labelParts";
+import { animator } from "@charts/core/motion";
+import {
+  dateTickSpacing,
+  tickCount,
+  yTickSpacing,
+} from "@charts/core/labelParts";
 
 /** The point symbols the chart can draw, or none. */
 const symbols = {

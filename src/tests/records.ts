@@ -1,6 +1,6 @@
 // src/tests/records.ts
 // Records the records chart tests share.
-import type { Records } from "@charts/shapes";
+import type { Records } from "@charts/core/shapes";
 
 export const records: Records = {
   fields: [

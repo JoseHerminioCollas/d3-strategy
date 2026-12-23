@@ -2,9 +2,9 @@ import forceGraph from "@charts/graph/forceGraph";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { datasets } from "../presets";
-import { nameSize } from "@charts/labelParts";
-import { overlaps, textBox } from "@charts/labels";
-import type { Graph } from "@charts/shapes";
+import { nameSize } from "@charts/core/labelParts";
+import { overlaps, textBox } from "@charts/core/labels";
+import type { Graph } from "@charts/core/shapes";
 
 const graph = {
   nodes: [{ id: "a" }, { id: "b" }, { id: "c" }],

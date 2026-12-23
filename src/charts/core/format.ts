@@ -1,4 +1,4 @@
-// src/charts/format.ts
+// src/charts/core/format.ts
 import * as d3 from "d3";
 
 /**

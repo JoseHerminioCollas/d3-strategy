@@ -2,7 +2,7 @@
 
 > Status: in use. The charts in `src/charts` follow this contract and pass the conformance suite. The contract can still change; see [Open questions](#open-questions).
 >
-> The code samples below are also in the source tree, which is the version that is built and tested: `src/charts/contract.ts`, `src/charts/numbers/histogram.ts`, `src/charts/motion.ts`, `src/hooks/useChart.ts`, `src/tests/chartContract.ts` and the chart-module block in `eslint.config.js`.
+> The code samples below are also in the source tree, which is the version that is built and tested: `src/charts/core/contract.ts`, `src/charts/numbers/histogram.ts`, `src/charts/core/motion.ts`, `src/hooks/useChart.ts`, `src/tests/chartContract.ts` and the chart-module block in `eslint.config.js`.
 
 ## Why
 
@@ -79,7 +79,7 @@ Where this contract makes a different choice from most of them:
 ## The interface
 
 ```ts
-// src/charts/contract.ts
+// src/charts/core/contract.ts
 export type ChartSize = {
   width: number;
   height: number;
@@ -148,10 +148,10 @@ Size is kept apart from the other options. It is given once at creation and chan
 ```ts
 // src/charts/numbers/histogram.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { numberFormat } from "@charts/format";
-import { animator } from "@charts/motion";
-import { tickCount, xTickSpacing, yTickSpacing } from "@charts/labelParts";
+import type { ChartFactory, ChartOptions, ChartSize } from "@charts/core/contract";
+import { numberFormat } from "@charts/core/format";
+import { animator } from "@charts/core/motion";
+import { tickCount, xTickSpacing, yTickSpacing } from "@charts/core/labelParts";
 
 type HistogramOptions = ChartOptions & {
   /** Approximate number of bins. */
@@ -295,7 +295,7 @@ The `<svg>` has a `viewBox` but no `width` or `height`, so it fills the width of
 `animate` comes from `animator()`, which every chart shares. It wraps a selection in a transition when the chart should move, and otherwise returns the selection itself, so the change applies at once. Transition and Selection share `attr()` and `call()`, so `render()` has one code path for both:
 
 ```ts
-// src/charts/motion.ts
+// src/charts/core/motion.ts
 // D3's Selection type is invariant in its parameters, so `any` is the only
 // bound that accepts every selection here.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -355,7 +355,7 @@ Then:
 1. **Keep the selections you appended in the factory** in variables (`bars`, `xAxis`) and join into them in `render()`, instead of appending new groups each time. Appending in `render()` is the most common porting mistake: every update adds another copy of the chart.
 2. **Give `selectAll()` a selector**, such as `selectAll("rect")`. The example's empty `selectAll()` works once, but on the second update it would not find the existing bars, so the join could not reuse them.
 3. **Set entering elements' starting state** in the join's `enter` function (for example bars with height 0 at the baseline), so new marks grow in instead of appearing at once.
-4. **Wrap attribute changes in transitions** where the chart should animate. In this repository's charts the `animate()` helper from `animator()` (`src/charts/motion.ts`) does this and also honors `duration: 0` (rule 12).
+4. **Wrap attribute changes in transitions** where the chart should animate. In this repository's charts the `animate()` helper from `animator()` (`src/charts/core/motion.ts`) does this and also honors `duration: 0` (rule 12).
 5. **Guard against empty data.** Examples assume data exists (`bins[0].x0`); a chart must not throw on `[]` (rule 3). Use fallbacks such as `bins[0]?.x0 ?? 0`.
 6. **Replace inline colors with `currentcolor` and a class** (`"steelblue"` becomes `currentcolor` on a group with a class), and set the color in CSS (rule 9).
 7. **Run the conformance suite.** It catches the usual mistakes: marks drawn before `update()`, marks rebuilt instead of reused, and elements left behind after empty data.
@@ -387,7 +387,7 @@ import type {
   ChartFactory,
   ChartOptions,
   ChartSize,
-} from "@charts/contract";
+} from "@charts/core/contract";
 
 const shallowEqual = (a?: object, b?: object) => {
   if (a === b) return true;
@@ -590,7 +590,7 @@ One shared suite checks the behavior that types and lint cannot. Every chart's t
 ```ts
 // src/tests/chartContract.ts
 import { describe, expect, test } from "vitest";
-import type { ChartFactory, ChartOptions } from "@charts/contract";
+import type { ChartFactory, ChartOptions } from "@charts/core/contract";
 
 export type ContractFixture<D> = {
   /** Data the chart draws. */

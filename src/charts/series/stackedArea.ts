@@ -1,16 +1,20 @@
 // src/charts/series/stackedArea.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { numberFormat } from "@charts/format";
-import { animator, fadeIn, fadeName } from "@charts/motion";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { numberFormat } from "@charts/core/format";
+import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import {
   drawKey,
   seriesColor,
   tickCount,
   yTickSpacing,
-} from "@charts/labelParts";
+} from "@charts/core/labelParts";
 import { lineX } from "./seriesParts";
-import type { Series } from "@charts/shapes";
+import type { Series } from "@charts/core/shapes";
 
 type StackedAreaOptions = ChartOptions & {
   /**

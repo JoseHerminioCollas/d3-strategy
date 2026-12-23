@@ -1,6 +1,6 @@
 // src/tests/geo.ts
 // Geo data the geo chart tests share: three countries on the world map.
-import type { Geo } from "@charts/shapes";
+import type { Geo } from "@charts/core/shapes";
 
 export const geo: Geo = {
   unit: "years",

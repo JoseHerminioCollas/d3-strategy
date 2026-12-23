@@ -1,6 +1,10 @@
 // src/charts/hierarchy/hierarchyMap.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
 import {
   hierarchyLayout,
   type Bounds,
@@ -8,8 +12,8 @@ import {
   type HierarchyLayoutOptions,
   type Placed,
 } from "./hierarchyLayout";
-import type { TreeNode } from "@charts/shapes";
-import { animator } from "@charts/motion";
+import type { TreeNode } from "@charts/core/shapes";
+import { animator } from "@charts/core/motion";
 
 type HierarchyMapOptions = ChartOptions &
   HierarchyLayoutOptions & {

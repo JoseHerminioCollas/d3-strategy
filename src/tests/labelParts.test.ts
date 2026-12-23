@@ -1,6 +1,6 @@
 import * as d3 from "d3";
-import { numberFormat } from "@charts/format";
-import { tickCount, xTickSpacing, yTickSpacing } from "@charts/labelParts";
+import { numberFormat } from "@charts/core/format";
+import { tickCount, xTickSpacing, yTickSpacing } from "@charts/core/labelParts";
 
 test("asks for one tick per spacing of an axis's length, at least 2", () => {
   expect(tickCount(300, 50)).toBe(6);

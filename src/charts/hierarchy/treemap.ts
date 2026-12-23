@@ -1,7 +1,11 @@
 // src/charts/hierarchy/treemap.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import type { TreeNode } from "@charts/shapes";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import type { TreeNode } from "@charts/core/shapes";
 import {
   groupColor,
   nameSize,
@@ -10,9 +14,14 @@ import {
   textWidthAt,
   minTextSize,
   toHierarchy,
-} from "@charts/labelParts";
-import { firstFit } from "@charts/labels";
-import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
+} from "@charts/core/labelParts";
+import { firstFit } from "@charts/core/labels";
+import {
+  animator,
+  fadeIn,
+  fadeName,
+  type AnySelection,
+} from "@charts/core/motion";
 
 type Cell = d3.HierarchyRectangularNode<TreeNode>;
 

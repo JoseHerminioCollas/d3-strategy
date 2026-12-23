@@ -1,4 +1,4 @@
-// src/charts/motion.ts
+// src/charts/core/motion.ts
 // How charts move: changes as transitions, and new marks fading in.
 import type * as d3 from "d3";
 

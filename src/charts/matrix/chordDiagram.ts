@@ -1,10 +1,14 @@
 // src/charts/matrix/chordDiagram.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { valueFormat } from "@charts/format";
-import { fadeIn, fadeName } from "@charts/motion";
-import type { Matrix } from "@charts/shapes";
-import { paletteSize, textWidth } from "@charts/labelParts";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { valueFormat } from "@charts/core/format";
+import { fadeIn, fadeName } from "@charts/core/motion";
+import type { Matrix } from "@charts/core/shapes";
+import { paletteSize, textWidth } from "@charts/core/labelParts";
 
 /** The ring's width, as a share of its inner radius. */
 const ringShare = 0.08;

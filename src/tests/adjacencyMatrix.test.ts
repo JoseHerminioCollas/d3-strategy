@@ -1,5 +1,5 @@
 import adjacencyMatrix from "@charts/graph/adjacencyMatrix";
-import { nameSize } from "@charts/labelParts";
+import { nameSize } from "@charts/core/labelParts";
 import { describeChartContract } from "./chartContract";
 import { adjacencyMatrixOptions as testOptions } from "./options";
 import { changedGraph, emptyGraph, graph, translateOf } from "./trees";

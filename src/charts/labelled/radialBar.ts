@@ -1,9 +1,13 @@
 // src/charts/labelled/radialBar.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { numberFormat, valueFormat } from "@charts/format";
-import type { LabelledValue } from "@charts/shapes";
-import { animator } from "@charts/motion";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { numberFormat, valueFormat } from "@charts/core/format";
+import type { LabelledValue } from "@charts/core/shapes";
+import { animator } from "@charts/core/motion";
 
 type RadialBarOptions = ChartOptions & {
   /**

@@ -2,8 +2,8 @@
 // Complete chart options for tests. Charts hold no defaults (CONTRACT.md
 // rule 4), so tests pass every option, as the app does from presets.ts.
 // duration: 0 keeps every change synchronous (rule 12).
-import type { ChartOptions } from "@charts/contract";
-import type { OptionsOf } from "@charts/registry";
+import type { ChartOptions } from "@charts/core/contract";
+import type { OptionsOf } from "@charts/core/registry";
 
 export const testOptions: ChartOptions = {
   margin: 30,

@@ -1,6 +1,6 @@
-import type { ChartFactory, ChartSize } from "@charts/contract";
-import { charts, type ChartType, type OptionsOf } from "@charts/registry";
-import type { ShapedData } from "@charts/shapes";
+import type { ChartFactory, ChartSize } from "@charts/core/contract";
+import { charts, type ChartType, type OptionsOf } from "@charts/core/registry";
+import type { ShapedData } from "@charts/core/shapes";
 import { useChart } from "@hooks/useChart";
 
 type D3OwnsDomProps = {

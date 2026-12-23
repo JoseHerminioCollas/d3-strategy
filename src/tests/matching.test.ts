@@ -1,5 +1,5 @@
 import { countryKey, worldCountries } from "@charts/geo/worldMap";
-import { charts, type ChartType } from "@charts/registry";
+import { charts, type ChartType } from "@charts/core/registry";
 import { chartAnimates, datasetsFor, fits } from "../matching";
 import { datasets, type DatasetKey } from "../presets";
 

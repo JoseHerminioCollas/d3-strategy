@@ -1,5 +1,5 @@
 import hexbin from "@charts/points/hexbin";
-import type { Point } from "@charts/shapes";
+import type { Point } from "@charts/core/shapes";
 import { describeChartContract } from "./chartContract";
 import { hexbinOptions } from "./options";
 import { movedPoints, points } from "./points";

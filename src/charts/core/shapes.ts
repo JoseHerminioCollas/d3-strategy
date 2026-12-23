@@ -1,4 +1,4 @@
-// src/charts/shapes.ts
+// src/charts/core/shapes.ts
 // The data shapes the demo's charts draw, by name. The registry
 // (registry.ts) says which shape each chart accepts, and the presets
 // (src/presets.ts) tag each data set with its shape, so a chart is only

@@ -1,9 +1,13 @@
 // src/charts/records/parallelCoordinates.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { numberFormat, valueFormat } from "@charts/format";
-import { animator, fadeIn, fadeName } from "@charts/motion";
-import type { RecordField, RecordRow, Records } from "@charts/shapes";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { numberFormat, valueFormat } from "@charts/core/format";
+import { animator, fadeIn, fadeName } from "@charts/core/motion";
+import type { RecordField, RecordRow, Records } from "@charts/core/shapes";
 import { fieldScale, rowTitle, titleStyles } from "./recordsParts";
 import {
   lineHeight,
@@ -14,7 +18,7 @@ import {
   tickCount,
   tickSize,
   yTickSpacing,
-} from "@charts/labelParts";
+} from "@charts/core/labelParts";
 
 /** The height of a line of an axis title. */
 const titleLine = lineHeight();

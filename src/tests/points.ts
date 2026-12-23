@@ -1,6 +1,6 @@
 // src/tests/points.ts
 // Points and tables the points and matrix chart tests share.
-import type { Matrix, Point } from "@charts/shapes";
+import type { Matrix, Point } from "@charts/core/shapes";
 
 export const points: Point[] = [
   { x: 1, y: 10, size: 100, label: "Big" },

@@ -1,8 +1,12 @@
 // src/charts/series/multiLine.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { numberFormat, valueFormat } from "@charts/format";
-import { animator, fadeIn, fadeName } from "@charts/motion";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { numberFormat, valueFormat } from "@charts/core/format";
+import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import {
   nameSize,
   seriesColor,
@@ -10,9 +14,9 @@ import {
   textWidth,
   tickCount,
   yTickSpacing,
-} from "@charts/labelParts";
+} from "@charts/core/labelParts";
 import { lineX, xLabels } from "./seriesParts";
-import type { Series, SeriesLine } from "@charts/shapes";
+import type { Series, SeriesLine } from "@charts/core/shapes";
 
 /** Space between a line's end and its name. */
 const nameGap = 6;

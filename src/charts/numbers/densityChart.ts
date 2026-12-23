@@ -1,9 +1,13 @@
 // src/charts/numbers/densityChart.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { numberFormat, valueFormat } from "@charts/format";
-import { animator } from "@charts/motion";
-import { tickCount, xTickSpacing } from "@charts/labelParts";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { numberFormat, valueFormat } from "@charts/core/format";
+import { animator } from "@charts/core/motion";
+import { tickCount, xTickSpacing } from "@charts/core/labelParts";
 
 /** The number of points the curve is drawn through. */
 const samples = 100;

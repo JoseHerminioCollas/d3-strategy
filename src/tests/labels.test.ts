@@ -1,4 +1,4 @@
-import { minTextSize, nameSize, textWidthAt } from "@charts/labelParts";
+import { minTextSize, nameSize, textWidthAt } from "@charts/core/labelParts";
 import {
   type Box,
   firstFit,
@@ -6,7 +6,7 @@ import {
   overlaps,
   placeLabels,
   textBox,
-} from "@charts/labels";
+} from "@charts/core/labels";
 
 /** A name at (x, y), tried centred there and then below it. */
 const name = (x: number, y: number): LabelRequest<string> => ({

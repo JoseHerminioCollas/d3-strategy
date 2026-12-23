@@ -73,7 +73,7 @@ The contract fixes each of these: the chart builds its elements once, `update` j
 
 The charts: histogram, box plot, density (a kernel density curve over a tick for each value), beeswarm (a dot per value, pushed apart so none overlap), bar (with each value written at its bar), pie (shown again as a donut, the same chart with its `hole` option set), radial bar (bars around a circle, their length on a radial scale), time series (a line over dates with a symbol at each value), line (the same chart with no symbols), area, calendar heatmap (a square per day, colored by value), force graph, arc diagram (nodes on a line, links as arcs), adjacency matrix, hierarchy map, tidy tree and dendrogram (one chart, its `layout` option set), radial tree, treemap, circle packing, sunburst and icicle. The bar, pie, time series and force graph are ported from the earlier `goatstone/d3-frame`, rewritten as contract charts. The force graph's simulation moves its own elements on every tick; React does not re-render, and `destroy()` stops the simulation. The hierarchy map is a two-sided mind map of a tree: `d3.tree()` places the nodes, `d3.linkHorizontal()` draws the links, every node can be a link with hover text, and below a width set in `chart.css` (a container query) the same tree is shown as nested lists.
 
-`App.tsx` owns the data, the size and the controls, so the same controls can drive any strategy. Three rows of buttons (`ChoiceControl`) choose the chart type, the data set and the size. The data sets, sizes and animation settings are defined in `src/presets.ts`, the chart types in `src/charts/registry.ts`.
+`App.tsx` owns the data, the size and the controls, so the same controls can drive any strategy. Three rows of buttons (`ChoiceControl`) choose the chart type, the data set and the size. The data sets, sizes and animation settings are defined in `src/presets.ts`, the chart types in `src/charts/core/registry.ts`.
 
 - Changing the chart type destroys the old chart and creates the new one. If the new chart cannot draw the current data set, the first data set it can draw is selected.
 - Changing the data set updates the chart in place, and it transitions to the new values.
@@ -84,8 +84,8 @@ The charts: histogram, box plot, density (a kernel density curve over a tick for
 
 Charts draw different kinds of data: a histogram draws a list of numbers, a bar chart draws named values. The demo keeps each chart paired with data it can draw:
 
-- **Shapes have names.** `src/charts/shapes.ts` maps each shape name to its data type: `numbers` is `number[]`, `labelled` is `{ label: string; value: number }[]`, `dated` is `{ date: Date; value: number }[]`, and `graph` is `{ nodes: { id }[]; links: { source; target }[] }`. A new kind of data is a new entry there.
-- **Charts and data sets declare their shape.** Each entry in `src/charts/registry.ts` names the shape its chart draws, and each data set in `src/presets.ts` names the shape of its data. The types check both: a chart entry whose factory draws a different shape, or a data set whose data does not match its tag, fails to compile.
+- **Shapes have names.** `src/charts/core/shapes.ts` maps each shape name to its data type: `numbers` is `number[]`, `labelled` is `{ label: string; value: number }[]`, `dated` is `{ date: Date; value: number }[]`, and `graph` is `{ nodes: { id }[]; links: { source; target }[] }`. A new kind of data is a new entry there.
+- **Charts and data sets declare their shape.** Each entry in `src/charts/core/registry.ts` names the shape its chart draws, and each data set in `src/presets.ts` names the shape of its data. The types check both: a chart entry whose factory draws a different shape, or a data set whose data does not match its tag, fails to compile.
 - **Only fitting data is offered.** The Data buttons show only the data sets with the chart's shape (`src/matching.ts`). Changing to a chart that cannot draw the current data set selects the first one it can, so every chart type stays selectable.
 - **The data keeps its tag.** `App` holds the data together with its shape (`ShapedData`), and `D3OwnsDom` checks that the shape is the one the chart draws before passing the data on.
 - **Each shape has its own animation.** `jitterShaped` (`src/jitter.ts`) moves the values and keeps everything else: labels and dates stay, so a bar or a point keeps its node. A graph or a tree has no values to move, so `animates` is false for both shapes: choosing the force graph or the hierarchy map turns the animation off and disables its button.
@@ -99,11 +99,11 @@ Charts draw different kinds of data: a histogram draws a list of numbers, a bar 
 
 | File | Role |
 |---|---|
-| `src/charts/contract.ts` | The contract's types |
-| `src/charts/<shape>/`: `histogram.ts`, `boxPlot.ts`, `densityChart.ts`, `beeswarm.ts`, `barChart.ts`, `pieChart.ts`, `radialBar.ts`, `timeSeries.ts`, `areaChart.ts`, `calendarHeatmap.ts`, `forceGraph.ts`, `arcDiagram.ts`, `adjacencyMatrix.ts`, `hierarchyMap.ts`, `tidyTree.ts`, `radialTree.ts`, `treemap.ts`, `circlePacking.ts`, `sunburst.ts`, `icicle.ts`; `labelParts.ts` holds the pieces they share | Charts that follow the contract |
-| `src/charts/format.ts` | Number and date formats for axes and labels, in the `locale` option's language |
-| `src/charts/shapes.ts` | The data shapes, by name ([Data shapes](#data-shapes)) |
-| `src/charts/registry.ts` | The list of charts, with labels for the UI and the shape each one draws |
+| `src/charts/core/contract.ts` | The contract's types |
+| `src/charts/<shape>/`: `histogram.ts`, `boxPlot.ts`, `densityChart.ts`, `beeswarm.ts`, `barChart.ts`, `pieChart.ts`, `radialBar.ts`, `timeSeries.ts`, `areaChart.ts`, `calendarHeatmap.ts`, `forceGraph.ts`, `arcDiagram.ts`, `adjacencyMatrix.ts`, `hierarchyMap.ts`, `tidyTree.ts`, `radialTree.ts`, `treemap.ts`, `circlePacking.ts`, `sunburst.ts`, `icicle.ts`; `src/charts/core/` holds what they share (`contract.ts`, `registry.ts`, `shapes.ts`, `labelParts.ts`, `labels.ts`, `motion.ts`, `format.ts`, `tooltip.ts`) | Charts that follow the contract |
+| `src/charts/core/format.ts` | Number and date formats for axes and labels, in the `locale` option's language |
+| `src/charts/core/shapes.ts` | The data shapes, by name ([Data shapes](#data-shapes)) |
+| `src/charts/core/registry.ts` | The list of charts, with labels for the UI and the shape each one draws |
 | `src/hooks/useChart.ts` | The React adapter |
 | `src/dom-strategies/D3OwnsDom.tsx` | This strategy's component: hosts a chart through `useChart` |
 | `src/App.tsx`, `src/components/` | The selected chart, data and size, the animation and the controls, shared by all strategies |

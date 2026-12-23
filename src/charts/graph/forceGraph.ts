@@ -1,9 +1,13 @@
 // src/charts/graph/forceGraph.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import type { Graph } from "@charts/shapes";
-import { nameSize, textWidth } from "@charts/labelParts";
-import { type Box, placeLabels, textBox } from "@charts/labels";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import type { Graph } from "@charts/core/shapes";
+import { nameSize, textWidth } from "@charts/core/labelParts";
+import { type Box, placeLabels, textBox } from "@charts/core/labels";
 
 type SimNode = d3.SimulationNodeDatum & { id: string };
 type SimLink = d3.SimulationLinkDatum<SimNode> & { key: string };

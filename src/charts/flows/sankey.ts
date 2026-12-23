@@ -6,16 +6,20 @@ import {
   type SankeyLink,
   type SankeyNode,
 } from "d3-sankey";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { valueFormat } from "@charts/format";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { valueFormat } from "@charts/core/format";
 import {
   lineHeight,
   seriesColor,
   spreadApart,
   withUnit,
-} from "@charts/labelParts";
-import { animator, fadeIn, fadeName } from "@charts/motion";
-import type { FlowLink, FlowNode, Flows } from "@charts/shapes";
+} from "@charts/core/labelParts";
+import { animator, fadeIn, fadeName } from "@charts/core/motion";
+import type { FlowLink, FlowNode, Flows } from "@charts/core/shapes";
 
 /** The width of a node's bar. */
 const nodeWidth = 12;

@@ -9,7 +9,7 @@ import type {
   Series,
   Shape,
   ShapedData,
-} from "@charts/shapes";
+} from "@charts/core/shapes";
 
 /**
  * Moves every value by a random step between -maxStep and maxStep, in whole

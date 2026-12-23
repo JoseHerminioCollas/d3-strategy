@@ -45,7 +45,7 @@
    tick numbers on axes and scales, values written on marks, and names
    (of nodes, series, rows, months) and axis titles.
    The sizes must match tickSize, valueSize and nameSize in
-   src/charts/labelParts.ts, which charts use to work out what fits. */
+   src/charts/core/labelParts.ts, which charts use to work out what fits. */
 .chart {
   --chart-text: #333;
   --chart-value-text: #222;

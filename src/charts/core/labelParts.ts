@@ -1,4 +1,4 @@
-// src/charts/labelParts.ts
+// src/charts/core/labelParts.ts
 // Small pieces charts of several shapes share: the size of label text and
 // the estimates worked out from it (a label's width, a line's height, room
 // for a date on an axis), a node's key and title, the color of its

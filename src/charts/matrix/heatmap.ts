@@ -1,9 +1,13 @@
 // src/charts/matrix/heatmap.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { valueFormat } from "@charts/format";
-import { animator, fadeIn, fadeName } from "@charts/motion";
-import type { Matrix } from "@charts/shapes";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { valueFormat } from "@charts/core/format";
+import { animator, fadeIn, fadeName } from "@charts/core/motion";
+import type { Matrix } from "@charts/core/shapes";
 import {
   drawLevelKey,
   levelCount,
@@ -12,7 +16,7 @@ import {
   textWidth,
   textWidthAt,
   valueSize,
-} from "@charts/labelParts";
+} from "@charts/core/labelParts";
 
 /** Space between a name and the grid. */
 const nameGap = 4;

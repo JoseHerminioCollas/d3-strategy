@@ -1,7 +1,11 @@
 // src/charts/hierarchy/icicle.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import type { TreeNode } from "@charts/shapes";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import type { TreeNode } from "@charts/core/shapes";
 import {
   groupColor,
   nameSize,
@@ -9,9 +13,9 @@ import {
   nodeTitle,
   minTextSize,
   toHierarchy,
-} from "@charts/labelParts";
-import { firstFit, wrapWords } from "@charts/labels";
-import { animator } from "@charts/motion";
+} from "@charts/core/labelParts";
+import { firstFit, wrapWords } from "@charts/core/labels";
+import { animator } from "@charts/core/motion";
 
 type Part = d3.HierarchyRectangularNode<TreeNode>;
 

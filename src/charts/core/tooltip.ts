@@ -1,4 +1,4 @@
-// src/charts/tooltip.ts
+// src/charts/core/tooltip.ts
 // A tooltip for any chart: the hover text a chart already gives its marks
 // (an SVG <title> in each mark), shown in a box inside the chart's root.
 // D3 and the DOM, no framework.

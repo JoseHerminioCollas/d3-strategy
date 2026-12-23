@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { charts, type ChartType } from "@charts/registry";
-import type { ShapedData } from "@charts/shapes";
+import { charts, type ChartType } from "@charts/core/registry";
+import type { ShapedData } from "@charts/core/shapes";
 import { useReducedMotion } from "@hooks/useReducedMotion";
 import AnimateControl from "@components/AnimateControl";
 import Footer from "@components/Footer";

@@ -1,5 +1,5 @@
 // Series data for the series charts' tests.
-import type { Series } from "@charts/shapes";
+import type { Series } from "@charts/core/shapes";
 
 export const quarters: Series = {
   x: ["Q1", "Q2", "Q3"],

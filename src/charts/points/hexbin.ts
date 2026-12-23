@@ -1,10 +1,14 @@
 // src/charts/points/hexbin.ts
 import * as d3 from "d3";
 import { hexbin as d3Hexbin, type HexbinBin } from "d3-hexbin";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { animator, fadeIn, fadeName } from "@charts/motion";
-import { valueFormat } from "@charts/format";
-import { levelCount, type LevelStep } from "@charts/labelParts";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { animator, fadeIn, fadeName } from "@charts/core/motion";
+import { valueFormat } from "@charts/core/format";
+import { levelCount, type LevelStep } from "@charts/core/labelParts";
 import {
   drawPointAxes,
   drawPointKey,
@@ -16,7 +20,7 @@ import {
   type Placed,
   type PointsOptions,
 } from "./pointsParts";
-import type { Point } from "@charts/shapes";
+import type { Point } from "@charts/core/shapes";
 
 type HexbinOptions = ChartOptions &
   PointsOptions & {

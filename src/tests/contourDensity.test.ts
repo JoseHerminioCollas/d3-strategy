@@ -1,5 +1,5 @@
 import contourDensity from "@charts/points/contourDensity";
-import type { Point } from "@charts/shapes";
+import type { Point } from "@charts/core/shapes";
 import { pointKeyRoom } from "@charts/points/pointsParts";
 import { describeChartContract } from "./chartContract";
 import { contourOptions } from "./options";

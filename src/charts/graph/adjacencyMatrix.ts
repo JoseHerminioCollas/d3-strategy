@@ -1,9 +1,18 @@
 // src/charts/graph/adjacencyMatrix.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import type { Graph, GraphLink, GraphNode } from "@charts/shapes";
-import { nameSize, textWidth } from "@charts/labelParts";
-import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import type { Graph, GraphLink, GraphNode } from "@charts/core/shapes";
+import { nameSize, textWidth } from "@charts/core/labelParts";
+import {
+  animator,
+  fadeIn,
+  fadeName,
+  type AnySelection,
+} from "@charts/core/motion";
 
 /** Space between a name and the grid. */
 const nameGap = 4;

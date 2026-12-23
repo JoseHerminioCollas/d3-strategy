@@ -1,9 +1,18 @@
 // src/charts/numbers/beeswarm.ts
 import * as d3 from "d3";
-import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { numberFormat, valueFormat } from "@charts/format";
-import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
-import { tickCount, xTickSpacing } from "@charts/labelParts";
+import type {
+  ChartFactory,
+  ChartOptions,
+  ChartSize,
+} from "@charts/core/contract";
+import { numberFormat, valueFormat } from "@charts/core/format";
+import {
+  animator,
+  fadeIn,
+  fadeName,
+  type AnySelection,
+} from "@charts/core/motion";
+import { tickCount, xTickSpacing } from "@charts/core/labelParts";
 
 /** Radius of a value's dot. */
 const dotRadius = 4;

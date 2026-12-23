@@ -1,5 +1,5 @@
 import { fireEvent } from "@testing-library/react";
-import { attachTooltip } from "@charts/tooltip";
+import { attachTooltip } from "@charts/core/tooltip";
 
 /** A chart root with two marks, one inside a group, and a plain line. */
 function chart() {
