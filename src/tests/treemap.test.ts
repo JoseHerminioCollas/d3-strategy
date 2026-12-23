@@ -1,6 +1,10 @@
 import treemap from "@charts/hierarchy/treemap";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
+import { datasets } from "../presets";
+import * as d3 from "d3";
+import { nameSize, tickSize } from "@charts/labelParts";
+import type { TreeNode } from "@charts/shapes";
 import { changedTree, emptyTree, tree } from "./trees";
 
 describeChartContract(
@@ -85,4 +89,65 @@ test("writes a narrow, tall leaf's name upward along its side", () => {
   ).toBeLessThan(6 * "Narrow".length);
   expect(text.getAttribute("display")).toBeNull();
   expect(text.getAttribute("transform")).toBe("rotate(-90)");
+});
+
+describe("names in a crowded treemap", () => {
+  const drawn = (width: number) => {
+    const chart = treemap({ width, height: width, ...testOptions });
+    chart.update(datasets.life.data as TreeNode);
+    return chart;
+  };
+  const shown = (chart: Element, parents: boolean) =>
+    Array.from(
+      chart.querySelectorAll(`g.cell${parents ? ":not(.leaf)" : ".leaf"} text`),
+    ).filter((t) => t.getAttribute("display") !== "none");
+
+  test("parents have their names in the strip along their tops", () => {
+    const chart = drawn(600);
+    expect(shown(chart, true).length).toBeGreaterThan(0);
+    chart.destroy();
+  });
+
+  test("a parent's strip has room for its name's letters, tails and all", () => {
+    const chart = drawn(600);
+    const top = (g: Element) =>
+      Number(
+        /translate\([^,]+,([^)]+)\)/.exec(g.getAttribute("transform")!)![1],
+      );
+    const cells = Array.from(chart.querySelectorAll("g.cell"));
+    const named = cells.filter(
+      (g) =>
+        !g.classList.contains("leaf") &&
+        g.querySelector("text")!.getAttribute("display") !== "none",
+    );
+    expect(named.length).toBeGreaterThan(0);
+    // The strip: from the box's top to its children's. Its name starts
+    // 3px down and is 1.2 times the name size tall.
+    for (const g of named) {
+      const strip =
+        d3.min(
+          cells.filter(
+            (c) =>
+              d3.select<Element, { parent: unknown }>(c).datum().parent ===
+              d3.select(g).datum(),
+          ),
+          top,
+        )! - top(g);
+      expect(strip).toBeGreaterThanOrEqual(3 + (nameSize * 6) / 5);
+    }
+    chart.destroy();
+  });
+
+  test("a name that doesn't fit at the name size is written smaller, not below the tick size", () => {
+    const chart = drawn(300);
+    const smaller = [...shown(chart, true), ...shown(chart, false)].filter(
+      (t) => (t as SVGElement).style.fontSize,
+    );
+    expect(smaller.length).toBeGreaterThan(0);
+    for (const t of smaller)
+      expect(
+        parseFloat((t as SVGElement).style.fontSize),
+      ).toBeGreaterThanOrEqual(tickSize);
+    chart.destroy();
+  });
 });

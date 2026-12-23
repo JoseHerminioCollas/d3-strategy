@@ -7,29 +7,43 @@ import {
   nameSize,
   nodeKey,
   nodeTitle,
-  textWidth,
+  textWidthAt,
+  tickSize,
   toHierarchy,
 } from "@charts/labelParts";
+import { firstFit } from "@charts/labels";
 import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
 
 type Cell = d3.HierarchyRectangularNode<TreeNode>;
 
-/** Room at the top of a parent's box for its name. */
-const nameRoom = 14;
-
 /** Space inside a box before its name starts. */
 const inset = 3;
 
-/** The least height a box needs for its name to be written. */
-const minNameHeight = (nameSize * 6) / 5;
+/**
+ * The least height a box needs for a name at `size` to be written: the
+ * inset above it, and its letters, the tails of g and y included.
+ */
+const nameHeight = (size: number) => inset + (size * 6) / 5;
+
+/**
+ * Room at the top of a parent's box for its name, at the name size: whole
+ * pixels, as the boxes are rounded to them.
+ */
+const nameRoom = Math.ceil(nameHeight(nameSize));
+
+/**
+ * A name that doesn't fit at the name size is tried smaller, down to this
+ * (the tick size), before it is hidden.
+ */
+const minFitSize = tickSize;
 
 /**
  * Every node as a box inside its parent's box, each leaf's area the same,
  * so a box's size is the number of leaves in it. Leaves are filled in the
  * color of their top-level group; parents are outlined, their name in a
  * strip along the top. A name is written only where it fits, upward along
- * the side of a leaf too narrow for it but tall enough; every box has its
- * name as hover text.
+ * the side of a leaf too narrow for it but tall enough, smaller down to
+ * minFitSize if it must; every box has its name as hover text.
  */
 const treemap: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
   const root = d3.create("div").attr("class", "chart").attr("role", "img");
@@ -95,22 +109,37 @@ const treemap: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
     // A name is written across the top of its box when it fits there; a
     // leaf too narrow for it but tall enough has it written upward along
     // its left side instead.
-    const across = (c: Cell) =>
-      textWidth(c.data.name) + 2 * inset <= boxWidth(c) &&
-      minNameHeight <= (c.children ? nameRoom : boxHeight(c));
-    const upward = (c: Cell) =>
+    const across = (c: Cell, size: number) =>
+      textWidthAt(c.data.name, size) + 2 * inset <= boxWidth(c) &&
+      nameHeight(size) <= (c.children ? nameRoom : boxHeight(c));
+    const upward = (c: Cell, size: number) =>
       !c.children &&
-      !across(c) &&
-      textWidth(c.data.name) + 2 * inset <= boxHeight(c) &&
-      minNameHeight <= boxWidth(c);
+      textWidthAt(c.data.name, size) + 2 * inset <= boxHeight(c) &&
+      nameHeight(size) <= boxWidth(c);
+    // Each name the first way it fits, at the name size or smaller
+    // (labels.ts).
+    const fits = new Map(
+      shown.map((c) => [
+        c,
+        firstFit(nameSize, minFitSize, (s) =>
+          across(c, s) ? "across" : upward(c, s) ? "upward" : null,
+        ),
+      ]),
+    );
+    const how = (c: Cell) => fits.get(c)?.fit ?? null;
+    const isUpward = (c: Cell) => how(c) === "upward";
     groups
       .select("text")
       .text((c) => c.data.name)
-      .attr("display", (c) => (across(c) || upward(c) ? null : "none"))
-      .attr("text-anchor", (c) => (upward(c) ? "end" : null))
-      .attr("transform", (c) => (upward(c) ? "rotate(-90)" : null))
+      .attr("display", (c) => (how(c) ? null : "none"))
+      .style("font-size", (c) => {
+        const size = fits.get(c)?.size;
+        return size !== undefined && size < nameSize ? `${size}px` : null;
+      })
+      .attr("text-anchor", (c) => (isUpward(c) ? "end" : null))
+      .attr("transform", (c) => (isUpward(c) ? "rotate(-90)" : null))
       // Turned a quarter, the text's x runs up the box and y across it.
-      .attr("x", (c) => (upward(c) ? -inset : inset))
+      .attr("x", (c) => (isUpward(c) ? -inset : inset))
       .attr("y", inset);
     animate(groups).attr("transform", at);
     animate(groups.select("rect"))
