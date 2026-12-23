@@ -4,9 +4,7 @@ import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { dateFormat, numberFormat } from "@charts/format";
 import type { DatedValue } from "@charts/shapes";
 import { animator } from "@charts/motion";
-
-/** The least room, in pixels, for one date label on the x axis. */
-const tickSpacing = 70;
+import { dateTickSpacing } from "@charts/labelParts";
 
 const keyOf = (d: DatedValue) => d.date.getTime();
 
@@ -98,9 +96,9 @@ const areaChart: ChartFactory<DatedValue[]> = ({
       line,
     );
 
-    // About one date per tickSpacing pixels, so the labels never touch.
+    // About one date per dateTickSpacing pixels, so the labels never touch.
     const [x0, x1] = x.range();
-    const tickCount = Math.max(2, Math.floor((x1 - x0) / tickSpacing));
+    const tickCount = Math.max(2, Math.floor((x1 - x0) / dateTickSpacing));
     animate(xAxis).call(
       d3.axisBottom(x).ticks(tickCount).tickFormat(dateFormat(opts.locale)),
     );

@@ -2,7 +2,13 @@
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import type { TreeNode } from "@charts/shapes";
-import { nodeKey, nodeTitle, textWidth, toHierarchy } from "@charts/labelParts";
+import {
+  labelSize,
+  nodeKey,
+  nodeTitle,
+  textWidth,
+  toHierarchy,
+} from "@charts/labelParts";
 import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
 
 type Node = d3.HierarchyPointNode<TreeNode>;
@@ -22,10 +28,10 @@ const nameGap = 5;
 const ringPower = 0.5;
 
 /** The names' size, in px, when there is room for it. */
-const nameSize = 10;
+const nameSize = labelSize;
 
 /** Names are never written smaller than this, in px. */
-const minNameSize = 7;
+const minNameSize = (labelSize * 7) / 10;
 
 /** The tree keeps at least this share of the room from middle to edge. */
 const minTreeShare = 0.5;

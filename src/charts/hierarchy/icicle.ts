@@ -4,6 +4,7 @@ import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import type { TreeNode } from "@charts/shapes";
 import {
   groupColor,
+  labelSize,
   nodeKey,
   nodeTitle,
   textWidth,
@@ -17,7 +18,7 @@ type Part = d3.HierarchyRectangularNode<TreeNode>;
 const inset = 4;
 
 /** The least height a box needs for its name to be written. */
-const minNameHeight = 12;
+const minNameHeight = (labelSize * 6) / 5;
 
 /** Space between neighboring boxes. */
 const gap = 1;

@@ -1,8 +1,9 @@
 // src/charts/labelParts.ts
-// Small pieces charts of several shapes share: an estimate of how wide a
-// label is, a node's key and title, the color of its top-level group, a
-// series' color, labels moved apart, a key of colored names, and a
-// unit after a value.
+// Small pieces charts of several shapes share: the size of label text and
+// the estimates worked out from it (a label's width, a line's height, room
+// for a date on an axis), a node's key and title, the color of its
+// top-level group, a series' color, labels moved apart, a key of colored
+// names, and a unit after a value.
 import * as d3 from "d3";
 import type { TreeNode } from "./shapes";
 
@@ -18,10 +19,20 @@ export const withUnit = ({ unit }: { unit?: string }) =>
 export const paletteSize = 12;
 
 /**
- * An estimate of a character's width in the chart's 10px label text, used
- * to decide what fits without measuring the page.
+ * The size of label text, in px. It must match `--chart-label-size` in
+ * chart.css: charts work out from it what fits without measuring the page,
+ * so a change to one is a change to both.
  */
-export const charWidth = 6;
+export const labelSize = 10;
+
+/** An estimate of a character's width in label text. */
+export const charWidth = (labelSize * 3) / 5;
+
+/** One line of label text with a little room: lines of a title, names in a column. */
+export const labelLine = (labelSize * 11) / 10;
+
+/** The least room, in pixels, for one date label on the x axis. */
+export const dateTickSpacing = labelSize * 7;
 
 /** The estimated width of a label. */
 export const textWidth = (text: string) => text.length * charWidth;
@@ -138,7 +149,7 @@ const swatch = 10;
 const swatchGap = 4;
 const entryGap = 12;
 /** The height of a line of the key. */
-export const keyLine = 14;
+export const keyLine = (labelSize * 7) / 5;
 
 type KeyEntry = { name: string; color: number; x: number; y: number };
 

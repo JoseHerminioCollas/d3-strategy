@@ -8,7 +8,12 @@ import {
 } from "d3-sankey";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { valueFormat } from "@charts/format";
-import { seriesColor, spreadApart, withUnit } from "@charts/labelParts";
+import {
+  labelLine,
+  seriesColor,
+  spreadApart,
+  withUnit,
+} from "@charts/labelParts";
 import { animator, fadeIn, fadeName } from "@charts/motion";
 import type { FlowLink, FlowNode, Flows } from "@charts/shapes";
 
@@ -22,7 +27,7 @@ const nodePadding = 10;
 const nameGap = 6;
 
 /** The least space between two names in a column: one line of text. */
-const nameStep = 11;
+const nameStep = labelLine;
 
 type Node = SankeyNode<FlowNode, FlowLink>;
 type Link = SankeyLink<FlowNode, FlowLink>;

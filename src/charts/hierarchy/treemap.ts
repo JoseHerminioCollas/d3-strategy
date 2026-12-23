@@ -4,6 +4,7 @@ import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import type { TreeNode } from "@charts/shapes";
 import {
   groupColor,
+  labelSize,
   nodeKey,
   nodeTitle,
   textWidth,
@@ -20,7 +21,7 @@ const nameRoom = 14;
 const inset = 3;
 
 /** The least height a box needs for its name to be written. */
-const minNameHeight = 12;
+const minNameHeight = (labelSize * 6) / 5;
 
 /**
  * Every node as a box inside its parent's box, each leaf's area the same,

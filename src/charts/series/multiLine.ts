@@ -3,7 +3,12 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat, valueFormat } from "@charts/format";
 import { animator, fadeIn, fadeName } from "@charts/motion";
-import { seriesColor, spreadApart, textWidth } from "@charts/labelParts";
+import {
+  labelSize,
+  seriesColor,
+  spreadApart,
+  textWidth,
+} from "@charts/labelParts";
 import { lineX, xLabels } from "./seriesParts";
 import type { Series, SeriesLine } from "@charts/shapes";
 
@@ -11,7 +16,7 @@ import type { Series, SeriesLine } from "@charts/shapes";
 const nameGap = 6;
 
 /** The least distance between two names at the right, one line of text. */
-const nameStep = 12;
+const nameStep = (labelSize * 6) / 5;
 
 /** Radius of a value's dot. */
 const dotRadius = 2.5;

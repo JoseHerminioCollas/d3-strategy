@@ -3,7 +3,7 @@
 import * as d3 from "d3";
 import { dateFormat } from "@charts/format";
 import type { Series } from "@charts/shapes";
-import { textWidth } from "@charts/labelParts";
+import { dateTickSpacing, textWidth } from "@charts/labelParts";
 
 /** Whether the series are over dates rather than categories. */
 export const isDated = (data: Series) => data.x[0] instanceof Date;
@@ -14,9 +14,6 @@ export function xLabels(data: Series, locale?: string): string[] {
   const format = dateFormat(locale);
   return (data.x as Date[]).map((d) => format(d));
 }
-
-/** The least room, in pixels, for one date label on the x axis. */
-const tickSpacing = 70;
 
 /** The least space between two category labels on the x axis. */
 const labelGap = 4;
@@ -35,7 +32,7 @@ export type SeriesX = {
 
 /**
  * The x of a line or area: dates on a time scale, with about one label per
- * tickSpacing pixels; categories at even steps, every k-th one labelled.
+ * dateTickSpacing pixels; categories at even steps, every k-th one labelled.
  */
 export function lineX(
   data: Series,
@@ -49,7 +46,7 @@ export function lineX(
       .scaleTime()
       .domain(start && end ? [start, end] : [new Date(0), new Date(1)])
       .range([x0, x1]);
-    const ticks = Math.max(2, Math.floor((x1 - x0) / tickSpacing));
+    const ticks = Math.max(2, Math.floor((x1 - x0) / dateTickSpacing));
     return {
       at: (i) => time(dates[i]),
       axis: d3.axisBottom(time).ticks(ticks).tickFormat(dateFormat(locale)),

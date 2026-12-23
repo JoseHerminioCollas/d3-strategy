@@ -4,7 +4,7 @@ import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { valueFormat } from "@charts/format";
 import { animator, fadeIn, fadeName } from "@charts/motion";
 import type { Matrix } from "@charts/shapes";
-import { textWidth } from "@charts/labelParts";
+import { labelSize, textWidth } from "@charts/labelParts";
 
 /** Space between a name and the grid. */
 const nameGap = 4;
@@ -13,7 +13,7 @@ const nameGap = 4;
 const cellGap = 0.06;
 
 /** The size of the names and values, in px, when there is room for it. */
-const nameSize = 10;
+const nameSize = labelSize;
 
 /** Names are at most this share of a row's height. */
 const nameFill = 0.9;

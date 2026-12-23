@@ -4,12 +4,7 @@ import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat, valueFormat } from "@charts/format";
 import type { LabelledValue } from "@charts/shapes";
 import { animator } from "@charts/motion";
-
-/**
- * An estimate of a character's width in the chart's 10px label text, used
- * to decide what fits without measuring the page.
- */
-const charWidth = 6;
+import { charWidth } from "@charts/labelParts";
 
 /** The least space between two axis labels. */
 const labelGap = 4;

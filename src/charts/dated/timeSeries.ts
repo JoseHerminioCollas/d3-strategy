@@ -4,6 +4,7 @@ import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { dateFormat, numberFormat } from "@charts/format";
 import type { DatedValue } from "@charts/shapes";
 import { animator } from "@charts/motion";
+import { dateTickSpacing } from "@charts/labelParts";
 
 /** The point symbols the chart can draw, or none. */
 const symbols = {
@@ -19,9 +20,6 @@ type TimeSeriesOptions = ChartOptions & {
 };
 
 /** Area of a point symbol, in square units. */
-/** The least room, in pixels, for one date label on the x axis. */
-const tickSpacing = 70;
-
 const symbolSize = 64;
 
 const keyOf = (d: DatedValue) => d.date.getTime();
@@ -118,9 +116,9 @@ const timeSeries: ChartFactory<DatedValue[], TimeSeriesOptions> = ({
       .attr("d", shape);
     animate(marks).attr("transform", place);
 
-    // About one date per tickSpacing pixels, so the labels never touch.
+    // About one date per dateTickSpacing pixels, so the labels never touch.
     const [x0, x1] = x.range();
-    const tickCount = Math.max(2, Math.floor((x1 - x0) / tickSpacing));
+    const tickCount = Math.max(2, Math.floor((x1 - x0) / dateTickSpacing));
     animate(xAxis).call(
       d3.axisBottom(x).ticks(tickCount).tickFormat(dateFormat(opts.locale)),
     );

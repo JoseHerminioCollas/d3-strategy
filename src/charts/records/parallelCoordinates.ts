@@ -5,10 +5,15 @@ import { numberFormat, valueFormat } from "@charts/format";
 import { animator, fadeIn, fadeName } from "@charts/motion";
 import type { RecordField, RecordRow, Records } from "@charts/shapes";
 import { fieldScale, rowTitle, titleLines } from "./recordsParts";
-import { seriesColor, spreadApart, textWidth } from "@charts/labelParts";
+import {
+  labelLine,
+  seriesColor,
+  spreadApart,
+  textWidth,
+} from "@charts/labelParts";
 
 /** The height of a line of an axis title. */
-const titleLine = 11;
+const titleLine = labelLine;
 
 /** Space between a title and the top of its axis. */
 const titleGap = 6;
@@ -17,7 +22,7 @@ const titleGap = 6;
 const nameGap = 8;
 
 /** The least distance between two names, so they don't overlap. */
-const nameStep = 11;
+const nameStep = labelLine;
 
 /** Names are left out when they would leave each axis less room. */
 const minAxisGap = 34;

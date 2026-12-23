@@ -2,13 +2,19 @@
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { valueFormat } from "@charts/format";
-import { drawKey, keyLine, seriesColor, textWidth } from "@charts/labelParts";
+import {
+  drawKey,
+  keyLine,
+  labelLine,
+  seriesColor,
+  textWidth,
+} from "@charts/labelParts";
 import { animator, fadeIn, fadeName } from "@charts/motion";
 import type { RecordField, RecordRow, Records } from "@charts/shapes";
 import { fieldScale, rowTitle, titleLines } from "./recordsParts";
 
 /** The height of a line of a spoke's title. */
-const titleLine = 11;
+const titleLine = labelLine;
 
 /** Space between a spoke's end and its title. */
 const titleGap = 6;

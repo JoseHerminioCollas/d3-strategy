@@ -41,7 +41,9 @@
   stroke-width: 3;
 }
 
-/* Text written on the chart: bar values, slice labels, node names. */
+/* Text written on the chart: bar values, slice labels, node names.
+   --chart-label-size must match labelSize in src/charts/labelParts.ts,
+   which charts use to work out what fits. */
 .chart {
   --chart-text: #333;
   --chart-link: #999;
