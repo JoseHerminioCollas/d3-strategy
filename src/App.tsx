@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { charts, type ChartType } from "@charts/registry";
 import type { ShapedData } from "@charts/shapes";
+import { useReducedMotion } from "@hooks/useReducedMotion";
 import AnimateControl from "@components/AnimateControl";
 import Footer from "@components/Footer";
 import Reveal from "@components/Reveal";
@@ -44,6 +45,8 @@ const App = () => {
   // The data keeps its shape tag, so the strategy can check it fits the chart.
   const [data, setData] = useState<ShapedData>(datasets.sample);
   const [animationOn, setAnimationOn] = useState(false);
+  // With the system asking for less motion, charts change at once.
+  const reducedMotion = useReducedMotion();
 
   const selectDataset = (key: DatasetKey) => {
     setDatasetKey(key);
@@ -123,6 +126,8 @@ const App = () => {
             ...chartOptions[chartType],
             // Options that suit the data set replace the chart's own.
             ...("options" in dataset ? dataset.options : {}),
+            // Changes drawn at once, not moved (CONTRACT.md rule 12).
+            ...(reducedMotion ? { duration: 0 } : {}),
             label: messages.chartName(charts[chartType].label, data),
           }}
           size={sizes[sizeKey].size}
