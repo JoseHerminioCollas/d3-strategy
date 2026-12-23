@@ -9,6 +9,7 @@ import {
   type Placed,
 } from "./hierarchyLayout";
 import type { TreeNode } from "@charts/shapes";
+import { animator } from "@charts/motion";
 
 type HierarchyMapOptions = ChartOptions &
   HierarchyLayoutOptions & {
@@ -134,11 +135,7 @@ const hierarchyMap: ChartFactory<TreeNode, HierarchyMapOptions> = ({
   function render(data: TreeNode, animated: boolean) {
     current = data;
     const { duration } = opts;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (animated && duration > 0
-        ? s.transition().duration(duration)
-        : s) as unknown as S;
+    const animate = animator(animated, duration);
 
     const layout = hierarchyLayout(data, opts);
     // A map drawn on an empty chart is placed at once and fades in; a map

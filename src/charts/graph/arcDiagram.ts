@@ -3,6 +3,7 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import type { Graph, GraphLink, GraphNode } from "@charts/shapes";
 import { textWidth } from "@charts/labelParts";
+import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
 
 /** Radius of a node's dot. */
 const dotRadius = 4;
@@ -49,22 +50,10 @@ const arcDiagram: ChartFactory<Graph> = ({ width, height, ...initial }) => {
   function render(data: Graph, animated: boolean) {
     current = data;
     const { duration, margin } = opts;
-    // See histogram.ts: one code path for transitions and immediate updates.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (animated && duration > 0
-        ? s.transition().duration(duration)
-        : s) as unknown as S;
+    const animate = animator(animated, duration);
     // New arcs and nodes, all of them on load, fade in. The fade is a
     // transition of its own name, so the move below doesn't cancel it.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const fadeIn = (s: d3.Selection<any, any, any, any>) => {
-      if (!animated || duration <= 0) return;
-      s.attr("opacity", 0)
-        .transition("fade")
-        .duration(duration)
-        .attr("opacity", 1);
-    };
+    const fade = (s: AnySelection) => fadeIn(s, animated, opts.duration);
 
     const ids = new Set(data.nodes.map((n) => n.id));
     const links = data.links.filter(
@@ -102,7 +91,7 @@ const arcDiagram: ChartFactory<Graph> = ({ width, height, ...initial }) => {
           .attr("class", "arc")
           .attr("d", arc)
           .call((p) => p.append("title"))
-          .call(fadeIn),
+          .call(fade),
       );
     paths.select("title").text((l) => `${l.source} → ${l.target}`);
     animate(paths).attr("d", arc);
@@ -121,7 +110,7 @@ const arcDiagram: ChartFactory<Graph> = ({ width, height, ...initial }) => {
         g.append("text")
           .attr("transform", `translate(0,${nameGap}) rotate(90)`)
           .attr("dy", "0.35em");
-        return g.call(fadeIn);
+        return g.call(fade);
       });
     groups
       .select("title")
@@ -149,7 +138,7 @@ const arcDiagram: ChartFactory<Graph> = ({ width, height, ...initial }) => {
 
   function destroy() {
     destroyed = true;
-    root.selectAll("*").interrupt().interrupt("fade");
+    root.selectAll("*").interrupt().interrupt(fadeName);
   }
 
   setOptions(initial);

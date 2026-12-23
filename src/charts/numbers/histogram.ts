@@ -2,6 +2,7 @@
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat } from "@charts/format";
+import { animator } from "@charts/motion";
 
 type HistogramOptions = ChartOptions & {
   /** Approximate number of bins. */
@@ -64,14 +65,7 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
     current = data;
     const { duration } = opts;
     // Animate when allowed and duration > 0; otherwise apply immediately (rule 12).
-    // Transition and Selection share attr() and call(), so one code path serves both.
-    // D3's Selection type is invariant in its parameters, so `any` is the only bound
-    // that accepts every selection here.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (animated && duration > 0
-        ? s.transition().duration(duration)
-        : s) as unknown as S;
+    const animate = animator(animated, duration);
 
     // The bins share the axis's nice domain and ticks, so they end where
     // the axis does: the largest value falls in the last bin, not in an

@@ -2,7 +2,7 @@
 import * as d3 from "d3";
 import { hexbin as d3Hexbin, type HexbinBin } from "d3-hexbin";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { fadeIn, fadeName } from "@charts/motion";
+import { animator, fadeIn, fadeName } from "@charts/motion";
 import {
   drawPointAxes,
   movePoints,
@@ -75,10 +75,7 @@ const hexbin: ChartFactory<Point[], HexbinOptions> = ({
     current = data;
     const { duration } = opts;
     const smooth = animated && duration > 0;
-    // See histogram.ts: one code path for transitions and immediate updates.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (smooth ? s.transition().duration(duration) : s) as unknown as S;
+    const animateAxis = animator(smooth && axesDrawn, duration);
 
     const scales = pointScales(data, { ...size, ...opts });
     const { x, y, box } = scales;
@@ -133,7 +130,7 @@ const hexbin: ChartFactory<Point[], HexbinOptions> = ({
     if (first && data.length) fadeIn(plot, smooth, duration);
     drawnAt = new Map(keys.map((k, i) => [k, after[i]]));
 
-    drawPointAxes(xAxis, yAxis, scales, opts, axesDrawn ? animate : (s) => s);
+    drawPointAxes(xAxis, yAxis, scales, opts, animateAxis);
     if (data.length) axesDrawn = true;
   }
 

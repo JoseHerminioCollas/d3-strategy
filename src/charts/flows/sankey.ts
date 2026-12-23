@@ -9,7 +9,7 @@ import {
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { valueFormat } from "@charts/format";
 import { seriesColor, spreadApart, withUnit } from "@charts/labelParts";
-import { fadeIn, fadeName } from "@charts/motion";
+import { animator, fadeIn, fadeName } from "@charts/motion";
 import type { FlowLink, FlowNode, Flows } from "@charts/shapes";
 
 /** The width of a node's bar. */
@@ -78,10 +78,7 @@ const sankey: ChartFactory<Flows, ChartOptions> = ({
     current = data;
     const { duration, margin } = opts;
     const smooth = animated && duration > 0;
-    // See histogram.ts: one code path for transitions and immediate updates.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (smooth ? s.transition().duration(duration) : s) as unknown as S;
+    const animate = animator(smooth, duration);
 
     // d3-sankey writes its layout into the objects it is given: copies.
     let nodes: Node[] = [];

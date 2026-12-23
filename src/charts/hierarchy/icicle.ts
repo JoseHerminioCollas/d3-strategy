@@ -9,6 +9,7 @@ import {
   textWidth,
   toHierarchy,
 } from "@charts/labelParts";
+import { animator } from "@charts/motion";
 
 type Part = d3.HierarchyRectangularNode<TreeNode>;
 
@@ -50,12 +51,7 @@ const icicle: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
   function render(data: TreeNode, animated: boolean) {
     current = data;
     const { duration, margin } = opts;
-    // See histogram.ts: one code path for transitions and immediate updates.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (animated && duration > 0
-        ? s.transition().duration(duration)
-        : s) as unknown as S;
+    const animate = animator(animated, duration);
 
     const tree = toHierarchy(data);
     // d3 partitions top to bottom; here depth runs left to right, so its

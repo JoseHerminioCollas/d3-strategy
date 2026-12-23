@@ -9,6 +9,7 @@ import {
   textWidth,
   toHierarchy,
 } from "@charts/labelParts";
+import { animator } from "@charts/motion";
 
 type Circle = d3.HierarchyCircularNode<TreeNode>;
 
@@ -132,12 +133,7 @@ const circlePacking: ChartFactory<TreeNode> = ({
   function render(data: TreeNode, animated: boolean) {
     current = data;
     const { duration, margin } = opts;
-    // See histogram.ts: one code path for transitions and immediate updates.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (animated && duration > 0
-        ? s.transition().duration(duration)
-        : s) as unknown as S;
+    const animate = animator(animated, duration);
 
     const side = Math.max(0, Math.min(size.width, size.height) - 2 * margin);
     plot.attr(

@@ -1,7 +1,7 @@
 // src/charts/points/contourDensity.ts
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { fadeIn, fadeName } from "@charts/motion";
+import { animator, fadeIn, fadeName } from "@charts/motion";
 import {
   drawPointAxes,
   movePoints,
@@ -83,10 +83,7 @@ const contourDensity: ChartFactory<Point[], ContourOptions> = ({
     current = data;
     const { duration, bandwidth } = opts;
     const smooth = animated && duration > 0;
-    // See histogram.ts: one code path for transitions and immediate updates.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (smooth ? s.transition().duration(duration) : s) as unknown as S;
+    const animateAxis = animator(smooth && axesDrawn, duration);
 
     const scales = pointScales(data, { ...size, ...opts });
     const { x, y, box } = scales;
@@ -141,7 +138,7 @@ const contourDensity: ChartFactory<Point[], ContourOptions> = ({
     if (first && data.length) fadeIn(plot, smooth, duration);
     drawnAt = new Map(marks.map((m, i) => [m.key, after[i]]));
 
-    drawPointAxes(xAxis, yAxis, scales, opts, axesDrawn ? animate : (s) => s);
+    drawPointAxes(xAxis, yAxis, scales, opts, animateAxis);
     if (data.length) axesDrawn = true;
   }
 

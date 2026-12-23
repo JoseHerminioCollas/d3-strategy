@@ -2,7 +2,7 @@
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat, valueFormat } from "@charts/format";
-import { fadeIn, fadeName } from "@charts/motion";
+import { animator, fadeIn, fadeName } from "@charts/motion";
 import type { RecordField, RecordRow, Records } from "@charts/shapes";
 import { fieldScale, rowTitle, titleLines } from "./recordsParts";
 import { seriesColor, spreadApart, textWidth } from "@charts/labelParts";
@@ -76,10 +76,8 @@ const parallelCoordinates: ChartFactory<Records> = ({
     current = data;
     const { duration, margin } = opts;
     const smooth = animated && duration > 0;
-    // See histogram.ts: one code path for transitions and immediate updates.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (smooth ? s.transition().duration(duration) : s) as unknown as S;
+    const animate = animator(smooth, duration);
+    const animateAxis = animator(smooth && axesDrawn, duration);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const fade = (s: d3.Selection<any, any, any, any>) =>
       fadeIn(s, smooth, duration);
@@ -144,10 +142,7 @@ const parallelCoordinates: ChartFactory<Records> = ({
           .attr("text-anchor", "middle");
         return g.call(fade);
       });
-    (axesDrawn ? animate(axisGroups) : axisGroups).attr(
-      "transform",
-      (a) => `translate(${x(a.f)},0)`,
-    );
+    animateAxis(axisGroups).attr("transform", (a) => `translate(${x(a.f)},0)`);
     axisGroups.each(function (a) {
       const ticks = d3.select(this).select<SVGGElement>("g.pc-ticks");
       const scale = y[a.f];
@@ -156,7 +151,7 @@ const parallelCoordinates: ChartFactory<Records> = ({
         .ticks(tickCount)
         .tickFormat(numberFormat(scale, opts.locale));
       if (gap < minTickGap) axis.tickValues(scale.domain());
-      (axesDrawn ? animate(ticks) : ticks).call(axis);
+      animateAxis(ticks).call(axis);
     });
     // The title, on its row: axes take the rows in turn.
     axisGroups

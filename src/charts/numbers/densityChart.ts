@@ -2,6 +2,7 @@
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat } from "@charts/format";
+import { animator } from "@charts/motion";
 
 /** The number of points the curve is drawn through. */
 const samples = 100;
@@ -76,12 +77,7 @@ const densityChart: ChartFactory<number[]> = ({
   function render(data: number[], animated: boolean) {
     current = data;
     const { duration } = opts;
-    // See histogram.ts: one code path for transitions and immediate updates.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (animated && duration > 0
-        ? s.transition().duration(duration)
-        : s) as unknown as S;
+    const animate = animator(animated, duration);
 
     const sorted = d3.sort(data.filter(Number.isFinite));
     const h = bandwidth(sorted);

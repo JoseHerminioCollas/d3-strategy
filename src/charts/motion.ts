@@ -1,7 +1,27 @@
 // src/charts/motion.ts
-// How charts move: new marks fading in. See #25: the radial tree and arc
-// diagram still have their own copies, to move here in that refactor.
+// How charts move: changes as transitions, and new marks fading in.
 import type * as d3 from "d3";
+
+// D3's Selection type is invariant in its parameters, so `any` is the only
+// bound that accepts every selection here.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnySelection = d3.Selection<any, any, any, any>;
+
+/**
+ * Returns the chart's `animate` helper: it wraps a selection in a
+ * transition over `duration` when `animated` and `duration > 0`, and
+ * otherwise returns the selection itself, so the change applies at once
+ * (rule 12). Transition and Selection share attr() and call(), so one code
+ * path serves both.
+ *
+ * Axes that should appear in place on load, and move only once drawn with
+ * data, take `animator(animated && axesDrawn, duration)`.
+ */
+export function animator(animated: boolean, duration: number) {
+  const smooth = animated && duration > 0;
+  return <S extends AnySelection>(s: S): S =>
+    (smooth ? s.transition().duration(duration) : s) as unknown as S;
+}
 
 /**
  * The name of the fade-in transition. It differs from the move's (unnamed)
@@ -12,18 +32,13 @@ export const fadeName = "fade";
 
 /**
  * Fades the selection in from opacity 0 over `duration`, or does nothing
- * when `smooth` is false (an immediate update). A fade cut short, as by a
+ * for an immediate update (`animated` false or `duration` 0). A fade cut short, as by a
  * resize that interrupts the chart's transitions, leaves the marks fully
  * shown rather than part-way: on a phone the first resize can come while
  * the marks are still nearly transparent.
  */
-export function fadeIn(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  s: d3.Selection<any, any, any, any>,
-  smooth: boolean,
-  duration: number,
-) {
-  if (!smooth) return;
+export function fadeIn(s: AnySelection, animated: boolean, duration: number) {
+  if (!animated || duration <= 0) return;
   s.attr("opacity", 0)
     .transition(fadeName)
     .duration(duration)

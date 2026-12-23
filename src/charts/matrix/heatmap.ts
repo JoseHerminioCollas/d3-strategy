@@ -2,7 +2,7 @@
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { valueFormat } from "@charts/format";
-import { fadeIn, fadeName } from "@charts/motion";
+import { animator, fadeIn, fadeName } from "@charts/motion";
 import type { Matrix } from "@charts/shapes";
 import { textWidth } from "@charts/labelParts";
 
@@ -83,10 +83,7 @@ const heatmap: ChartFactory<Matrix, HeatmapOptions> = ({
     current = data;
     const { duration, margin } = opts;
     const smooth = animated && duration > 0;
-    // See histogram.ts: one code path for transitions and immediate updates.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (smooth ? s.transition().duration(duration) : s) as unknown as S;
+    const animate = animator(smooth, duration);
 
     // The grid is the largest square that fits beside and under the names,
     // and above the caption; names shrink with thin rows, and the room

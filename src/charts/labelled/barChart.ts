@@ -3,6 +3,7 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat, valueFormat } from "@charts/format";
 import type { LabelledValue } from "@charts/shapes";
+import { animator } from "@charts/motion";
 
 /**
  * An estimate of a character's width in the chart's 10px label text, used
@@ -64,12 +65,7 @@ const barChart: ChartFactory<LabelledValue[]> = ({
   function render(data: LabelledValue[], animated: boolean) {
     current = data;
     const { duration } = opts;
-    // See histogram.ts: one code path for transitions and immediate updates.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (animated && duration > 0
-        ? s.transition().duration(duration)
-        : s) as unknown as S;
+    const animate = animator(animated, duration);
 
     // Bars grow from zero, so the y domain always includes it.
     const lo = Math.min(0, d3.min(data, (d) => d.value) ?? 0);
@@ -131,8 +127,7 @@ const barChart: ChartFactory<LabelledValue[]> = ({
     // Write every k-th label, k as small as lets the longest one fit.
     const widest = (d3.max(data, (d) => d.label.length) ?? 0) * charWidth;
     const every = Math.max(1, Math.ceil((widest + labelGap) / x.step()));
-    const animateAxis = (axis: typeof xAxis) =>
-      axesDrawn ? animate(axis) : axis;
+    const animateAxis = animator(animated && axesDrawn, duration);
     animateAxis(xAxis)
       .attr("transform", `translate(0,${y(0)})`)
       .call(

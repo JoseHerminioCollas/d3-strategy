@@ -3,6 +3,7 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import type { TreeNode } from "@charts/shapes";
 import { nodeKey, nodeTitle, textWidth, toHierarchy } from "@charts/labelParts";
+import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
 
 type Node = d3.HierarchyPointNode<TreeNode>;
 type Link = d3.HierarchyPointLink<TreeNode>;
@@ -78,22 +79,10 @@ const radialTree: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
   function render(data: TreeNode, animated: boolean) {
     current = data;
     const { duration, margin } = opts;
-    // See histogram.ts: one code path for transitions and immediate updates.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (animated && duration > 0
-        ? s.transition().duration(duration)
-        : s) as unknown as S;
+    const animate = animator(animated, duration);
     // New links and nodes, all of them on load, fade in. The fade is a
     // transition of its own name, so the move above doesn't cancel it.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const fadeIn = (s: d3.Selection<any, any, any, any>) => {
-      if (!animated || duration <= 0) return;
-      s.attr("opacity", 0)
-        .transition("fade")
-        .duration(duration)
-        .attr("opacity", 1);
-    };
+    const fade = (s: AnySelection) => fadeIn(s, animated, opts.duration);
 
     const tree = toHierarchy(data);
     const longest = tree
@@ -171,7 +160,7 @@ const radialTree: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
           .append("path")
           .attr("class", "tree-link")
           .attr("d", curve)
-          .call(fadeIn),
+          .call(fade),
       );
     animate(paths).attr("d", curve);
 
@@ -250,7 +239,7 @@ const radialTree: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
         g.append("title");
         g.append("circle").attr("r", dotRadius);
         g.append("text").attr("dy", "0.35em");
-        return g.call(fadeIn);
+        return g.call(fade);
       })
       .classed("leaf", (n) => !n.children);
     groups.select("title").text(nodeTitle);
@@ -300,7 +289,7 @@ const radialTree: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
 
   function destroy() {
     destroyed = true;
-    root.selectAll("*").interrupt().interrupt("fade");
+    root.selectAll("*").interrupt().interrupt(fadeName);
   }
 
   setOptions(initial);

@@ -2,7 +2,7 @@
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { valueFormat } from "@charts/format";
-import { fadeIn, fadeName } from "@charts/motion";
+import { animator, fadeIn, fadeName } from "@charts/motion";
 import { lineX } from "./seriesParts";
 import type { Series, SeriesLine } from "@charts/shapes";
 import { seriesColor, textWidth } from "@charts/labelParts";
@@ -53,10 +53,8 @@ const ridgeline: ChartFactory<Series> = ({ width, height, ...initial }) => {
     current = data;
     const { duration, margin } = opts;
     const smooth = animated && duration > 0;
-    // See histogram.ts: one code path for transitions and immediate updates.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (smooth ? s.transition().duration(duration) : s) as unknown as S;
+    const animate = animator(smooth, duration);
+    const animateAxis = animator(smooth && axesDrawn, duration);
 
     const n = data.x.length;
     // The names take the room at the left; the ridges have the rest.
@@ -118,7 +116,7 @@ const ridgeline: ChartFactory<Series> = ({ width, height, ...initial }) => {
     animate(groups).attr("transform", (s) => `translate(0,${base(s)})`);
     animate(groups.select<SVGPathElement>("path")).attr("d", ridge);
 
-    (axesDrawn ? animate(xAxis) : xAxis).call(
+    animateAxis(xAxis).call(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       x.axis as d3.Axis<any>,
     );

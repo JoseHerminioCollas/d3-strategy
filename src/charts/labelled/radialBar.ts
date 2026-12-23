@@ -3,6 +3,7 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat } from "@charts/format";
 import type { LabelledValue } from "@charts/shapes";
+import { animator } from "@charts/motion";
 
 type RadialBarOptions = ChartOptions & {
   /**
@@ -93,9 +94,7 @@ const radialBar: ChartFactory<LabelledValue[], RadialBarOptions> = ({
     current = data;
     const { duration } = opts;
     const smooth = animated && duration > 0;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (smooth ? s.transition().duration(duration) : s) as unknown as S;
+    const animate = animator(smooth, duration);
 
     const value = (d: LabelledValue) => Math.max(0, d.value);
     const hi = d3.max(data, value) ?? 0;

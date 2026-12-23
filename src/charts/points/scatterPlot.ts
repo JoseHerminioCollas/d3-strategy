@@ -1,7 +1,7 @@
 // src/charts/points/scatterPlot.ts
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { fadeIn, fadeName } from "@charts/motion";
+import { animator, fadeIn, fadeName } from "@charts/motion";
 import {
   drawPointAxes,
   pointKey,
@@ -71,10 +71,8 @@ const scatterPlot: ChartFactory<Point[], ScatterOptions> = ({
     current = data;
     const { duration, margin, sized } = opts;
     const smooth = animated && duration > 0;
-    // See histogram.ts: one code path for transitions and immediate updates.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const animate = <S extends d3.Selection<any, any, any, any>>(s: S): S =>
-      (smooth ? s.transition().duration(duration) : s) as unknown as S;
+    const animate = animator(smooth, duration);
+    const animateAxis = animator(smooth && axesDrawn, duration);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const fade = (s: d3.Selection<any, any, any, any>) =>
       fadeIn(s, smooth, duration);
@@ -145,7 +143,7 @@ const scatterPlot: ChartFactory<Point[], ScatterOptions> = ({
       .attr("x", (m) => x(m.p.x))
       .attr("y", (m) => y(m.p.y));
 
-    drawPointAxes(xAxis, yAxis, scales, opts, axesDrawn ? animate : (s) => s);
+    drawPointAxes(xAxis, yAxis, scales, opts, animateAxis);
     if (data.length) axesDrawn = true;
   }
 
