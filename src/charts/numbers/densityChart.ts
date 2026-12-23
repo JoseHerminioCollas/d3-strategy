@@ -3,6 +3,7 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat } from "@charts/format";
 import { animator } from "@charts/motion";
+import { tickCount, xTickSpacing } from "@charts/labelParts";
 
 /** The number of points the curve is drawn through. */
 const samples = 100;
@@ -136,8 +137,12 @@ const densityChart: ChartFactory<number[]> = ({
       .attr("x1", (v) => x(v))
       .attr("x2", (v) => x(v));
 
+    const xTicks = tickCount(x, xTickSpacing);
     animate(xAxis).call(
-      d3.axisBottom(x).tickFormat(numberFormat(x, opts.locale)),
+      d3
+        .axisBottom(x)
+        .ticks(xTicks)
+        .tickFormat(numberFormat(x, opts.locale, xTicks)),
     );
   }
 

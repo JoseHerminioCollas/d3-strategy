@@ -3,7 +3,12 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat, valueFormat } from "@charts/format";
 import { animator, fadeIn, fadeName } from "@charts/motion";
-import { drawKey, seriesColor } from "@charts/labelParts";
+import {
+  drawKey,
+  seriesColor,
+  tickCount,
+  yTickSpacing,
+} from "@charts/labelParts";
 import { bandX } from "./seriesParts";
 import type { Series } from "@charts/shapes";
 
@@ -134,8 +139,12 @@ const groupedBar: ChartFactory<Series> = ({ width, height, ...initial }) => {
     animateAxis(xAxis)
       .attr("transform", `translate(0,${y(0)})`)
       .call(axis);
+    const yTicks = tickCount(y, yTickSpacing);
     animateAxis(yAxis).call(
-      d3.axisLeft(y).tickFormat(numberFormat(y, opts.locale)),
+      d3
+        .axisLeft(y)
+        .ticks(yTicks)
+        .tickFormat(numberFormat(y, opts.locale, yTicks)),
     );
     if (n) axesDrawn = true;
   }

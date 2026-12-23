@@ -3,6 +3,7 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat, valueFormat } from "@charts/format";
 import { animator } from "@charts/motion";
+import { tickCount, yTickSpacing } from "@charts/labelParts";
 
 /** The numbers a box plot draws, from one list of values. */
 type Summary = {
@@ -217,8 +218,12 @@ const boxPlot: ChartFactory<number[]> = ({ width, height, ...initial }) => {
       .attr("cx", mid)
       .attr("cy", (v) => y(v));
 
+    const yTicks = tickCount(y, yTickSpacing);
     animate(yAxis).call(
-      d3.axisLeft(y).tickFormat(numberFormat(y, opts.locale)),
+      d3
+        .axisLeft(y)
+        .ticks(yTicks)
+        .tickFormat(numberFormat(y, opts.locale, yTicks)),
     );
   }
 

@@ -56,6 +56,26 @@ export const lineHeight = (size = nameSize) => (size * 11) / 10;
 /** The least room, in pixels, for one date label on the x axis. */
 export const dateTickSpacing = tickSize * 7;
 
+/** The least room, in pixels, for one number on an x axis: about five digits. */
+export const xTickSpacing = tickSize * 5;
+
+/** The least room, in pixels, for one number on a y axis: about three lines. */
+export const yTickSpacing = tickSize * 3;
+
+/**
+ * How many ticks to ask D3 for along an axis: one per `spacing` pixels of
+ * its length, and never fewer than 2. Takes the length, or a scale to
+ * measure its range.
+ */
+export function tickCount(
+  along: number | { range(): number[] },
+  spacing: number,
+) {
+  const range = typeof along === "number" ? [0, along] : along.range();
+  const length = Math.abs(range[range.length - 1] - range[0]);
+  return Math.max(2, Math.floor(length / spacing));
+}
+
 /**
  * The tree as a d3 hierarchy, each leaf counted as 1, so a node's value is
  * the number of leaves under it. A root with no name and no children is

@@ -4,7 +4,7 @@ import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { dateFormat, numberFormat } from "@charts/format";
 import type { DatedValue } from "@charts/shapes";
 import { animator } from "@charts/motion";
-import { dateTickSpacing } from "@charts/labelParts";
+import { dateTickSpacing, tickCount, yTickSpacing } from "@charts/labelParts";
 
 const keyOf = (d: DatedValue) => d.date.getTime();
 
@@ -97,13 +97,16 @@ const areaChart: ChartFactory<DatedValue[]> = ({
     );
 
     // About one date per dateTickSpacing pixels, so the labels never touch.
-    const [x0, x1] = x.range();
-    const tickCount = Math.max(2, Math.floor((x1 - x0) / dateTickSpacing));
+    const dateTicks = tickCount(x, dateTickSpacing);
     animate(xAxis).call(
-      d3.axisBottom(x).ticks(tickCount).tickFormat(dateFormat(opts.locale)),
+      d3.axisBottom(x).ticks(dateTicks).tickFormat(dateFormat(opts.locale)),
     );
+    const yTicks = tickCount(y, yTickSpacing);
     animate(yAxis).call(
-      d3.axisLeft(y).tickFormat(numberFormat(y, opts.locale)),
+      d3
+        .axisLeft(y)
+        .ticks(yTicks)
+        .tickFormat(numberFormat(y, opts.locale, yTicks)),
     );
   }
 

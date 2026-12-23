@@ -151,6 +151,7 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat } from "@charts/format";
 import { animator } from "@charts/motion";
+import { tickCount, xTickSpacing, yTickSpacing } from "@charts/labelParts";
 
 type HistogramOptions = ChartOptions & {
   /** Approximate number of bins. */
@@ -243,11 +244,19 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
       .attr("y", (d) => y(d.length))
       .attr("height", (d) => y(0) - y(d.length));
 
+    const xTicks = tickCount(x, xTickSpacing);
     animate(xAxis).call(
-      d3.axisBottom(x).tickFormat(numberFormat(x, opts.locale)),
+      d3
+        .axisBottom(x)
+        .ticks(xTicks)
+        .tickFormat(numberFormat(x, opts.locale, xTicks)),
     );
+    const yTicks = tickCount(y, yTickSpacing);
     animate(yAxis).call(
-      d3.axisLeft(y).tickFormat(numberFormat(y, opts.locale)),
+      d3
+        .axisLeft(y)
+        .ticks(yTicks)
+        .tickFormat(numberFormat(y, opts.locale, yTicks)),
     );
   }
 

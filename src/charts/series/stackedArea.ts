@@ -3,7 +3,12 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat } from "@charts/format";
 import { animator, fadeIn, fadeName } from "@charts/motion";
-import { drawKey, seriesColor } from "@charts/labelParts";
+import {
+  drawKey,
+  seriesColor,
+  tickCount,
+  yTickSpacing,
+} from "@charts/labelParts";
 import { lineX } from "./seriesParts";
 import type { Series } from "@charts/shapes";
 
@@ -121,8 +126,12 @@ const stackedArea: ChartFactory<Series, StackedAreaOptions> = ({
     if (wiggle) {
       yAxis.selectAll("*").remove();
     } else {
+      const yTicks = tickCount(y, yTickSpacing);
       animateAxis(yAxis).call(
-        d3.axisLeft(y).tickFormat(numberFormat(y, opts.locale)),
+        d3
+          .axisLeft(y)
+          .ticks(yTicks)
+          .tickFormat(numberFormat(y, opts.locale, yTicks)),
       );
     }
     if (n) axesDrawn = true;

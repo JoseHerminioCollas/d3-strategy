@@ -9,6 +9,17 @@ import type { RecordField, RecordRow } from "@charts/shapes";
 export const titleLines = (field: RecordField) =>
   field.unit ? [field.name, field.unit] : [field.name];
 
+/**
+ * The ways a field's title can be written, longest first: name and unit;
+ * a word a line, then the unit; a word a line, with the unit left to the
+ * hover text. A chart takes the first that leaves it enough room.
+ */
+export const titleStyles: ((field: RecordField) => string[])[] = [
+  titleLines,
+  (field) => [...field.name.split(" "), ...(field.unit ? [field.unit] : [])],
+  (field) => field.name.split(" "),
+];
+
 /** A row's hover text: its label, then each field's value, a line each. */
 export const rowTitle = (
   row: RecordRow,

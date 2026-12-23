@@ -5,6 +5,7 @@
 import * as d3 from "d3";
 import { numberFormat, valueFormat } from "@charts/format";
 import type { Point } from "@charts/shapes";
+import { tickCount, xTickSpacing, yTickSpacing } from "@charts/labelParts";
 
 /** Options every points chart takes. */
 export type PointsOptions = {
@@ -111,9 +112,6 @@ function logFormat(
   return (value: d3.NumberValue) => (shown(value) ? format(+value) : "");
 }
 
-/** Ticks on each axis, about. */
-const tickCount = 5;
-
 /**
  * Draws a bottom x axis and a left y axis along the plot's edges. The x
  * title, if any, is written under the numbers at the right end; the y
@@ -132,11 +130,18 @@ export function drawPointAxes(
   const { locale, xLabel, yLabel } = options;
   xAxis.attr("transform", `translate(0,${box.bottom})`);
   yAxis.attr("transform", `translate(${box.left},0)`);
+  const xTicks = tickCount(x, xTickSpacing);
+  const yTicks = tickCount(y, yTickSpacing);
   const xFormat =
-    "base" in x ? logFormat(x, tickCount, locale) : numberFormat(x, locale);
-  animate(xAxis).call(d3.axisBottom(x).ticks(tickCount).tickFormat(xFormat));
+    "base" in x
+      ? logFormat(x, xTicks, locale)
+      : numberFormat(x, locale, xTicks);
+  animate(xAxis).call(d3.axisBottom(x).ticks(xTicks).tickFormat(xFormat));
   animate(yAxis).call(
-    d3.axisLeft(y).ticks(tickCount).tickFormat(numberFormat(y, locale)),
+    d3
+      .axisLeft(y)
+      .ticks(yTicks)
+      .tickFormat(numberFormat(y, locale, yTicks)),
   );
   // The titles are children of the axes' groups, which D3's axis leaves
   // alone: it only draws the ticks and the axis line.

@@ -1,4 +1,5 @@
 // src/tests/histogram.test.ts
+import * as d3 from "d3";
 import histogram from "@charts/numbers/histogram";
 import { describeChartContract } from "./chartContract";
 import { histogramOptions } from "./options";
@@ -75,4 +76,17 @@ test("ends the last bin at the largest value's nice tick, not past it", () => {
   );
   expect(ticks).toContain("100");
   expect(ticks).not.toContain("120");
+});
+
+test("a shorter axis has fewer ticks, so its numbers keep their room", () => {
+  const data = d3.range(200).map((i) => (i * 37) % 101);
+  const ticksAt = (height: number) => {
+    const chart = histogram({ width: 300, height, ...histogramOptions });
+    chart.update(data);
+    const axes = chart.querySelectorAll("svg > g");
+    return Array.from(axes, (g) => g.querySelectorAll(".tick").length);
+  };
+  const tall = ticksAt(600);
+  const short = ticksAt(180);
+  expect(Math.max(...short)).toBeLessThan(Math.max(...tall));
 });

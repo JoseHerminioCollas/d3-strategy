@@ -418,8 +418,10 @@
   stroke: currentcolor;
   stroke-width: 1;
 }
-/* A bubble's label reads over the smaller bubbles drawn on it. */
-.chart .point-label {
+/* A bubble's label reads over the smaller bubbles drawn on it, and a
+   parallel coordinates axis's numbers over the lines crossing them. */
+.chart .point-label,
+.chart .pc-ticks .tick text {
   paint-order: stroke;
   stroke: var(--chart-background);
   stroke-width: 3;

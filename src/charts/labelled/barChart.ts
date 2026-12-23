@@ -4,7 +4,13 @@ import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat, valueFormat } from "@charts/format";
 import type { LabelledValue } from "@charts/shapes";
 import { animator } from "@charts/motion";
-import { textWidthAt, tickSize, valueSize } from "@charts/labelParts";
+import {
+  textWidthAt,
+  tickCount,
+  tickSize,
+  valueSize,
+  yTickSpacing,
+} from "@charts/labelParts";
 
 /** The least space between two axis labels. */
 const labelGap = 4;
@@ -131,8 +137,12 @@ const barChart: ChartFactory<LabelledValue[]> = ({
           .tickSizeOuter(0)
           .tickValues(x.domain().filter((_, i) => i % every === 0)),
       );
+    const yTicks = tickCount(y, yTickSpacing);
     animateAxis(yAxis).call(
-      d3.axisLeft(y).tickFormat(numberFormat(y, opts.locale)),
+      d3
+        .axisLeft(y)
+        .ticks(yTicks)
+        .tickFormat(numberFormat(y, opts.locale, yTicks)),
     );
     if (data.length) axesDrawn = true;
   }

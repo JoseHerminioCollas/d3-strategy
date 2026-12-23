@@ -8,6 +8,8 @@ import {
   seriesColor,
   spreadApart,
   textWidth,
+  tickCount,
+  yTickSpacing,
 } from "@charts/labelParts";
 import { lineX, xLabels } from "./seriesParts";
 import type { Series, SeriesLine } from "@charts/shapes";
@@ -169,8 +171,12 @@ const multiLine: ChartFactory<Series> = ({ width, height, ...initial }) => {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     animateAxis(xAxis).call(x.axis as d3.Axis<any>);
+    const yTicks = tickCount(y, yTickSpacing);
     animateAxis(yAxis).call(
-      d3.axisLeft(y).tickFormat(numberFormat(y, opts.locale)),
+      d3
+        .axisLeft(y)
+        .ticks(yTicks)
+        .tickFormat(numberFormat(y, opts.locale, yTicks)),
     );
     if (n) axesDrawn = true;
   }

@@ -3,7 +3,12 @@
 import * as d3 from "d3";
 import { dateFormat } from "@charts/format";
 import type { Series } from "@charts/shapes";
-import { dateTickSpacing, textWidthAt, tickSize } from "@charts/labelParts";
+import {
+  dateTickSpacing,
+  textWidthAt,
+  tickCount,
+  tickSize,
+} from "@charts/labelParts";
 
 /** Whether the series are over dates rather than categories. */
 export const isDated = (data: Series) => data.x[0] instanceof Date;
@@ -46,7 +51,7 @@ export function lineX(
       .scaleTime()
       .domain(start && end ? [start, end] : [new Date(0), new Date(1)])
       .range([x0, x1]);
-    const ticks = Math.max(2, Math.floor((x1 - x0) / dateTickSpacing));
+    const ticks = tickCount(x1 - x0, dateTickSpacing);
     return {
       at: (i) => time(dates[i]),
       axis: d3.axisBottom(time).ticks(ticks).tickFormat(dateFormat(locale)),

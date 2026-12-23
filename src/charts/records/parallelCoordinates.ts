@@ -4,18 +4,26 @@ import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { numberFormat, valueFormat } from "@charts/format";
 import { animator, fadeIn, fadeName } from "@charts/motion";
 import type { RecordField, RecordRow, Records } from "@charts/shapes";
-import { fieldScale, rowTitle, titleLines } from "./recordsParts";
+import { fieldScale, rowTitle, titleStyles } from "./recordsParts";
 import {
   lineHeight,
   seriesColor,
   spreadApart,
   textWidth,
   textWidthAt,
+  tickCount,
   tickSize,
+  yTickSpacing,
 } from "@charts/labelParts";
 
 /** The height of a line of an axis title. */
 const titleLine = lineHeight();
+
+/**
+ * Titles are shortened (titleStyles) when written in full they would take
+ * more rows than this: each row costs the lines their height.
+ */
+const maxTitleRows = 2;
 
 /** Space between a title and the top of its axis. */
 const titleGap = 6;
@@ -93,46 +101,50 @@ const parallelCoordinates: ChartFactory<Records> = ({
     const rows = fieldCount ? data.rows : [];
 
     const y = data.fields.map((_, f) => fieldScale(rows, f));
-    const tickCount = Math.max(2, Math.floor((size.height - 2 * margin) / 50));
+    const yTicks = tickCount(size.height - 2 * margin, yTickSpacing);
 
-    // Room at the left for the first axis's numbers and half its title,
-    // and at the right for half the last title.
-    const halfTitle = (f: number) =>
-      data.fields[f]
-        ? (d3.max(titleLines(data.fields[f]), textWidth) ?? 0) / 2
-        : 0;
     const firstTicks = y[0]
-      ? y[0].ticks(tickCount).map(numberFormat(y[0], opts.locale))
+      ? y[0].ticks(yTicks).map(numberFormat(y[0], opts.locale, yTicks))
       : [];
-    const left =
-      margin +
-      Math.max(
-        halfTitle(0),
-        (d3.max(firstTicks, (t) => textWidthAt(t, tickSize)) ?? 0) + tickRoom,
-      );
-    const right = size.width - margin - halfTitle(fieldCount - 1);
-
-    // Names on the right, if the axes keep enough room beside them.
+    const tickWidth =
+      (d3.max(firstTicks, (t) => textWidthAt(t, tickSize)) ?? 0) + tickRoom;
     const nameRoom = (d3.max(rows, (r) => textWidth(r.label)) ?? 0) + nameGap;
-    const withNames =
-      rows.length > 0 &&
-      (size.width - margin - nameRoom - left) / Math.max(1, fieldCount - 1) >=
-        minAxisGap;
-    const x = d3
-      .scalePoint<number>()
-      .domain(d3.range(fieldCount))
-      .range([left, withNames ? size.width - margin - nameRoom : right]);
 
-    // Titles take turns on as many rows as it takes for the widest to fit
-    // between its neighbours on the same row.
-    const gap = fieldCount > 1 ? x.step() : Infinity;
-    const widest =
-      d3.max(data.fields, (f) => d3.max(titleLines(f), textWidth)) ?? 0;
-    const titleRows = Math.max(
-      1,
-      Math.min(fieldCount, Math.ceil((widest + titleSpace) / gap)),
-    );
-    const blockLines = d3.max(data.fields, (f) => titleLines(f).length) ?? 1;
+    // The axes and titles for one way of writing the titles (titleStyles).
+    function fit(style: (typeof titleStyles)[number]) {
+      const titles = data.fields.map(style);
+      // Room at the left for the first axis's numbers and half its title,
+      // and at the right for half the last title.
+      const halfTitle = (f: number) =>
+        titles[f] ? (d3.max(titles[f], textWidth) ?? 0) / 2 : 0;
+      const left = margin + Math.max(halfTitle(0), tickWidth);
+      const right = size.width - margin - halfTitle(fieldCount - 1);
+      // Names on the right, if the axes keep enough room beside them.
+      const withNames =
+        rows.length > 0 &&
+        (size.width - margin - nameRoom - left) / Math.max(1, fieldCount - 1) >=
+          minAxisGap;
+      const x = d3
+        .scalePoint<number>()
+        .domain(d3.range(fieldCount))
+        .range([left, withNames ? size.width - margin - nameRoom : right]);
+      // Titles take turns on as many rows as it takes for the widest to
+      // fit between its neighbours on the same row.
+      const gap = fieldCount > 1 ? x.step() : Infinity;
+      const widest = d3.max(titles, (t) => d3.max(t, textWidth)) ?? 0;
+      const titleRows = Math.max(
+        1,
+        Math.min(fieldCount, Math.ceil((widest + titleSpace) / gap)),
+      );
+      const blockLines = d3.max(titles, (t) => t.length) ?? 1;
+      return { titles, withNames, x, gap, titleRows, blockLines };
+    }
+    // The first style whose titles fit on maxTitleRows rows; failing
+    // that, the one whose titles take the least height.
+    const fits = titleStyles.map(fit);
+    const { titles, withNames, x, gap, titleRows, blockLines } =
+      fits.find((t) => t.titleRows <= maxTitleRows) ??
+      d3.least(fits, (t) => t.titleRows * t.blockLines)!;
     const top = margin + titleRows * blockLines * titleLine + titleGap;
     const bottom = Math.max(top, size.height - margin);
     y.forEach((s) => s.range([bottom, top]));
@@ -158,8 +170,8 @@ const parallelCoordinates: ChartFactory<Records> = ({
       const scale = y[a.f];
       const axis = d3
         .axisLeft(scale)
-        .ticks(tickCount)
-        .tickFormat(numberFormat(scale, opts.locale));
+        .ticks(yTicks)
+        .tickFormat(numberFormat(scale, opts.locale, yTicks));
       if (gap < minTickGap) axis.tickValues(scale.domain());
       animateAxis(ticks).call(axis);
     });
@@ -171,7 +183,7 @@ const parallelCoordinates: ChartFactory<Records> = ({
         return margin + row * blockLines * titleLine;
       })
       .selectAll("tspan")
-      .data((a) => titleLines(a.field))
+      .data((a) => titles[a.f])
       .join("tspan")
       .attr("x", 0)
       .attr("dy", (_, i) => (i ? titleLine : titleLine - 2))

@@ -114,3 +114,20 @@ test("puts titles on more rows when they are wider than the axes' spacing", () =
   expect(rowsOf(400)).toBe(1);
   expect(rowsOf(110)).toBeGreaterThan(1);
 });
+
+test("shortens the titles, units first, when in full they need more than 2 rows", () => {
+  const titlesAt = (width: number) => {
+    const chart = make(width);
+    chart.update(records);
+    return Array.from(chart.querySelectorAll("text.axis-title"), (t) =>
+      Array.from(t.querySelectorAll("tspan"), (s) => s.textContent),
+    );
+  };
+  const full = records.fields.map((f) =>
+    f.unit ? [f.name, f.unit] : [f.name],
+  );
+  expect(titlesAt(600)).toEqual(full);
+  const narrow = titlesAt(120).flat();
+  for (const f of records.fields)
+    if (f.unit) expect(narrow).not.toContain(f.unit);
+});

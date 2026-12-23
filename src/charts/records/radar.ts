@@ -11,7 +11,7 @@ import {
 } from "@charts/labelParts";
 import { animator, fadeIn, fadeName } from "@charts/motion";
 import type { RecordField, RecordRow, Records } from "@charts/shapes";
-import { fieldScale, rowTitle, titleLines } from "./recordsParts";
+import { fieldScale, rowTitle, titleLines, titleStyles } from "./recordsParts";
 
 /** The height of a line of a spoke's title. */
 const titleLine = lineHeight();
@@ -25,17 +25,6 @@ const keyGap = 8;
 /** The share of the radius left empty at the centre, so a field's
  * smallest value is still a point on its spoke, not the centre. */
 const hole = 0.15;
-
-/**
- * The ways a spoke's title can be written, longest first: name and unit;
- * a word a line, then the unit; a word a line, with the unit left to the
- * hover text.
- */
-const titleStyles: ((field: RecordField) => string[])[] = [
-  titleLines,
-  (field) => [...field.name.split(" "), ...(field.unit ? [field.unit] : [])],
-  (field) => field.name.split(" "),
-];
 
 /** A title style is used once the radar keeps this share of the room. */
 const enough = 0.6;
