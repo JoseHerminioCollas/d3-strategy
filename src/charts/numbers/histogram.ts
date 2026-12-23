@@ -87,7 +87,16 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
           .append("rect")
           .attr("class", "bin")
           .attr("y", y(0))
-          .attr("height", 0),
+          .attr("height", 0)
+          .call((r) => r.append("title")),
+      );
+    // Each bin's range and count as hover text.
+    const edge = numberFormat(x, opts.locale, opts.thresholds);
+    rects
+      .select("title")
+      .text(
+        (d) =>
+          `${edge(d.x0!)}–${edge(d.x1!)}: ${d.length} ${d.length === 1 ? "value" : "values"}`,
       );
 
     animate(rects)

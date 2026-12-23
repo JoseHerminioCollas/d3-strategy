@@ -698,3 +698,9 @@
   pointer-events: none;
   white-space: pre-line;
 }
+
+/* Line, time series and area: a see-through band per date, which takes
+   the pointer for that date's hover text (datedParts.ts). */
+.chart .date-band {
+  fill: transparent;
+}

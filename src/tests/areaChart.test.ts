@@ -103,3 +103,21 @@ describe("when the number of points changes", () => {
     expect(pathD(chart)).toBe(before);
   });
 });
+
+test("gives each date a band across the plot with its date and value as hover text", () => {
+  const chart = make();
+  chart.update(quality);
+  const bands = Array.from(chart.querySelectorAll("rect.date-band"));
+  expect(bands.map((b) => b.querySelector("title")!.textContent)).toEqual([
+    "Apr 18, 2017: 2.8",
+    "Apr 19, 2017: 2.9",
+    "Apr 20, 2017: 2.7",
+  ]);
+  // Side by side, covering the plot's width without gaps.
+  const edges = bands.map((b) => [
+    Number(b.getAttribute("x")),
+    Number(b.getAttribute("x")) + Number(b.getAttribute("width")),
+  ]);
+  expect(edges[0][1]).toBeCloseTo(edges[1][0]);
+  expect(edges[1][1]).toBeCloseTo(edges[2][0]);
+});

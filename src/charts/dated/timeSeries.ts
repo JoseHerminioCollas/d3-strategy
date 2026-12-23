@@ -3,6 +3,7 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { dateFormat, numberFormat } from "@charts/format";
 import type { DatedValue } from "@charts/shapes";
+import { drawDateBands } from "./datedParts";
 import { animator } from "@charts/motion";
 import { dateTickSpacing, tickCount, yTickSpacing } from "@charts/labelParts";
 
@@ -43,6 +44,7 @@ const timeSeries: ChartFactory<DatedValue[], TimeSeriesOptions> = ({
   const yAxis = svg.append("g");
   const lines = svg.append("g").attr("class", "lines");
   const points = svg.append("g").attr("class", "points");
+  const bands = svg.append("g");
 
   let size: ChartSize = { width, height };
   let opts: TimeSeriesOptions = initial;
@@ -115,6 +117,8 @@ const timeSeries: ChartFactory<DatedValue[], TimeSeriesOptions> = ({
       )
       .attr("d", shape);
     animate(marks).attr("transform", place);
+    // Each value's date and value as hover text, over the line.
+    drawDateBands(bands, sorted, x, y, opts.locale);
 
     // About one date per dateTickSpacing pixels, so the labels never touch.
     const dateTicks = tickCount(x, dateTickSpacing);

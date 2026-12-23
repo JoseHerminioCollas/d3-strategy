@@ -1,7 +1,7 @@
 // src/charts/labelled/radialBar.ts
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { numberFormat } from "@charts/format";
+import { numberFormat, valueFormat } from "@charts/format";
 import type { LabelledValue } from "@charts/shapes";
 import { animator } from "@charts/motion";
 
@@ -138,11 +138,15 @@ const radialBar: ChartFactory<LabelledValue[], RadialBarOptions> = ({
         enter
           .append("path")
           .attr("class", "radial-bar")
+          .call((p) => p.append("title"))
           .each(function (d) {
             // A new bar grows outward from the inner radius.
             drawn.set(this, { ...shape(d), outerRadius: inner });
           }),
       );
+    // Each bar's name and value as hover text.
+    const valueText = valueFormat(opts.locale);
+    paths.select("title").text((d) => `${d.label}: ${valueText(d.value)}`);
 
     if (smooth) {
       paths

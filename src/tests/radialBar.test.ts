@@ -93,3 +93,14 @@ test("draws value rings, with their values in the locale", () => {
   expect(values.length).toBeGreaterThan(0);
   expect(values).toContain("4.000");
 });
+
+test("gives each bar its name and value as hover text", () => {
+  const chart = make();
+  chart.update(fruit);
+  expect(
+    Array.from(
+      chart.querySelectorAll("path.radial-bar > title"),
+      (t) => t.textContent,
+    ),
+  ).toEqual(["Apples: 3", "Bananas: 5", "Cherries: 2"]);
+});

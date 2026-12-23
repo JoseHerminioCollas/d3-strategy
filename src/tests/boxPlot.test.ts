@@ -88,3 +88,21 @@ test("moves crowded values apart, keeping their order", () => {
   // The crowd stays centred on the median.
   expect((q3.y + q1.y) / 2).toBeCloseTo(median.y);
 });
+
+test("names the five numbers in the box's hover text, and each outlier", () => {
+  const chart = make();
+  // With 40 added: quartiles 3.25 and 7.75, written to one decimal place.
+  chart.update([...values, 40]);
+  expect(chart.querySelector("g.box-plot > title")!.textContent).toBe(
+    [
+      "Upper whisker: 9",
+      "Upper quartile: 7.8",
+      "Median: 5.5",
+      "Lower quartile: 3.3",
+      "Lower whisker: 1",
+    ].join("\n"),
+  );
+  expect(chart.querySelector("circle.outlier > title")!.textContent).toBe(
+    "Outlier: 40",
+  );
+});

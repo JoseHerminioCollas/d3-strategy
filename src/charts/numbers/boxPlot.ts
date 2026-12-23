@@ -26,6 +26,15 @@ const outlierRadius = 3;
 /** The values written beside the box, from top to bottom. */
 const written = ["hi", "q3", "median", "q1", "lo"] as const;
 
+/** What each written value is, in the box's hover text. */
+const statName: Record<(typeof written)[number], string> = {
+  hi: "Upper whisker",
+  q3: "Upper quartile",
+  median: "Median",
+  q1: "Lower quartile",
+  lo: "Lower whisker",
+};
+
 /** The least space between two written values' baselines. */
 const valueSpacing = 11;
 
@@ -141,6 +150,7 @@ const boxPlot: ChartFactory<number[]> = ({ width, height, ...initial }) => {
         g.append("line").attr("class", "whisker-cap hi");
         g.append("rect").attr("class", "box");
         g.append("line").attr("class", "median");
+        g.append("title");
         return g;
       });
 
@@ -168,8 +178,13 @@ const boxPlot: ChartFactory<number[]> = ({ width, height, ...initial }) => {
       .attr("y2", (s) => y(s.median));
 
     // The five numbers, each keyed by its name. A label moved away from its
-    // value has a line back to it.
+    // value has a line back to it. The box's hover text names them all.
     const format = valueFormat(opts.locale);
+    box
+      .select("title")
+      .text((s) =>
+        written.map((k) => `${statName[k]}: ${format(s[k])}`).join("\n"),
+      );
     const at = summary ? written.map((k) => y(summary[k])) : [];
     const placed = spread(at, valueSpacing);
     const right = mid + half;
@@ -212,8 +227,10 @@ const boxPlot: ChartFactory<number[]> = ({ width, height, ...initial }) => {
           .attr("class", "outlier")
           .attr("r", outlierRadius)
           .attr("cx", mid)
-          .attr("cy", (v) => y(v)),
+          .attr("cy", (v) => y(v))
+          .call((c) => c.append("title")),
       );
+    dots.select("title").text((v) => `Outlier: ${format(v)}`);
     animate(dots)
       .attr("cx", mid)
       .attr("cy", (v) => y(v));

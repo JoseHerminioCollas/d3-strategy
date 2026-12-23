@@ -80,3 +80,17 @@ test("draws the curve only over the data's range", () => {
   expect(axis[0]).toBe("0");
   expect(axis[axis.length - 1]).toBe("100");
 });
+
+test("gives the curve and each rug tick hover text", () => {
+  const chart = make();
+  chart.update(values);
+  expect(chart.querySelector("g.density-shape > title")!.textContent).toBe(
+    "9 values, from 1 to 5",
+  );
+  expect(
+    Array.from(
+      chart.querySelectorAll("line.rug-tick > title"),
+      (t) => t.textContent,
+    ),
+  ).toEqual(values.map(String));
+});

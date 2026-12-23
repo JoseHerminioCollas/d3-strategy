@@ -50,3 +50,14 @@ test("puts a lone value on the centre line", () => {
   chart.update([1, 50, 100]);
   expect(centres(chart).map((d) => d.y)).toEqual([150, 150, 150]);
 });
+
+test("gives each dot its value as hover text", () => {
+  const chart = make();
+  chart.update([1.5, 2, 30]);
+  expect(
+    Array.from(
+      chart.querySelectorAll("circle.point > title"),
+      (t) => t.textContent,
+    ),
+  ).toEqual(["1.5", "2", "30"]);
+});

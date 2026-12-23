@@ -1,7 +1,7 @@
 // src/charts/numbers/beeswarm.ts
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { numberFormat } from "@charts/format";
+import { numberFormat, valueFormat } from "@charts/format";
 import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
 import { tickCount, xTickSpacing } from "@charts/labelParts";
 
@@ -104,8 +104,12 @@ const beeswarm: ChartFactory<number[]> = ({ width, height, ...initial }) => {
           .attr("class", "point")
           .attr("r", dotRadius)
           .attr("transform", (_, i) => place(i))
+          .call((c) => c.append("title"))
           .call(fade),
       );
+    // Each dot's value as hover text.
+    const format = valueFormat(opts.locale);
+    circles.select("title").text((v) => format(v));
     animate(circles).attr("transform", (_, i) => place(i));
 
     const xTicks = tickCount(x, xTickSpacing);

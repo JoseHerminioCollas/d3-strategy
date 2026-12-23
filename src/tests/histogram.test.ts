@@ -90,3 +90,16 @@ test("a shorter axis has fewer ticks, so its numbers keep their room", () => {
   const short = ticksAt(180);
   expect(Math.max(...short)).toBeLessThan(Math.max(...tall));
 });
+
+test("gives each bin its range and count as hover text", () => {
+  const chart = histogram({ width: 300, height: 300, ...histogramOptions });
+  chart.update([1, 2, 2, 3, 8]);
+  const titles = Array.from(
+    chart.querySelectorAll("rect.bin > title"),
+    (t) => t.textContent,
+  );
+  expect(titles.length).toBeGreaterThan(0);
+  for (const t of titles) expect(t).toMatch(/^[\d.,-]+–[\d.,-]+: \d+ values?$/);
+  const counts = titles.map((t) => Number(/: (\d+)/.exec(t!)![1]));
+  expect(counts.reduce((a, b) => a + b, 0)).toBe(5);
+});

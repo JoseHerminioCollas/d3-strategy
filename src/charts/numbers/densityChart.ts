@@ -1,7 +1,7 @@
 // src/charts/numbers/densityChart.ts
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
-import { numberFormat } from "@charts/format";
+import { numberFormat, valueFormat } from "@charts/format";
 import { animator } from "@charts/motion";
 import { tickCount, xTickSpacing } from "@charts/labelParts";
 
@@ -116,8 +116,18 @@ const densityChart: ChartFactory<number[]> = ({
           .attr("class", "density-line")
           .attr("fill", "none")
           .attr("d", line);
+        g.append("title");
         return g;
       });
+    // The curve's hover text: how many values it is drawn from, and their
+    // range; each rug tick's, its value.
+    const format = valueFormat(opts.locale);
+    shapes
+      .select("title")
+      .text(
+        () =>
+          `${sorted.length} ${sorted.length === 1 ? "value" : "values"}, from ${format(lo)} to ${format(hi)}`,
+      );
     animate(shapes.select<SVGPathElement>("path.density")).attr("d", area);
     animate(shapes.select<SVGPathElement>("path.density-line")).attr("d", line);
 
@@ -131,8 +141,10 @@ const densityChart: ChartFactory<number[]> = ({
           .attr("class", "rug-tick")
           .attr("y2", rugLength)
           .attr("x1", (v) => x(v))
-          .attr("x2", (v) => x(v)),
+          .attr("x2", (v) => x(v))
+          .call((l) => l.append("title")),
       );
+    ticks.select("title").text((v) => format(v));
     animate(ticks)
       .attr("x1", (v) => x(v))
       .attr("x2", (v) => x(v));

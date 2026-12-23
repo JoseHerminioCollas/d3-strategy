@@ -3,6 +3,7 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { dateFormat, numberFormat } from "@charts/format";
 import type { DatedValue } from "@charts/shapes";
+import { drawDateBands } from "./datedParts";
 import { animator } from "@charts/motion";
 import { dateTickSpacing, tickCount, yTickSpacing } from "@charts/labelParts";
 
@@ -27,6 +28,7 @@ const areaChart: ChartFactory<DatedValue[]> = ({
   const areas = svg.append("g").attr("class", "areas");
   const xAxis = svg.append("g");
   const yAxis = svg.append("g");
+  const bands = svg.append("g");
 
   let size: ChartSize = { width, height };
   let opts: ChartOptions = initial;
@@ -95,6 +97,9 @@ const areaChart: ChartFactory<DatedValue[]> = ({
       "d",
       line,
     );
+
+    // Each value's date and value as hover text, over the area.
+    drawDateBands(bands, sorted, x, y, opts.locale);
 
     // About one date per dateTickSpacing pixels, so the labels never touch.
     const dateTicks = tickCount(x, dateTickSpacing);
