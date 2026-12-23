@@ -65,15 +65,29 @@ test("as a bubble chart, gives each point an area that grows with its size", () 
   expect(order).toEqual([...order].sort((a, b) => b - a));
 });
 
-test("as a bubble chart, writes a label only in a bubble wide enough", () => {
+test("as a bubble chart, writes a label in its bubble where it fits, else beside it", () => {
   const chart = make(true);
   chart.update(points);
-  const labels = Array.from(
-    chart.querySelectorAll("text.point-label"),
-    (t) => t.textContent,
-  );
-  expect(labels).toContain("Big");
-  expect(labels).not.toContain("Small");
+  const at = byLabel(chart);
+  const label = (name: string) =>
+    Array.from(chart.querySelectorAll("text.point-label")).find(
+      (t) => t.textContent === name,
+    )!;
+  const centre = (name: string) => [
+    Number(at[name].getAttribute("cx")),
+    Number(at[name].getAttribute("cy")),
+  ];
+  const textAt = (name: string) => [
+    Number(label(name).getAttribute("x")),
+    Number(label(name).getAttribute("y")),
+  ];
+  // "Big" fits in its bubble; "Small" is written beside its own.
+  expect(textAt("Big")).toEqual(centre("Big"));
+  expect(label("Small")).toBeDefined();
+  const [sx, sy] = textAt("Small");
+  const [cx, cy] = centre("Small");
+  const r = Number(at.Small.getAttribute("r"));
+  expect(Math.hypot(sx - cx, sy - cy)).toBeGreaterThan(r);
 });
 
 test("on a log x scale, spaces equal ratios equally", () => {

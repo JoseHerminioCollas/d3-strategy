@@ -10,7 +10,8 @@ import {
   type PointsOptions,
 } from "./pointsParts";
 import type { Point } from "@charts/shapes";
-import { textWidth } from "@charts/labelParts";
+import { nameSize, textWidthAt, tickSize } from "@charts/labelParts";
+import { type Box, overlaps, placeLabels, textBox } from "@charts/labels";
 
 type ScatterOptions = ChartOptions &
   PointsOptions & {
@@ -30,13 +31,25 @@ const bubbleShare = 0.1;
 /** Room kept between a label and its bubble's edge, on each side. */
 const labelPad = 2;
 
+/** Space between a bubble's edge and a label written beside it. */
+const labelGap = 3;
+
 type Mark = { p: Point; key: string };
+/** Where a bubble's label is drawn, from the bubble's middle. */
+type LabelPlace = {
+  dx: number;
+  dy: number;
+  anchor: "start" | "middle" | "end";
+};
 
 /**
  * Points on a plane against linear x and y axes, one dot each, with the
  * point's label and values as hover text. As a bubble chart (`sized`),
  * each point's area shows its size, the largest drawn first so smaller
- * ones stay on top, and a label is written in a bubble wide enough for it.
+ * ones stay on top. A bubble's label is written in it if it fits, else
+ * beside it, at the name size or smaller down to the tick size, clear of
+ * the labels of larger bubbles and of other bubbles' middles; one with no
+ * room is left to the hover text (labels.ts).
  * New points fade in; the axes appear in place on load.
  */
 const scatterPlot: ChartFactory<Point[], ScatterOptions> = ({
@@ -120,28 +133,94 @@ const scatterPlot: ChartFactory<Point[], ScatterOptions> = ({
       .attr("cy", (m) => y(m.p.y))
       .attr("r", (m) => radius(m.p));
 
-    // A bubble's label, where the bubble is wide enough for it.
-    const fits = (m: Mark) =>
-      sized &&
-      !!m.p.label &&
-      textWidth(m.p.label) + 2 * labelPad <= 2 * radius(m.p);
+    // Bubbles' labels, the largest bubbles' first: in the bubble if the
+    // label fits there, else beside it (labels.ts).
+    const labelled = sized ? marks.filter((m) => m.p.label) : [];
+    // A label beside a bubble stays in the plot; one in its bubble goes
+    // wherever the bubble does.
+    const [xa, xb] = x.range();
+    const [ya, yb] = y.range();
+    const inPlot = ([l, t, r, b]: Box) =>
+      l >= Math.min(xa, xb) &&
+      r <= Math.max(xa, xb) &&
+      t >= Math.min(ya, yb) &&
+      b <= Math.max(ya, yb);
+    const middles: Box[] = marks.map((m) => [
+      x(m.p.x) - dotRadius,
+      y(m.p.y) - dotRadius,
+      x(m.p.x) + dotRadius,
+      y(m.p.y) + dotRadius,
+    ]);
+    const placed = placeLabels(
+      labelled.map((m) => {
+        const r = radius(m.p);
+        const cx = x(m.p.x);
+        const cy = y(m.p.y);
+        const label = m.p.label!;
+        // Other bubbles' middles, which no label may cover.
+        const others = middles.filter((_, i) => marks[i] !== m);
+        return {
+          size: nameSize,
+          places: (fs: number) => {
+            const off = r + labelGap;
+            const beside: LabelPlace[] = [
+              { dx: off, dy: 0, anchor: "start" },
+              { dx: -off, dy: 0, anchor: "end" },
+              { dx: 0, dy: -off - fs / 2, anchor: "middle" },
+              { dx: 0, dy: off + fs / 2, anchor: "middle" },
+            ];
+            const inside =
+              textWidthAt(label, fs) + 2 * labelPad <= 2 * r &&
+              fs + 2 * labelPad <= 2 * r;
+            return [
+              ...(inside ? [{ dx: 0, dy: 0, anchor: "middle" } as const] : []),
+              ...beside,
+            ]
+              .map((place) => ({
+                box: textBox(
+                  cx + place.dx,
+                  cy + place.dy,
+                  label,
+                  fs,
+                  place.anchor,
+                ),
+                place,
+              }))
+              .filter(
+                ({ box, place }) =>
+                  (place.dx === 0 && place.dy === 0) || inPlot(box),
+              )
+              .filter(({ box }) => !others.some((o) => overlaps(o, box)));
+          },
+        };
+      }),
+      { minSize: tickSize },
+    );
+    const where = new Map(labelled.map((m, i) => [m, placed[i]]));
     const texts = labels
       .selectAll<SVGTextElement, Mark>("text")
-      .data(marks.filter(fits), (m) => m.key)
+      .data(
+        labelled.filter((m) => where.get(m)),
+        (m) => m.key,
+      )
       .join((enter) =>
         enter
           .append("text")
           .attr("class", "point-label")
-          .attr("text-anchor", "middle")
           .attr("dy", "0.35em")
-          .attr("x", (m) => x(m.p.x))
-          .attr("y", (m) => y(m.p.y))
+          .attr("x", (m) => x(m.p.x) + where.get(m)!.place.dx)
+          .attr("y", (m) => y(m.p.y) + where.get(m)!.place.dy)
           .call(fade),
       )
-      .text((m) => m.p.label!);
+      .text((m) => m.p.label!)
+      .attr("text-anchor", (m) => where.get(m)!.place.anchor)
+      .style("font-size", (m) => {
+        const size = where.get(m)!.size;
+        return size < nameSize ? `${size}px` : null;
+      });
     animate(texts)
-      .attr("x", (m) => x(m.p.x))
-      .attr("y", (m) => y(m.p.y));
+      .attr("x", (m) => x(m.p.x) + where.get(m)!.place.dx)
+      .attr("y", (m) => y(m.p.y) + where.get(m)!.place.dy);
 
     drawPointAxes(xAxis, yAxis, scales, opts, animateAxis);
     if (data.length) axesDrawn = true;
