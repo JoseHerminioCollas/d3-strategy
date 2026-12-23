@@ -49,6 +49,29 @@ export function firstFit<T>(
   return null;
 }
 
+/**
+ * `text` over as few lines as fit `width` at `size`, words kept whole and
+ * in order; null if a word alone is wider.
+ */
+export function wrapWords(
+  text: string,
+  width: number,
+  size: number,
+): string[] | null {
+  const lines: string[] = [];
+  for (const word of text.split(/\s+/)) {
+    const last = lines.at(-1);
+    if (last !== undefined && textWidthAt(`${last} ${word}`, size) <= width) {
+      lines[lines.length - 1] = `${last} ${word}`;
+    } else if (textWidthAt(word, size) <= width) {
+      lines.push(word);
+    } else {
+      return null;
+    }
+  }
+  return lines;
+}
+
 /** One label to place, and where it may go. */
 export type LabelRequest<P> = {
   /** Its size when there is room: the name or value size. */

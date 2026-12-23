@@ -8,7 +8,6 @@ import {
   nodeKey,
   nodeTitle,
   textWidthAt,
-  tickSize,
   toHierarchy,
 } from "@charts/labelParts";
 import { type Box, placeLabels, textBox } from "@charts/labels";
@@ -37,13 +36,6 @@ const nameGap = 5;
 const nameFill = 0.9;
 
 /**
- * A name moved off its side, or made smaller than the tree's names, to
- * make room, is no smaller than this, the tick size (or the tree's own
- * size, if smaller): rather hidden than tiny.
- */
-const minMovedSize = tickSize;
-
-/**
  * A tree drawn left to right: the root on the left, each level of children
  * a column further right, joined by curved links. A parent's name is
  * written left of its dot, a leaf's to the right. Room for the longest
@@ -51,7 +43,7 @@ const minMovedSize = tickSize;
  * when the nodes in a column are too close for them. A parent's name may
  * cross the links to its left; its halo keeps it readable. A name that
  * would run into another node or name, in a narrow chart, is moved above
- * or below its dot, or made smaller down to minMovedSize, or else hidden
+ * or below its dot, or made smaller down to minTextSize, or else hidden
  * (labels.ts); its hover text still gives it. With `layout: "cluster"` it is a dendrogram.
  */
 const tidyTree: ChartFactory<TreeNode, TidyTreeOptions> = ({
@@ -170,7 +162,6 @@ const tidyTree: ChartFactory<TreeNode, TidyTreeOptions> = ({
       })),
       {
         taken: dots,
-        minSize: Math.min(fontSize, minMovedSize),
         // The whole chart, in the plot's coordinates.
         bounds: [
           -margin - left,

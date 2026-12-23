@@ -3,7 +3,7 @@ import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { changedTree, emptyTree, tree } from "./trees";
 import { datasets } from "../presets";
-import { tickSize } from "@charts/labelParts";
+import { minTextSize } from "@charts/labelParts";
 import type { TreeNode } from "@charts/shapes";
 
 describeChartContract(
@@ -99,7 +99,7 @@ test("runs a shallow leaf's segment out to the edge", () => {
   expect(outer("Bacteria")).toBeCloseTo(outer("Bats"), 0);
 });
 
-test("a name that doesn't fit at the name size is written smaller, not below the tick size", () => {
+test("a name that doesn't fit at the name size is written smaller, not below the smallest text size", () => {
   const chart = sunburst({ width: 360, height: 360, ...testOptions });
   chart.update(datasets.d3Tree.data as TreeNode);
   const names = Array.from(chart.querySelectorAll("text.segment-label"));
@@ -108,7 +108,7 @@ test("a name that doesn't fit at the name size is written smaller, not below the
   expect(smaller.length).toBeGreaterThan(0);
   for (const t of smaller)
     expect(parseFloat((t as SVGElement).style.fontSize)).toBeGreaterThanOrEqual(
-      tickSize,
+      minTextSize,
     );
   chart.destroy();
 });

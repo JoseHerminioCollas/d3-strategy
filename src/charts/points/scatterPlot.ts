@@ -10,7 +10,7 @@ import {
   type PointsOptions,
 } from "./pointsParts";
 import type { Point } from "@charts/shapes";
-import { nameSize, textWidthAt, tickSize } from "@charts/labelParts";
+import { nameSize, textWidthAt } from "@charts/labelParts";
 import { type Box, overlaps, placeLabels, textBox } from "@charts/labels";
 
 type ScatterOptions = ChartOptions &
@@ -47,7 +47,7 @@ type LabelPlace = {
  * point's label and values as hover text. As a bubble chart (`sized`),
  * each point's area shows its size, the largest drawn first so smaller
  * ones stay on top. A bubble's label is written in it if it fits, else
- * beside it, at the name size or smaller down to the tick size, clear of
+ * beside it, at the name size or smaller down to the smallest text, clear of
  * the labels of larger bubbles and of other bubbles' middles; one with no
  * room is left to the hover text (labels.ts).
  * New points fade in; the axes appear in place on load.
@@ -194,7 +194,6 @@ const scatterPlot: ChartFactory<Point[], ScatterOptions> = ({
           },
         };
       }),
-      { minSize: tickSize },
     );
     const where = new Map(labelled.map((m, i) => [m, placed[i]]));
     const texts = labels

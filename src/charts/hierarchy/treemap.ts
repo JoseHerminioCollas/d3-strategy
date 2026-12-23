@@ -8,7 +8,7 @@ import {
   nodeKey,
   nodeTitle,
   textWidthAt,
-  tickSize,
+  minTextSize,
   toHierarchy,
 } from "@charts/labelParts";
 import { firstFit } from "@charts/labels";
@@ -33,9 +33,10 @@ const nameRoom = Math.ceil(nameHeight(nameSize));
 
 /**
  * A name that doesn't fit at the name size is tried smaller, down to this
- * (the tick size), before it is hidden.
+ * (the smallest text), before it is hidden: a small name is better than
+ * none.
  */
-const minFitSize = tickSize;
+const minFitSize = minTextSize;
 
 /**
  * Every node as a box inside its parent's box, each leaf's area the same,

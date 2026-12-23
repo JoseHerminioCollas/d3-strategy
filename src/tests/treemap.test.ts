@@ -3,7 +3,7 @@ import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { datasets } from "../presets";
 import * as d3 from "d3";
-import { nameSize, tickSize } from "@charts/labelParts";
+import { minTextSize, nameSize } from "@charts/labelParts";
 import type { TreeNode } from "@charts/shapes";
 import { changedTree, emptyTree, tree } from "./trees";
 
@@ -138,7 +138,7 @@ describe("names in a crowded treemap", () => {
     chart.destroy();
   });
 
-  test("a name that doesn't fit at the name size is written smaller, not below the tick size", () => {
+  test("a name that doesn't fit at the name size is written smaller, not below the smallest text size", () => {
     const chart = drawn(300);
     const smaller = [...shown(chart, true), ...shown(chart, false)].filter(
       (t) => (t as SVGElement).style.fontSize,
@@ -147,7 +147,7 @@ describe("names in a crowded treemap", () => {
     for (const t of smaller)
       expect(
         parseFloat((t as SVGElement).style.fontSize),
-      ).toBeGreaterThanOrEqual(tickSize);
+      ).toBeGreaterThanOrEqual(minTextSize);
     chart.destroy();
   });
 });

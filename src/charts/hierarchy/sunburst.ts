@@ -10,10 +10,10 @@ import {
   nodeTitle,
   textWidth,
   textWidthAt,
-  tickSize,
+  minTextSize,
   toHierarchy,
 } from "@charts/labelParts";
-import { firstFit } from "@charts/labels";
+import { firstFit, wrapWords } from "@charts/labels";
 
 type Part = d3.HierarchyRectangularNode<TreeNode>;
 
@@ -27,9 +27,10 @@ type Segment = {
 
 /**
  * A name that doesn't fit at the name size is tried smaller, down to this
- * (the tick size), before it is hidden.
+ * (the smallest text), before it is hidden: a small name is better than
+ * none.
  */
-const minFitSize = tickSize;
+const minFitSize = minTextSize;
 
 /** Space at each end of a segment's name. */
 const inset = 3;
@@ -54,22 +55,6 @@ function linePath(radius: number, a0: number, a1: number, bottom: boolean) {
   return bottom
     ? `M${point(radius, a1)}A${radius},${radius} 0 ${large} 0 ${point(radius, a0)}`
     : `M${point(radius, a0)}A${radius},${radius} 0 ${large} 1 ${point(radius, a1)}`;
-}
-
-/** A name's lines at `size`, kept as words that fit in the given width. */
-function wrap(name: string, width: number, size: number): string[] | null {
-  const lines: string[] = [];
-  for (const word of name.split(/\s+/)) {
-    const last = lines.at(-1);
-    if (last !== undefined && textWidthAt(`${last} ${word}`, size) <= width) {
-      lines[lines.length - 1] = `${last} ${word}`;
-    } else if (textWidthAt(word, size) <= width) {
-      lines.push(word);
-    } else {
-      return null;
-    }
-  }
-  return lines;
 }
 
 const segmentOf = (p: Part): Segment => ({
@@ -242,7 +227,7 @@ const sunburst: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
       // Wrapped to the arc at the middle of the ring, then to the arc
       // nearest the centre, the shortest a line can have.
       for (const r of [(p.y0 + p.y1) / 2, p.y0 + line / 2]) {
-        const lines = wrap(name, (p.x1 - p.x0) * r - 2 * inset, size);
+        const lines = wrapWords(name, (p.x1 - p.x0) * r - 2 * inset, size);
         if (lines && fitsAlong(p, lines, size)) return { how: "along", lines };
       }
       return null;

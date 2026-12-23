@@ -3,7 +3,7 @@ import { describeChartContract } from "./chartContract";
 import { tidyTreeOptions } from "./options";
 import { changedTree, emptyTree, translateOf, tree } from "./trees";
 import { datasets } from "../presets";
-import { tickSize } from "@charts/labelParts";
+import { minTextSize, nameSize } from "@charts/labelParts";
 import { overlaps, textBox } from "@charts/labels";
 import type { TreeNode } from "@charts/shapes";
 
@@ -114,12 +114,12 @@ describe("names in a narrow tree", () => {
     chart.destroy();
   });
 
-  test("a name without room is hidden rather than made tiny", () => {
+  test("a name without room is made smaller, not below the smallest text size", () => {
     const chart = crowded();
     const all = names(chart);
-    expect(all.some((n) => !n.shown)).toBe(true);
+    expect(all.some((n) => n.shown && n.size < nameSize)).toBe(true);
     for (const n of all.filter((n) => n.shown))
-      expect(n.size).toBeGreaterThanOrEqual(tickSize);
+      expect(n.size).toBeGreaterThanOrEqual(minTextSize);
     chart.destroy();
   });
 });
