@@ -1,6 +1,10 @@
 import forceGraph from "@charts/graph/forceGraph";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
+import { datasets } from "../presets";
+import { nameSize } from "@charts/labelParts";
+import { overlaps, textBox } from "@charts/labels";
+import type { Graph } from "@charts/shapes";
 
 const graph = {
   nodes: [{ id: "a" }, { id: "b" }, { id: "c" }],
@@ -104,4 +108,51 @@ test("the simulation moves the nodes on its own ticks while running", async () =
     start,
   );
   chart.destroy();
+});
+
+describe("names in a crowded graph", () => {
+  // The D3 modules at the smallest chart size, where names collide.
+  const crowded = () => {
+    const chart = forceGraph({ width: 240, height: 240, ...testOptions });
+    chart.update(datasets.d3.data as Graph);
+    return chart;
+  };
+  const shownBoxes = (chart: Element) =>
+    Array.from(chart.querySelectorAll("g.node"), (g) => {
+      const t = g.querySelector("text")!;
+      if (t.getAttribute("display") === "none") return null;
+      const [x, y] = (g.getAttribute("transform") ?? "")
+        .match(/[-\d.]+/g)!
+        .map(Number);
+      return textBox(
+        x + Number(t.getAttribute("x")),
+        y + Number(t.getAttribute("y")),
+        t.textContent ?? "",
+        parseFloat(t.style.fontSize) || nameSize,
+        (t.getAttribute("text-anchor") ?? "start") as "start",
+      );
+    });
+
+  test("no two shown names overlap, and all stay in the chart", () => {
+    const chart = crowded();
+    const boxes = shownBoxes(chart).filter((b) => b !== null);
+    expect(boxes.length).toBeGreaterThan(0);
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++)
+        expect(overlaps(boxes[i], boxes[j])).toBe(false);
+      expect(boxes[i][0]).toBeGreaterThanOrEqual(0);
+      expect(boxes[i][2]).toBeLessThanOrEqual(240);
+    }
+    chart.destroy();
+  });
+
+  test("every node has hover text with its name, shown or not", () => {
+    const chart = crowded();
+    const titles = Array.from(
+      chart.querySelectorAll("g.node > title"),
+      (t) => t.textContent,
+    );
+    expect(titles).toEqual((datasets.d3.data as Graph).nodes.map((n) => n.id));
+    chart.destroy();
+  });
 });

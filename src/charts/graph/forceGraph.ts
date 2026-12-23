@@ -3,9 +3,12 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import type { Graph } from "@charts/shapes";
 import { nameSize, textWidth } from "@charts/labelParts";
+import { type Box, placeLabels, textBox } from "@charts/labels";
 
 type SimNode = d3.SimulationNodeDatum & { id: string };
 type SimLink = d3.SimulationLinkDatum<SimNode> & { key: string };
+/** Where a node's name is drawn, from its dot. */
+type NamePlace = { x: number; y: number; anchor: "start" | "middle" | "end" };
 
 /** Radius of a node's circle. */
 const nodeRadius = 6;
@@ -39,6 +42,12 @@ const staticTicks = 300;
  * With `duration` 0, the layout is computed at once and drawn in its final
  * state (rule 12). Otherwise the simulation runs and the graph settles
  * visibly. `destroy()` stops the simulation (rule 8).
+ *
+ * Names are written right of their dots while the graph moves. Once it
+ * settles, each takes the first place round its dot (right, left, above,
+ * below, then the corners) clear of the dots and the names already placed
+ * (labels.ts), nodes with the most links first, shrinking if it must; a
+ * name with no room is hidden, and its node's hover text still gives it.
  */
 const forceGraph: ChartFactory<Graph> = ({ width, height, ...initial }) => {
   const root = d3.create("div").attr("class", "chart").attr("role", "img");
@@ -67,7 +76,8 @@ const forceGraph: ChartFactory<Graph> = ({ width, height, ...initial }) => {
     .force("y", centerY)
     .force("labels", labelGap)
     .force("edges", edgeRoom)
-    .on("tick", draw);
+    .on("tick", draw)
+    .on("end", placeNames);
 
   let size: ChartSize = { width, height };
   let opts: ChartOptions = initial;
@@ -140,6 +150,80 @@ const forceGraph: ChartFactory<Graph> = ({ width, height, ...initial }) => {
     }
   }
 
+  /** Each node's name: right of its dot, at its full size, until placed. */
+  function resetNames() {
+    nodeGroup
+      .selectAll<SVGTextElement, SimNode>("g.node text")
+      .attr("x", nodeRadius + nameGap)
+      .attr("y", 0)
+      .attr("text-anchor", "start")
+      .style("font-size", null)
+      .attr("display", null);
+  }
+
+  /** Places the names round the settled nodes (labels.ts). */
+  function placeNames() {
+    if (destroyed) return;
+    const { margin } = opts;
+    const links = new Map<string, number>();
+    for (const l of link.links()) {
+      for (const end of [l.source, l.target] as SimNode[])
+        links.set(end.id, (links.get(end.id) ?? 0) + 1);
+    }
+    const order = [...nodes].sort(
+      (a, b) => (links.get(b.id) ?? 0) - (links.get(a.id) ?? 0),
+    );
+    const dots: Box[] = nodes.map((n) => [
+      (n.x ?? 0) - nodeRadius,
+      (n.y ?? 0) - nodeRadius,
+      (n.x ?? 0) + nodeRadius,
+      (n.y ?? 0) + nodeRadius,
+    ]);
+    const off = nodeRadius + nameGap;
+    const placed = placeLabels(
+      order.map((n) => ({
+        size: nameSize,
+        places: (fs: number) =>
+          (
+            [
+              { x: off, y: 0, anchor: "start" },
+              { x: -off, y: 0, anchor: "end" },
+              { x: 0, y: -off - fs / 2, anchor: "middle" },
+              { x: 0, y: off + fs / 2, anchor: "middle" },
+              { x: nodeRadius, y: -off - fs / 2, anchor: "start" },
+              { x: nodeRadius, y: off + fs / 2, anchor: "start" },
+              { x: -nodeRadius, y: -off - fs / 2, anchor: "end" },
+              { x: -nodeRadius, y: off + fs / 2, anchor: "end" },
+            ] as NamePlace[]
+          ).map((place) => ({
+            box: textBox(
+              (n.x ?? 0) + place.x,
+              (n.y ?? 0) + place.y,
+              n.id,
+              fs,
+              place.anchor,
+            ),
+            place,
+          })),
+      })),
+      {
+        taken: dots,
+        bounds: [margin, margin, size.width - margin, size.height - margin],
+      },
+    );
+    const fit = new Map(order.map((n, i) => [n, placed[i]]));
+    nodeGroup
+      .selectAll<SVGTextElement, SimNode>("g.node text")
+      .attr("x", (n) => fit.get(n)?.place.x ?? 0)
+      .attr("y", (n) => fit.get(n)?.place.y ?? 0)
+      .attr("text-anchor", (n) => fit.get(n)?.place.anchor ?? "start")
+      .style("font-size", (n) => {
+        const f = fit.get(n);
+        return f && f.size < nameSize ? `${f.size}px` : null;
+      })
+      .attr("display", (n) => (fit.get(n) ? null : "none"));
+  }
+
   /** Moves the elements to the nodes' current positions. */
   function draw() {
     const { margin } = opts;
@@ -197,6 +281,7 @@ const forceGraph: ChartFactory<Graph> = ({ width, height, ...initial }) => {
       .data(nodes, (d) => d.id)
       .join((enter) => {
         const g = enter.append("g").attr("class", "node");
+        g.append("title").text((d) => d.id);
         g.append("circle").attr("r", nodeRadius).attr("fill", "currentcolor");
         g.append("text")
           .attr("x", nodeRadius + nameGap)
@@ -209,15 +294,18 @@ const forceGraph: ChartFactory<Graph> = ({ width, height, ...initial }) => {
     const shape = JSON.stringify([[...ids], links.map((l) => l.key)]);
     if (shape === laidOut) {
       draw();
+      placeNames();
       return;
     }
     laidOut = shape;
 
     if (animated && opts.duration > 0) {
+      resetNames();
       simulation.alpha(1).restart();
     } else {
       simulation.stop().alpha(1).tick(staticTicks);
       draw();
+      placeNames();
     }
   }
 
@@ -246,11 +334,12 @@ const forceGraph: ChartFactory<Graph> = ({ width, height, ...initial }) => {
     layout();
     simulation.stop().alpha(settleAlpha).tick(staticTicks);
     draw();
+    placeNames();
   }
 
   function destroy() {
     destroyed = true;
-    simulation.stop().on("tick", null);
+    simulation.stop().on("tick", null).on("end", null);
     root.selectAll("*").interrupt();
   }
 
