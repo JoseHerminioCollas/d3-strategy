@@ -3,7 +3,7 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { fadeName } from "@charts/motion";
 import type { Geo } from "@charts/shapes";
-import { drawCountries } from "./geoParts";
+import { drawCountries, drawMapKey, mapKeyRoom } from "./geoParts";
 import { worldCountries } from "./worldMap";
 
 /** The outline of the whole globe, which the flat map is fitted to. */
@@ -13,8 +13,8 @@ const sphere: d3.GeoPermissibleObjects = { type: "Sphere" };
  * A world map with each country shaded light to dark in five levels by
  * its value, from the smallest to the largest; a country with no value is
  * left in the plain no-data color. The map (Natural Earth projection,
- * Antarctica left out) is the largest that fits inside the margin. Each
- * country has its name and value as hover text. Countries fade in when
+ * Antarctica left out) is the largest that fits inside the margin, above
+ * a key to the levels. Each country has its name and value as hover text. Countries fade in when
  * first drawn; new values change their level at once.
  */
 const choropleth: ChartFactory<Geo, ChartOptions> = ({
@@ -26,6 +26,7 @@ const choropleth: ChartFactory<Geo, ChartOptions> = ({
   const svg = root.append("svg");
   const outline = svg.append("path").attr("class", "geo-sphere");
   const shapes = svg.append("g").attr("class", "countries");
+  const key = svg.append("g");
   const projection = d3.geoNaturalEarth1();
   const path = d3.geoPath(projection);
 
@@ -47,7 +48,7 @@ const choropleth: ChartFactory<Geo, ChartOptions> = ({
       [margin, margin],
       [
         Math.max(margin + 1, size.width - margin),
-        Math.max(margin + 1, size.height - margin),
+        Math.max(margin + 1, size.height - margin - mapKeyRoom),
       ],
     ];
     // Fitted to the countries drawn, so the space Antarctica would take
@@ -72,6 +73,9 @@ const choropleth: ChartFactory<Geo, ChartOptions> = ({
       opts.duration,
       opts.locale,
     );
+    // Under the map's lowest edge, which is the margin's when the
+    // height limits the map, higher when the width does.
+    drawMapKey(key, data, size.width, path.bounds(sphere)[1][1], opts.locale);
     outline.attr("display", drawn ? null : "none");
   }
 

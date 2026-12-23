@@ -3,7 +3,7 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { fadeName } from "@charts/motion";
 import type { Geo } from "@charts/shapes";
-import { drawCountries } from "./geoParts";
+import { drawCountries, drawMapKey, mapKeyRoom } from "./geoParts";
 
 /** The outline of the globe. */
 const sphere: d3.GeoPermissibleObjects = { type: "Sphere" };
@@ -24,7 +24,8 @@ type GlobeOptions = ChartOptions & {
  * so that `center` faces the viewer: the half facing away is hidden. Each
  * country is shaded light to dark in five levels by its value, as in the
  * choropleth, with lines every 10° of latitude and longitude over the sea.
- * The globe is the largest circle that fits inside the margin. Each
+ * The globe is the largest circle that fits inside the margin, above a
+ * key to the levels. Each
  * country has its name and value as hover text; countries fade in when
  * first drawn.
  */
@@ -38,6 +39,7 @@ const globe: ChartFactory<Geo, GlobeOptions> = ({
   const sea = svg.append("path").attr("class", "geo-sphere");
   const lines = svg.append("path").attr("class", "graticule");
   const shapes = svg.append("g").attr("class", "countries");
+  const key = svg.append("g");
   const projection = d3.geoOrthographic();
   const path = d3.geoPath(projection);
 
@@ -61,7 +63,7 @@ const globe: ChartFactory<Geo, GlobeOptions> = ({
         [margin, margin],
         [
           Math.max(margin + 1, size.width - margin),
-          Math.max(margin + 1, size.height - margin),
+          Math.max(margin + 1, size.height - margin - mapKeyRoom),
         ],
       ],
       sphere,
@@ -81,6 +83,9 @@ const globe: ChartFactory<Geo, GlobeOptions> = ({
       opts.duration,
       opts.locale,
     );
+    // Under the map's lowest edge, which is the margin's when the
+    // height limits the map, higher when the width does.
+    drawMapKey(key, data, size.width, path.bounds(sphere)[1][1], opts.locale);
     sea.attr("display", drawn ? null : "none");
     lines.attr("display", drawn ? null : "none");
   }

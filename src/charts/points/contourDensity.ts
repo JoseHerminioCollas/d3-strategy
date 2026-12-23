@@ -2,9 +2,12 @@
 import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { animator, fadeIn, fadeName } from "@charts/motion";
+import { levelCount } from "@charts/labelParts";
 import {
   drawPointAxes,
+  drawPointKey,
   movePoints,
+  pointKeyRoom,
   pointKey,
   pointScales,
   pointTitle,
@@ -20,6 +23,12 @@ type ContourOptions = ChartOptions &
      * rounder contours (`d3.contourDensity`'s bandwidth).
      */
     bandwidth: number;
+    /**
+     * The words at the two ends of the key to the five levels, for the
+     * thinnest and the thickest, such as ["Sparser", "Denser"]: a contour
+     * level has no value of its own to show.
+     */
+    levelWords: [string, string];
   };
 
 /** Radius of a point's dot. */
@@ -27,9 +36,6 @@ const dotRadius = 1.5;
 
 /** The number of contour lines asked of `d3.contourDensity`. */
 const thresholds = 10;
-
-/** The number of colors the contours are shaded in (`--chart-level-*`). */
-const levels = 5;
 
 /** Charts on the page, so each one's clip path gets an id of its own. */
 let instances = 0;
@@ -39,7 +45,8 @@ type Mark = { p: Point; key: string };
 /**
  * Where points lie thickest: contours of their density, estimated with
  * `d3.contourDensity`, shaded from light to dark in five levels, over the
- * points as small dots with their values as hover text. The contours are
+ * points as small dots with their values as hover text, and a key to the
+ * levels, between `levelWords`, above the plot. The contours are
  * clipped to the plot. When the points move, the contours are drawn again
  * on every frame of the move; the axes appear in place on load.
  */
@@ -60,6 +67,7 @@ const contourDensity: ChartFactory<Point[], ContourOptions> = ({
     .attr("class", "contours")
     .attr("clip-path", `url(#${clipId})`);
   const dots = plot.append("g").attr("class", "points");
+  const key = svg.append("g");
 
   let size: ChartSize = { width, height };
   let opts: ContourOptions = initial;
@@ -85,7 +93,11 @@ const contourDensity: ChartFactory<Point[], ContourOptions> = ({
     const smooth = animated && duration > 0;
     const animateAxis = animator(smooth && axesDrawn, duration);
 
-    const scales = pointScales(data, { ...size, ...opts });
+    const scales = pointScales(data, {
+      ...size,
+      ...opts,
+      topRoom: pointKeyRoom,
+    });
     const { x, y, box } = scales;
     clip
       .attr("x", box.left)
@@ -126,7 +138,7 @@ const contourDensity: ChartFactory<Point[], ContourOptions> = ({
         .join("path")
         .attr("class", "contour")
         .attr("data-level", (_, i) =>
-          Math.min(levels, 1 + Math.floor((i * levels) / bands.length)),
+          Math.min(levelCount, 1 + Math.floor((i * levelCount) / bands.length)),
         )
         .attr("d", path);
       circles
@@ -140,6 +152,8 @@ const contourDensity: ChartFactory<Point[], ContourOptions> = ({
 
     drawPointAxes(xAxis, yAxis, scales, opts, animateAxis);
     if (data.length) axesDrawn = true;
+    drawPointKey(key, opts.levelWords, box);
+    key.attr("display", data.length ? null : "none");
   }
 
   function update(data: Point[], options?: ContourOptions) {

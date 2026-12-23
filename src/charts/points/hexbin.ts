@@ -3,11 +3,16 @@ import * as d3 from "d3";
 import { hexbin as d3Hexbin, type HexbinBin } from "d3-hexbin";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { animator, fadeIn, fadeName } from "@charts/motion";
+import { valueFormat } from "@charts/format";
+import { levelCount, type LevelStep } from "@charts/labelParts";
 import {
   drawPointAxes,
+  drawPointKey,
   movePoints,
+  pointKeyRoom,
   pointKey,
   pointScales,
+  pointWords,
   type Placed,
   type PointsOptions,
 } from "./pointsParts";
@@ -19,8 +24,39 @@ type HexbinOptions = ChartOptions &
     radius: number;
   };
 
-/** The number of colors the hexagons are shaded in (`--chart-level-*`). */
-const levels = 5;
+/** The most point names a hexagon's hover text lists. */
+const namesShown = 8;
+
+/** Up to this many points in the fullest hexagon, the key lists each count. */
+const fewCounts = 5;
+
+/**
+ * The key to the hexagons' levels. A drawn hexagon holds at least one
+ * point, so the key starts at 1. With few points in the fullest, the
+ * levels run from zero and some go unused, so the key gives a square per
+ * level used, with the counts it stands for ("1", "4–5"); otherwise five
+ * squares from 1 to the most.
+ */
+function countKey(
+  most: number,
+  level: (count: number) => number,
+  format: (n: number) => string,
+): [string, string] | LevelStep[] {
+  if (most > fewCounts) return ["1", format(most)];
+  const steps: { level: number; from: number; to: number }[] = [];
+  for (let n = 1; n <= most; n++) {
+    const last = steps[steps.length - 1];
+    if (last && last.level === level(n)) last.to = n;
+    else steps.push({ level: level(n), from: n, to: n });
+  }
+  return steps.map((st) => ({
+    level: st.level,
+    text:
+      st.from === st.to
+        ? format(st.from)
+        : `${format(st.from)}–${format(st.to)}`,
+  }));
+}
 
 /** Charts on the page, so each one's clip path gets an id of its own. */
 let instances = 0;
@@ -32,7 +68,9 @@ type Bin = HexbinBin<Placed>;
  * holding points shaded light to dark in five levels by how many it
  * holds, out of the most any holds, so the fullest are always darkest;
  * empty ones are not drawn. Each
- * hexagon has its count as hover text. The hexagons are clipped to the
+ * hexagon has its count as hover text, with the names of its points when
+ * they have labels, and a key above the plot, titled with what is counted
+ * (`pointNames`), gives the levels by count (countKey). The hexagons are clipped to the
  * plot. When the points move, the hexagons are counted again on every
  * frame of the move; the axes appear in place on load.
  */
@@ -52,6 +90,7 @@ const hexbin: ChartFactory<Point[], HexbinOptions> = ({
     .append("g")
     .attr("class", "hexes")
     .attr("clip-path", `url(#${clipId})`);
+  const key = svg.append("g");
 
   let size: ChartSize = { width, height };
   let opts: HexbinOptions = initial;
@@ -77,7 +116,11 @@ const hexbin: ChartFactory<Point[], HexbinOptions> = ({
     const smooth = animated && duration > 0;
     const animateAxis = animator(smooth && axesDrawn, duration);
 
-    const scales = pointScales(data, { ...size, ...opts });
+    const scales = pointScales(data, {
+      ...size,
+      ...opts,
+      topRoom: pointKeyRoom,
+    });
     const { x, y, box } = scales;
     clip
       .attr("x", box.left)
@@ -97,14 +140,30 @@ const hexbin: ChartFactory<Point[], HexbinOptions> = ({
         [box.right, box.bottom],
       ]);
     const hexagon = bins.hexagon();
+    const format = valueFormat(opts.locale);
+    key.attr("display", data.length ? null : "none");
+    const [one, several] = pointWords(opts);
+    const keyTitle = `${several[0].toUpperCase()}${several.slice(1)} per hexagon`;
     const draw = (places: Placed[]) => {
       const filled = bins(places);
+      // A bin holds the very places it was given, so each finds its point.
+      const index = new Map(places.map((p, i) => [p, i]));
+      const hover = (b: Bin) => {
+        const count = `${format(b.length)} ${b.length === 1 ? one : several}`;
+        const names = b
+          .map((p) => data[index.get(p)!]?.label)
+          .filter((n): n is string => !!n);
+        if (!names.length) return count;
+        const shown = names.slice(0, namesShown).join(", ");
+        const more = names.length - namesShown;
+        return `${count}: ${shown}${more > 0 ? ` and ${more} more` : ""}`;
+      };
       const most = d3.max(filled, (b) => b.length) ?? 1;
       const level = d3
         .scaleQuantize<number>()
         // From zero, so the fullest are darkest even when each holds one.
         .domain([0, most])
-        .range(d3.range(1, levels + 1));
+        .range(d3.range(1, levelCount + 1));
       // Joined by position, as the contours are: the hexagons are counted
       // again on every frame, and a resize moves every center, so the
       // elements are a pool, reused in order.
@@ -121,7 +180,8 @@ const hexbin: ChartFactory<Point[], HexbinOptions> = ({
         .attr("transform", (b) => `translate(${b.x},${b.y})`)
         .attr("data-level", (b) => level(b.length))
         .select("title")
-        .text((b) => (b.length === 1 ? "1 point" : `${b.length} points`));
+        .text(hover);
+      drawPointKey(key, countKey(most, level, format), box, keyTitle);
     };
     const first = !drawnAt.size;
     movePoints(plot, before, after, smooth ? duration : 0, draw);

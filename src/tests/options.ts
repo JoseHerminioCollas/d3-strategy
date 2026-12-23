@@ -71,6 +71,7 @@ export const contourOptions: OptionsOf<"contour"> = {
   ...testOptions,
   bandwidth: 18,
   xScale: "linear",
+  levelWords: ["Sparser", "Denser"],
 };
 
 export const heatmapOptions: OptionsOf<"heatmap"> = {

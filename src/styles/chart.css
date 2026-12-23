@@ -57,11 +57,13 @@
 }
 .chart .tick text,
 .chart .ring text,
-.chart .level-key text {
+.chart .level-key text,
+.chart .key-title {
   font-size: var(--chart-tick-size);
 }
 .chart .ring text,
-.chart .level-key text {
+.chart .level-key text,
+.chart .key-title {
   fill: var(--chart-text);
 }
 .chart .bar-value,

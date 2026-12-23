@@ -293,3 +293,50 @@ export function drawLevelKey(
     .text((t) => t[0]);
   return levelKeyWidth([low, high]);
 }
+
+/** One square of a key to a few levels: its level, and what it stands for. */
+export type LevelStep = { level: number; text: string };
+
+/** The width of the key `drawStepKey` draws for these steps. */
+export const stepKeyWidth = (steps: LevelStep[]) =>
+  d3.sum(
+    steps,
+    (st) => levelSwatch + levelGap + textWidthAt(st.text, tickSize),
+  ) +
+  Math.max(0, steps.length - 1) * 2 * levelGap;
+
+/**
+ * A key to the few levels a chart uses, when they are fewer than five: a
+ * square per step in its level's color, each with what it stands for
+ * after it, such as the counts 1 and 2. Drawn in `g` from x 0, its middle
+ * on y 0, like drawLevelKey, whose place it can take. Returns its width
+ * (`stepKeyWidth`).
+ */
+export function drawStepKey(
+  g: d3.Selection<SVGGElement, undefined, null, undefined>,
+  steps: LevelStep[],
+): number {
+  const xs: number[] = [];
+  let x = 0;
+  for (const st of steps) {
+    xs.push(x);
+    x += levelSwatch + levelGap + textWidthAt(st.text, tickSize) + 2 * levelGap;
+  }
+  g.attr("class", "level-key");
+  g.selectAll<SVGRectElement, LevelStep>("rect")
+    .data(steps)
+    .join("rect")
+    .attr("data-level", (st) => st.level)
+    .attr("x", (_, i) => xs[i])
+    .attr("y", -levelSwatch / 2)
+    .attr("width", levelSwatch)
+    .attr("height", levelSwatch);
+  g.selectAll<SVGTextElement, LevelStep>("text")
+    .data(steps)
+    .join("text")
+    .attr("x", (_, i) => xs[i] + levelSwatch + levelGap)
+    .attr("text-anchor", "start")
+    .attr("dy", "0.35em")
+    .text((st) => st.text);
+  return stepKeyWidth(steps);
+}

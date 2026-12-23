@@ -739,6 +739,7 @@ export const datasets = {
       xLabel: "Income per person (thousand US$)",
       yLabel: "Life expectancy (years)",
       sizeLabel: "Population (millions)",
+      pointNames: ["country", "countries"],
     },
     data: countries.map(
       ([label, x, y, size]): Point => ({ label, x, y, size }),
@@ -876,7 +877,13 @@ export const chartOptions: {
   scatter: { margin: 30, duration: 750, sized: false, xScale: "linear" },
   bubble: { margin: 30, duration: 750, sized: true, xScale: "linear" },
   voronoi: { margin: 30, duration: 750, xScale: "linear" },
-  contour: { margin: 30, duration: 750, bandwidth: 18, xScale: "linear" },
+  contour: {
+    margin: 30,
+    duration: 750,
+    bandwidth: 18,
+    xScale: "linear",
+    levelWords: ["Sparser", "Denser"],
+  },
   hexbin: { margin: 30, duration: 750, radius: 12, xScale: "linear" },
   heatmap: {
     margin: 10,

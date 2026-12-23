@@ -80,3 +80,88 @@ test("counts again when the points move", () => {
     .sort();
   expect(counts).toEqual(["10 points", "11 points"]);
 });
+
+const keyOf = (chart: Element) => {
+  const key = chart.querySelector("g.level-key")!;
+  return {
+    key,
+    levels: Array.from(key.querySelectorAll("rect"), (r) =>
+      r.getAttribute("data-level"),
+    ),
+    texts: Array.from(key.querySelectorAll("text"), (t) => t.textContent),
+  };
+};
+
+test("a key above the plot gives five levels, from 1 to the fullest", () => {
+  const chart = make();
+  chart.update(clumpAndOne);
+  const { key, levels, texts } = keyOf(chart);
+  expect(levels).toEqual(["1", "2", "3", "4", "5"]);
+  expect(texts).toEqual(["1", "20"]);
+  expect(chart.querySelector("text.key-title")!.textContent).toBe(
+    "Points per hexagon",
+  );
+  chart.update([]);
+  expect(key.parentElement!.getAttribute("display")).toBe("none");
+});
+
+test("with few points in the fullest, the key gives only the levels used, by count", () => {
+  const chart = make();
+  // Two hexagons of one point and one of two: counts 1 and 2 take levels
+  // 3 and 5, out of five from zero.
+  chart.update([
+    { x: 10, y: 10 },
+    { x: 10, y: 10 },
+    { x: 50, y: 50 },
+    { x: 90, y: 90 },
+  ]);
+  expect(keyOf(chart)).toMatchObject({ levels: ["3", "5"], texts: ["1", "2"] });
+  // Counts 4 and 5 share the darkest level.
+  chart.update([
+    ...Array.from({ length: 5 }, () => ({ x: 10, y: 10 })),
+    { x: 90, y: 90 },
+  ]);
+  expect(keyOf(chart)).toMatchObject({
+    levels: ["2", "3", "4", "5"],
+    texts: ["1", "2", "3", "4–5"],
+  });
+  // Each square matches the hexagons it names.
+  const hexLevel = (n: string) =>
+    hexes(chart)
+      .find((h) => h.querySelector("title")!.textContent!.startsWith(n))!
+      .getAttribute("data-level");
+  expect(hexLevel("1 point")).toBe("2");
+  expect(hexLevel("5 points")).toBe("5");
+});
+
+test("names what it counts, and the points in a hexagon, when they have names", () => {
+  const chart = hexbin({
+    width: 300,
+    height: 300,
+    ...hexbinOptions,
+    pointNames: ["country", "countries"],
+  });
+  chart.update([
+    { x: 10, y: 10, label: "Japan" },
+    { x: 10, y: 10, label: "Norway" },
+    { x: 90, y: 90, label: "Chad" },
+  ]);
+  expect(chart.querySelector("text.key-title")!.textContent).toBe(
+    "Countries per hexagon",
+  );
+  expect(
+    hexes(chart)
+      .map((h) => h.querySelector("title")!.textContent)
+      .sort(),
+  ).toEqual(["1 country: Chad", "2 countries: Japan, Norway"]);
+});
+
+test("lists at most eight names in a hexagon", () => {
+  const chart = make();
+  chart.update(
+    Array.from({ length: 11 }, (_, i) => ({ x: 10, y: 10, label: `P${i}` })),
+  );
+  expect(hexes(chart)[0].querySelector("title")!.textContent).toBe(
+    "11 points: P0, P1, P2, P3, P4, P5, P6, P7 and 3 more",
+  );
+});

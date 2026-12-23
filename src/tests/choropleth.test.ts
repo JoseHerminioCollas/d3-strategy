@@ -98,3 +98,22 @@ test("a resize during the fade-in leaves the countries fully shown", () => {
   chart.resize!({ width: 399, height: 249 });
   expect(opacities()).toEqual(new Set(["1"]));
 });
+
+test("a key under the map gives the five levels, smallest to largest value", () => {
+  const chart = make();
+  chart.update(geo);
+  const key = chart.querySelector("g.level-key")!;
+  expect(key.querySelectorAll("rect")).toHaveLength(5);
+  expect(
+    Array.from(key.querySelectorAll("text"), (t) => t.textContent),
+  ).toEqual(["54", "84 years"]);
+  const [x, y] = /translate\(([-\d.e]+),([-\d.e]+)\)/
+    .exec(key.getAttribute("transform")!)!
+    .slice(1)
+    .map(Number);
+  expect(x).toBeGreaterThan(0);
+  expect(y).toBeGreaterThan(200);
+  expect(y).toBeLessThan(250);
+  chart.update({ regions: [] });
+  expect(key.getAttribute("display")).toBe("none");
+});

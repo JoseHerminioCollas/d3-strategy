@@ -1,4 +1,5 @@
 import globe from "@charts/geo/globe";
+import { mapKeyRoom } from "@charts/geo/geoParts";
 import { worldCountries } from "@charts/geo/worldMap";
 import { describeChartContract } from "./chartContract";
 import { changedGeo, geo } from "./geo";
@@ -61,9 +62,13 @@ test("fits the globe as a circle inside the margin, with a graticule", () => {
     .match(/-?[\d.]+/g)!
     .map(Number);
   const ys = numbers.filter((_, i) => i % 2 === 1);
-  // The height limits the circle: it spans the height inside the margin.
+  // The height limits the circle: it spans the height inside the margin,
+  // above the key's line.
   expect(Math.min(...ys)).toBeCloseTo(globeOptions.margin, 0);
-  expect(Math.max(...ys)).toBeCloseTo(200 - globeOptions.margin, 0);
+  expect(Math.max(...ys)).toBeCloseTo(
+    200 - globeOptions.margin - mapKeyRoom,
+    0,
+  );
   expect(chart.querySelector("path.graticule")!.getAttribute("d")).toMatch(
     /^M/,
   );

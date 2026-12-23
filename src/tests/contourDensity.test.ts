@@ -1,5 +1,6 @@
 import contourDensity from "@charts/points/contourDensity";
 import type { Point } from "@charts/shapes";
+import { pointKeyRoom } from "@charts/points/pointsParts";
 import { describeChartContract } from "./chartContract";
 import { contourOptions } from "./options";
 import { movedPoints, points } from "./points";
@@ -71,7 +72,31 @@ test("titles the axes, and keeps the contours above the x title", () => {
     Array.from(chart.querySelectorAll("text.axis-title"), (t) => t.textContent),
   ).toEqual(["Across", "Up"]);
   const rect = chart.querySelector("clipPath rect")!;
-  expect(Number(rect.getAttribute("height"))).toBe(
-    300 - 2 * contourOptions.margin - 12,
+  // Less the x title's room under the plot and the key's line above it.
+  expect(Number(rect.getAttribute("height"))).toBeCloseTo(
+    300 - 2 * contourOptions.margin - 12 - pointKeyRoom,
   );
+});
+
+test("a key above the plot gives the five levels, between the level words", () => {
+  const chart = contourDensity({ width: 300, height: 300, ...contourOptions });
+  chart.update(clumps);
+  const key = chart.querySelector("g.level-key")!;
+  expect(key.querySelectorAll("rect")).toHaveLength(5);
+  expect(
+    Array.from(key.querySelectorAll("text"), (t) => t.textContent),
+  ).toEqual(["Sparser", "Denser"]);
+  const [, keyY] = /translate\(([-\d.e]+),([-\d.e]+)\)/
+    .exec(key.parentElement!.getAttribute("transform")!)!
+    .slice(1)
+    .map(Number);
+  const plotTop = Number(
+    chart.querySelector("clipPath rect")!.getAttribute("y"),
+  );
+  expect(keyY).toBeGreaterThan(0);
+  expect(keyY).toBeLessThan(plotTop);
+  // No title: the words say what the levels are.
+  expect(chart.querySelector("text.key-title")).toBeNull();
+  chart.update([]);
+  expect(key.parentElement!.getAttribute("display")).toBe("none");
 });

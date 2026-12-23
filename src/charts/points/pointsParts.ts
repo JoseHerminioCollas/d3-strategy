@@ -5,7 +5,15 @@
 import * as d3 from "d3";
 import { numberFormat, valueFormat } from "@charts/format";
 import type { Point } from "@charts/shapes";
-import { tickCount, xTickSpacing, yTickSpacing } from "@charts/labelParts";
+import {
+  drawLevelKey,
+  drawStepKey,
+  type LevelStep,
+  levelKeyRoom,
+  tickCount,
+  xTickSpacing,
+  yTickSpacing,
+} from "@charts/labelParts";
 
 /** Options every points chart takes. */
 export type PointsOptions = {
@@ -23,7 +31,19 @@ export type PointsOptions = {
   xLabel?: string;
   yLabel?: string;
   sizeLabel?: string;
+  /**
+   * What one point and several points are, such as ["country",
+   * "countries"], for charts that count them. Left out, they are points.
+   */
+  pointNames?: [string, string];
 };
+
+/** The words for one point and for several, by `pointNames`. */
+export const pointWords = (opts: PointsOptions): [string, string] =>
+  opts.pointNames ?? ["point", "points"];
+
+/** Space between a key's title and its squares. */
+const keyTitleGap = 8;
 
 /** The plot the scales fill, and how x is drawn. */
 type PlotOptions = PointsOptions & {
@@ -32,6 +52,8 @@ type PlotOptions = PointsOptions & {
   margin: number;
   /** Room kept inside the plot on every side, for marks near its edges. */
   inset?: number;
+  /** Extra room at the top, above the y title, as for a key. */
+  topRoom?: number;
 };
 
 /** Extra room under the x axis's numbers for its title. */
@@ -55,11 +77,19 @@ export type PlotBox = {
  */
 export function pointScales(
   data: Point[],
-  { width, height, margin, inset = 0, xScale, xLabel }: PlotOptions,
+  {
+    width,
+    height,
+    margin,
+    inset = 0,
+    topRoom = 0,
+    xScale,
+    xLabel,
+  }: PlotOptions,
 ) {
   const box: PlotBox = {
     left: margin,
-    top: margin,
+    top: margin + topRoom,
     right: Math.max(margin, width - margin),
     bottom: Math.max(margin, height - margin - (xLabel ? xTitleRoom : 0)),
   };
@@ -230,3 +260,48 @@ export function movePoints(
     .duration(duration)
     .tween("points", () => (t) => draw(between.map((f) => f(t) as Placed)));
 }
+
+/** The room at the top a points chart with a level key gives it. */
+export const pointKeyRoom = levelKeyRoom;
+
+/**
+ * A key to the shading levels on a line of its own above the y title, its
+ * right end over the plot's: the room `pointKeyRoom`, passed to
+ * pointScales as `topRoom`. Two ends give the five levels between them
+ * (drawLevelKey); a list of steps gives just those levels (drawStepKey).
+ * A `title`, such as "Countries per hexagon", is written before it.
+ */
+export function drawPointKey(
+  g: d3.Selection<SVGGElement, undefined, null, undefined>,
+  key: [string, string] | LevelStep[],
+  box: PlotBox,
+  title?: string,
+) {
+  const squares = g
+    .selectAll<SVGGElement, undefined>("g.level-key")
+    .data([undefined])
+    .join("g") as unknown as d3.Selection<
+    SVGGElement,
+    undefined,
+    null,
+    undefined
+  >;
+  const width = isSteps(key)
+    ? drawStepKey(squares, key)
+    : drawLevelKey(squares, key);
+  g.selectAll("text.key-title")
+    .data(title ? [title] : [])
+    .join("text")
+    .attr("class", "key-title")
+    .attr("text-anchor", "end")
+    .attr("x", -keyTitleGap)
+    .attr("dy", "0.35em")
+    .text((t) => t);
+  g.attr(
+    "transform",
+    `translate(${box.right - width},${box.top - 14 - levelKeyRoom})`,
+  );
+}
+
+const isSteps = (key: [string, string] | LevelStep[]): key is LevelStep[] =>
+  typeof key[0] === "object";
