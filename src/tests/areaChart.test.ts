@@ -63,8 +63,21 @@ test("draws values in date order whatever order they come in", () => {
 
 describe("when the number of points changes", () => {
   const four = [...quality, { date: day(21), value: 3.1 }];
-  const slow = () =>
-    areaChart({ width: 300, height: 300, ...testOptions, duration: 200 });
+  // These charts move, and jsdom can't run D3's transitions (it has no
+  // SVG transform lists), so each is destroyed after its test, which
+  // stops its transitions before they start.
+  const made: ReturnType<typeof areaChart>[] = [];
+  afterEach(() => made.splice(0).forEach((chart) => chart.destroy()));
+  const slow = () => {
+    const chart = areaChart({
+      width: 300,
+      height: 300,
+      ...testOptions,
+      duration: 200,
+    });
+    made.push(chart);
+    return chart;
+  };
   const pathD = (chart: Element) =>
     chart.querySelector("path.area")!.getAttribute("d");
   /** The path as drawn at once, with no transition. */

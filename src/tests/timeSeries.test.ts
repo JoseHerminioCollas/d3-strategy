@@ -82,13 +82,21 @@ test("writes fewer dates on a narrow chart, so they do not overlap", () => {
 
 describe("when the number of points changes", () => {
   const four = [...quality, { date: day(21), value: 3.1 }];
-  const slow = () =>
-    timeSeries({
+  // These charts move, and jsdom can't run D3's transitions (it has no
+  // SVG transform lists), so each is destroyed after its test, which
+  // stops its transitions before they start.
+  const made: ReturnType<typeof timeSeries>[] = [];
+  afterEach(() => made.splice(0).forEach((chart) => chart.destroy()));
+  const slow = () => {
+    const chart = timeSeries({
       width: 300,
       height: 300,
       ...timeSeriesOptions,
       duration: 200,
     });
+    made.push(chart);
+    return chart;
+  };
   const pathD = (chart: Element) =>
     chart.querySelector("path.line")!.getAttribute("d");
   /** The path as drawn at once, with no transition. */
