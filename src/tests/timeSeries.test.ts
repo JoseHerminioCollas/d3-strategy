@@ -79,3 +79,38 @@ test("writes fewer dates on a narrow chart, so they do not overlap", () => {
   expect(ticks(240)).toBeLessThanOrEqual(Math.floor((240 - 60) / 70) + 1);
   expect(ticks(600)).toBeGreaterThan(ticks(240));
 });
+
+describe("when the number of points changes", () => {
+  const four = [...quality, { date: day(21), value: 3.1 }];
+  const slow = () =>
+    timeSeries({
+      width: 300,
+      height: 300,
+      ...timeSeriesOptions,
+      duration: 200,
+    });
+  const pathD = (chart: Element) =>
+    chart.querySelector("path.line")!.getAttribute("d");
+  /** The path as drawn at once, with no transition. */
+  const drawn = (data: typeof quality) => {
+    const chart = timeSeries({ width: 300, height: 300, ...timeSeriesOptions });
+    chart.update(data);
+    return pathD(chart);
+  };
+  const raised = quality.map((d) => ({ ...d, value: d.value + 1 }));
+
+  test("the path is redrawn at once rather than blended", () => {
+    const chart = slow();
+    chart.update(quality);
+    chart.update(four);
+    expect(pathD(chart)).toBe(drawn(four));
+  });
+
+  test("with the same number of points, the path still moves", () => {
+    const chart = slow();
+    chart.update(quality);
+    const before = pathD(chart);
+    chart.update(raised);
+    expect(pathD(chart)).toBe(before);
+  });
+});

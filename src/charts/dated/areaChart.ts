@@ -34,6 +34,10 @@ const areaChart: ChartFactory<DatedValue[]> = ({
   let opts: ChartOptions = initial;
   let current: DatedValue[] = [];
   let destroyed = false;
+  // The number of points the drawn path has. A transition blends the old
+  // path into the new one point by point, which works only when the counts
+  // match: otherwise the path folds back on itself as it moves.
+  let pathPoints = 0;
 
   // Rule 4: new options replace the current ones as a whole.
   function setOptions(options: ChartOptions) {
@@ -82,8 +86,17 @@ const areaChart: ChartFactory<DatedValue[]> = ({
           .attr("d", line);
         return g;
       });
-    animate(shapes.select<SVGPathElement>("path.area")).attr("d", area);
-    animate(shapes.select<SVGPathElement>("path.area-line")).attr("d", line);
+    // A different number of points is redrawn at once, not blended; a
+    // move still running is stopped first, so it can't overwrite the path.
+    const samePoints = sorted.length === pathPoints;
+    pathPoints = sorted.length;
+    if (!samePoints) shapes.selectAll("path").interrupt();
+    const animatePath = animator(animated && samePoints, duration);
+    animatePath(shapes.select<SVGPathElement>("path.area")).attr("d", area);
+    animatePath(shapes.select<SVGPathElement>("path.area-line")).attr(
+      "d",
+      line,
+    );
 
     // About one date per tickSpacing pixels, so the labels never touch.
     const [x0, x1] = x.range();

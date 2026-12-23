@@ -60,3 +60,33 @@ test("draws values in date order whatever order they come in", () => {
     sorted.querySelector("path.area")!.getAttribute("d"),
   );
 });
+
+describe("when the number of points changes", () => {
+  const four = [...quality, { date: day(21), value: 3.1 }];
+  const slow = () =>
+    areaChart({ width: 300, height: 300, ...testOptions, duration: 200 });
+  const pathD = (chart: Element) =>
+    chart.querySelector("path.area")!.getAttribute("d");
+  /** The path as drawn at once, with no transition. */
+  const drawn = (data: typeof quality) => {
+    const chart = areaChart({ width: 300, height: 300, ...testOptions });
+    chart.update(data);
+    return pathD(chart);
+  };
+  const raised = quality.map((d) => ({ ...d, value: d.value + 1 }));
+
+  test("the path is redrawn at once rather than blended", () => {
+    const chart = slow();
+    chart.update(quality);
+    chart.update(four);
+    expect(pathD(chart)).toBe(drawn(four));
+  });
+
+  test("with the same number of points, the path still moves", () => {
+    const chart = slow();
+    chart.update(quality);
+    const before = pathD(chart);
+    chart.update(raised);
+    expect(pathD(chart)).toBe(before);
+  });
+});

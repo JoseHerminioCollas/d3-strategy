@@ -50,6 +50,10 @@ const timeSeries: ChartFactory<DatedValue[], TimeSeriesOptions> = ({
   let opts: TimeSeriesOptions = initial;
   let current: DatedValue[] = [];
   let destroyed = false;
+  // The number of points the drawn path has. A transition blends the old
+  // path into the new one point by point, which works only when the counts
+  // match: otherwise the path folds back on itself as it moves.
+  let pathPoints = 0;
 
   // Rule 4: new options replace the current ones as a whole.
   function setOptions(options: TimeSeriesOptions) {
@@ -94,7 +98,12 @@ const timeSeries: ChartFactory<DatedValue[], TimeSeriesOptions> = ({
           .attr("stroke", "currentcolor")
           .attr("d", (d) => line(d)),
       );
-    animate(paths).attr("d", (d) => line(d));
+    // A different number of points is redrawn at once, not blended; a
+    // move still running is stopped first, so it can't overwrite the path.
+    const samePoints = sorted.length === pathPoints;
+    pathPoints = sorted.length;
+    if (!samePoints) paths.interrupt();
+    animator(animated && samePoints, duration)(paths).attr("d", (d) => line(d));
 
     // One symbol per value, keyed by date, so a value keeps its node.
     const type = symbols[opts.symbol];
