@@ -823,7 +823,6 @@ export const sizes = {
   small: { label: "Small", size: { width: 240, height: 240 } },
   medium: { label: "Medium", size: { width: 360, height: 360 } },
   wide: { label: "Wide", size: { width: 600, height: 300 } },
-  large: { label: "Large", size: { width: 900, height: 600 } },
   // The height of the room between the header and the footer, measured
   // once the chart is in the page, at this size's shape: as wide as that
   // makes it, or the room's width if less.
