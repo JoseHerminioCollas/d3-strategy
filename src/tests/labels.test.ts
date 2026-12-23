@@ -1,6 +1,7 @@
 import { minTextSize, nameSize, textWidthAt } from "@charts/labelParts";
 import {
   type Box,
+  firstFit,
   type LabelRequest,
   overlaps,
   placeLabels,
@@ -82,4 +83,15 @@ test("no two shown labels overlap", () => {
     for (let j = i + 1; j < boxes.length; j++)
       expect(overlaps(boxes[i], boxes[j])).toBe(false);
   expect(boxes.length).toBeGreaterThan(0);
+});
+
+test("firstFit takes the largest size that fits, 1px at a time", () => {
+  const tried: number[] = [];
+  const found = firstFit(12, 9, (size) => {
+    tried.push(size);
+    return size <= 10 ? `at ${size}` : null;
+  });
+  expect(found).toEqual({ size: 10, fit: "at 10" });
+  expect(tried).toEqual([12, 11, 10]);
+  expect(firstFit(12, 11, () => null)).toBeNull();
 });

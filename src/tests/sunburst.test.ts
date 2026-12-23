@@ -2,6 +2,9 @@ import sunburst from "@charts/hierarchy/sunburst";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { changedTree, emptyTree, tree } from "./trees";
+import { datasets } from "../presets";
+import { tickSize } from "@charts/labelParts";
+import type { TreeNode } from "@charts/shapes";
 
 describeChartContract(
   "sunburst",
@@ -94,4 +97,39 @@ test("runs a shallow leaf's segment out to the edge", () => {
     return most;
   };
   expect(outer("Bacteria")).toBeCloseTo(outer("Bats"), 0);
+});
+
+test("a name that doesn't fit at the name size is written smaller, not below the tick size", () => {
+  const chart = sunburst({ width: 360, height: 360, ...testOptions });
+  chart.update(datasets.d3Tree.data as TreeNode);
+  const names = Array.from(chart.querySelectorAll("text.segment-label"));
+  const shown = names.filter((t) => t.getAttribute("display") !== "none");
+  const smaller = shown.filter((t) => (t as SVGElement).style.fontSize);
+  expect(smaller.length).toBeGreaterThan(0);
+  for (const t of smaller)
+    expect(parseFloat((t as SVGElement).style.fontSize)).toBeGreaterThanOrEqual(
+      tickSize,
+    );
+  chart.destroy();
+});
+
+test("a name along its ring is written on an arc of its own chart", () => {
+  const charts = [0, 1].map(() => {
+    const chart = sunburst({ width: 360, height: 360, ...testOptions });
+    chart.update(datasets.life.data as TreeNode);
+    return chart;
+  });
+  const [first, second] = charts.map((chart) =>
+    Array.from(chart.querySelectorAll("text.segment-label textPath")),
+  );
+  expect(first.length).toBeGreaterThan(0);
+  for (const tp of first) {
+    const id = tp.getAttribute("href")!.slice(1);
+    const arc = charts[0].querySelector(`defs path[id="${id}"]`);
+    expect(arc?.getAttribute("d")).toMatch(/^M.*A/);
+  }
+  // Two charts on one page don't share ids.
+  const ids = (list: Element[]) => list.map((tp) => tp.getAttribute("href"));
+  expect(ids(first).filter((id) => ids(second).includes(id))).toEqual([]);
+  charts.forEach((c) => c.destroy());
 });

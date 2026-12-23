@@ -32,6 +32,23 @@ export function textBox(
   return [left, y - size / 2, left + w, y + size / 2];
 }
 
+/**
+ * The first size, from `size` down 1px at a time to `minSize`, at which
+ * `tryAt` finds room (anything but null), with what it found; or null.
+ * The step every crowded label takes before it is hidden.
+ */
+export function firstFit<T>(
+  size: number,
+  minSize: number,
+  tryAt: (size: number) => T | null,
+): { size: number; fit: T } | null {
+  for (let s = size; s >= minSize; s--) {
+    const fit = tryAt(s);
+    if (fit !== null) return { size: s, fit };
+  }
+  return null;
+}
+
 /** One label to place, and where it may go. */
 export type LabelRequest<P> = {
   /** Its size when there is room: the name or value size. */
@@ -63,14 +80,18 @@ export function placeLabels<P>(
 ): Placed<P>[] {
   const used = [...taken];
   return labels.map(({ size, places }) => {
-    for (let s = size; s >= minSize; s--) {
-      for (const { box, place } of places(s)) {
-        if (bounds && !inside(box, bounds)) continue;
-        if (used.some((t) => overlaps(t, box))) continue;
-        used.push(box);
-        return { size: s, place };
-      }
-    }
-    return null;
+    const found = firstFit(
+      size,
+      minSize,
+      (s) =>
+        places(s).find(
+          ({ box }) =>
+            (!bounds || inside(box, bounds)) &&
+            !used.some((t) => overlaps(t, box)),
+        ) ?? null,
+    );
+    if (!found) return null;
+    used.push(found.fit.box);
+    return { size: found.size, place: found.fit.place };
   });
 }
