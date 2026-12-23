@@ -11,6 +11,7 @@ import {
   toHierarchy,
 } from "@charts/labelParts";
 import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
+import { type Box, placeLabels, textBox } from "@charts/labels";
 
 type Node = d3.HierarchyPointNode<TreeNode>;
 type Link = d3.HierarchyPointLink<TreeNode>;
@@ -38,10 +39,6 @@ const minTreeShare = 0.5;
 const maxStretch = 1.6;
 
 /** A placed name's box: left, top, right, bottom. */
-type Box = [number, number, number, number];
-
-const overlaps = (a: Box, b: Box) =>
-  a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
 /**
  * A tree drawn in a circle, or in an ellipse in a wide or tall box: the
@@ -208,29 +205,27 @@ const radialTree: ChartFactory<TreeNode> = ({ width, height, ...initial }) => {
       ];
     });
     const parents = (placed?.descendants() ?? []).filter((n) => n.children);
-    for (const n of parents) {
-      // Above the dot first, then below; the root's name only below.
-      const sides = n.parent ? [-1, 1] : [1];
-      let fitted: { size: number; side: number } | null = null;
-      for (let fs = nameSize; fs >= minNameSize && !fitted; fs--) {
-        for (const side of sides) {
-          const w = (textWidth(n.data.name) * fs) / nameSize;
-          const cy = py(n) + side * (dotRadius + nameGap + fs / 2);
-          const box: Box = [
-            px(n) - w / 2,
-            cy - fs / 2,
-            px(n) + w / 2,
-            cy + fs / 2,
-          ];
-          if (!taken.some((t) => overlaps(t, box))) {
-            taken.push(box);
-            fitted = { size: fs, side };
-            break;
-          }
-        }
-      }
-      parentFit.set(n, fitted);
-    }
+    const fits = placeLabels(
+      parents.map((n) => ({
+        size: nameSize,
+        // Above the dot first, then below; the root's name only below.
+        places: (fs: number) =>
+          (n.parent ? [-1, 1] : [1]).map((side) => ({
+            box: textBox(
+              px(n),
+              py(n) + side * (dotRadius + nameGap + fs / 2),
+              n.data.name,
+              fs,
+            ),
+            place: side,
+          })),
+      })),
+      { taken, minSize: minNameSize },
+    );
+    parents.forEach((n, i) => {
+      const fit = fits[i];
+      parentFit.set(n, fit && { size: fit.size, side: fit.place });
+    });
 
     const groups = nodes
       .selectAll<SVGGElement, Node>("g.tree-node")
