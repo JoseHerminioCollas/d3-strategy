@@ -10,7 +10,7 @@ import {
   type PointsOptions,
 } from "./pointsParts";
 import type { Point } from "@charts/shapes";
-import { nameSize, textWidthAt } from "@charts/labelParts";
+import { nameSize, tickSize, textWidthAt } from "@charts/labelParts";
 import { type Box, overlaps, placeLabels, textBox } from "@charts/labels";
 
 type ScatterOptions = ChartOptions &
@@ -34,6 +34,42 @@ const labelPad = 2;
 /** Space between a bubble's edge and a label written beside it. */
 const labelGap = 3;
 
+/** The room at the top a bubble chart gives its size key. */
+const sizeKeyRoom = 22;
+
+/** The largest and smallest radius of a size key's circle. */
+const keyRadius = 9;
+const keyRadiusMin = 2;
+
+/** Space after a key circle and its number, and between two of them. */
+const keyGap = 4;
+
+/**
+ * The values a size key shows, largest first: up to three round values
+ * (1, 2 or 5 times a power of ten), each with a quarter or less of the
+ * area of the one before, whose circles fit the key's line and can be
+ * seen.
+ */
+export function sizeKeyValues(
+  most: number,
+  radius: (value: number) => number,
+): number[] {
+  if (!(most > 0)) return [];
+  const round: number[] = [];
+  const top = Math.floor(Math.log10(most));
+  for (let k = top; k >= top - 4; k--)
+    for (const m of [5, 2, 1]) round.push(m * 10 ** k);
+  const fits = round.filter(
+    (v) => v <= most && radius(v) <= keyRadius && radius(v) >= keyRadiusMin,
+  );
+  const shown: number[] = [];
+  for (const v of fits) {
+    if (shown.length === 3) break;
+    if (!shown.length || v <= shown[shown.length - 1] / 4) shown.push(v);
+  }
+  return shown.reverse();
+}
+
 type Mark = { p: Point; key: string };
 /** Where a bubble's label is drawn, from the bubble's middle. */
 type LabelPlace = {
@@ -49,7 +85,9 @@ type LabelPlace = {
  * ones stay on top. A bubble's label is written in it if it fits, else
  * beside it, at the name size or smaller down to the smallest text, clear of
  * the labels of larger bubbles and of other bubbles' middles; one with no
- * room is left to the hover text (labels.ts).
+ * room is left to the hover text (labels.ts). A key above the plot,
+ * titled with `sizeLabel`, gives a few round sizes as circles at the
+ * same scale (sizeKeyValues), small enough for one line.
  * New points fade in; the axes appear in place on load.
  */
 const scatterPlot: ChartFactory<Point[], ScatterOptions> = ({
@@ -63,6 +101,7 @@ const scatterPlot: ChartFactory<Point[], ScatterOptions> = ({
   const yAxis = svg.append("g");
   const dots = svg.append("g").attr("class", "points");
   const labels = svg.append("g").attr("class", "point-labels");
+  const sizeKey = svg.append("g").attr("class", "size-key");
 
   let size: ChartSize = { width, height };
   let opts: ScatterOptions = initial;
@@ -102,10 +141,11 @@ const scatterPlot: ChartFactory<Point[], ScatterOptions> = ({
       ...size,
       margin,
       inset: largest,
+      topRoom: sized ? sizeKeyRoom : 0,
       xScale: opts.xScale,
       xLabel: opts.xLabel,
     });
-    const { x, y } = scales;
+    const { x, y, box } = scales;
 
     // Largest first, so the smaller bubbles are drawn over them.
     const marks: Mark[] = data
@@ -223,6 +263,51 @@ const scatterPlot: ChartFactory<Point[], ScatterOptions> = ({
 
     drawPointAxes(xAxis, yAxis, scales, opts, animateAxis);
     if (data.length) axesDrawn = true;
+
+    // The size key: round sizes as circles, smallest first, each with its
+    // number after it, after the title; its right end over the plot's.
+    // Round values have one significant digit, however small.
+    const format = new Intl.NumberFormat(opts.locale, {
+      maximumSignificantDigits: 1,
+    }).format;
+    const values = sized ? sizeKeyValues(area.domain()[1], area) : [];
+    const xs: number[] = [];
+    let at = 0;
+    for (const v of values) {
+      const r = area(v);
+      xs.push(at + r);
+      at += 2 * r + keyGap + textWidthAt(format(v), tickSize) + 2 * keyGap;
+    }
+    const keyWidth = Math.max(0, at - 2 * keyGap);
+    sizeKey
+      .attr("display", values.length ? null : "none")
+      .attr(
+        "transform",
+        `translate(${box.right - keyWidth},${box.top - 23 - keyRadius})`,
+      );
+    sizeKey
+      .selectAll("circle")
+      .data(values)
+      .join("circle")
+      .attr("cx", (_, i) => xs[i])
+      .attr("r", (v) => area(v));
+    sizeKey
+      .selectAll("text.size-key-value")
+      .data(values)
+      .join("text")
+      .attr("class", "size-key-value")
+      .attr("x", (v, i) => xs[i] + area(v) + keyGap)
+      .attr("dy", "0.35em")
+      .text((v) => format(v));
+    sizeKey
+      .selectAll("text.key-title")
+      .data(values.length ? [opts.sizeLabel ?? "Size"] : [])
+      .join("text")
+      .attr("class", "key-title")
+      .attr("text-anchor", "end")
+      .attr("x", -2 * keyGap)
+      .attr("dy", "0.35em")
+      .text((t) => t);
   }
 
   function update(data: Point[], options?: ScatterOptions) {

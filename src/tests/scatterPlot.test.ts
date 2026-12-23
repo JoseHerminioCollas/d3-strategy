@@ -1,4 +1,4 @@
-import scatterPlot from "@charts/points/scatterPlot";
+import scatterPlot, { sizeKeyValues } from "@charts/points/scatterPlot";
 import { describeChartContract } from "./chartContract";
 import { scatterOptions } from "./options";
 import { movedPoints, placeOf, points } from "./points";
@@ -154,4 +154,57 @@ test("drops the titles when the next options have none", () => {
   expect(byLabel(chart).Mid.querySelector("title")!.textContent).toBe(
     "Mid: 5, 20 (25)",
   );
+});
+
+describe("the bubble chart's size key", () => {
+  const sizedPoints = [
+    { x: 1, y: 1, size: 1400, label: "Big" },
+    { x: 2, y: 2, size: 50, label: "Mid" },
+    { x: 3, y: 3, size: 5, label: "Small" },
+  ];
+
+  test("gives round sizes as circles at the bubbles' scale, under its title", () => {
+    const chart = scatterPlot({
+      width: 300,
+      height: 300,
+      ...scatterOptions,
+      sized: true,
+      sizeLabel: "Population (millions)",
+    });
+    chart.update(sizedPoints);
+    const key = chart.querySelector("g.size-key")!;
+    const values = Array.from(
+      key.querySelectorAll("text.size-key-value"),
+      (t) => Number(t.textContent),
+    );
+    expect(values.length).toBeGreaterThan(0);
+    // Each circle has the radius a bubble of its value would have: the
+    // largest bubble's radius times the square root of the share.
+    const big = Number(chart.querySelector("circle.bubble")!.getAttribute("r"));
+    Array.from(key.querySelectorAll("circle")).forEach((c, i) => {
+      const r = Number(c.getAttribute("r"));
+      expect(r).toBeCloseTo(big * Math.sqrt(values[i] / 1400));
+      expect(r).toBeLessThanOrEqual(9);
+    });
+    expect(key.querySelector("text.key-title")!.textContent).toBe(
+      "Population (millions)",
+    );
+  });
+
+  test("is not drawn for plain dots", () => {
+    const chart = make();
+    chart.update(sizedPoints);
+    expect(chart.querySelector("g.size-key")!.getAttribute("display")).toBe(
+      "none",
+    );
+  });
+});
+
+test("size key values: round, each a quarter of the area or less of the one before, all fitting the line", () => {
+  const area = (most: number, largest: number) => (v: number) =>
+    largest * Math.sqrt(v / most);
+  // 100 has radius 8; 20, a fifth of its area, 3.6; 5 would be under 2.
+  expect(sizeKeyValues(1400, area(1400, 30))).toEqual([20, 100]);
+  expect(sizeKeyValues(0.3, area(0.3, 30))).toEqual([0.005, 0.02]);
+  expect(sizeKeyValues(0, area(1, 30))).toEqual([]);
 });

@@ -58,12 +58,14 @@
 .chart .tick text,
 .chart .ring text,
 .chart .level-key text,
-.chart .key-title {
+.chart .key-title,
+.chart .size-key-value {
   font-size: var(--chart-tick-size);
 }
 .chart .ring text,
 .chart .level-key text,
-.chart .key-title {
+.chart .key-title,
+.chart .size-key-value {
   fill: var(--chart-text);
 }
 .chart .bar-value,
@@ -422,10 +424,19 @@
 
 /* Points: dots in the mark color; bubbles see-through, outlined, so the
    ones behind show. */
-.chart .point.bubble {
+.chart .point.bubble,
+.chart .size-key circle {
   fill-opacity: 0.35;
   stroke: currentcolor;
   stroke-width: 1;
+}
+/* The bubble chart's size key: circles like the bubbles, numbers like a
+   level key's. */
+.chart .size-key {
+  color: var(--chart-mark);
+}
+.chart .size-key circle {
+  fill: currentcolor;
 }
 /* A bubble's label reads over the smaller bubbles drawn on it, and a
    parallel coordinates axis's numbers over the lines crossing them. */
