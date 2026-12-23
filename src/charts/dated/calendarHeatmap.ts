@@ -3,10 +3,13 @@ import * as d3 from "d3";
 import type { ChartFactory, ChartOptions, ChartSize } from "@charts/contract";
 import { valueFormat } from "@charts/format";
 import type { DatedValue } from "@charts/shapes";
+import {
+  drawLevelKey,
+  levelCount,
+  levelKeyRoom,
+  levelKeyWidth,
+} from "@charts/labelParts";
 import { animator, fadeIn, fadeName, type AnySelection } from "@charts/motion";
-
-/** The number of color levels in the CSS palette (`--chart-level-1..5`). */
-const levelCount = 5;
 
 /** Space between day cells, as a fraction of a cell. */
 const cellGap = 0.1;
@@ -31,7 +34,9 @@ const keyOf = (d: DatedValue) => d.date.getTime();
  * level, 1 to levelCount, that the chart puts in `data-level` (rule 9).
  * Each month's name is written above the week it starts in, and Monday,
  * Wednesday and Friday are named beside their rows, in the locale's
- * language. Each day has its date and value as hover text.
+ * language. A key under the last weeks gives the five levels between the
+ * smallest and largest values. Each day has its date and value as hover
+ * text.
  */
 const calendarHeatmap: ChartFactory<DatedValue[]> = ({
   width,
@@ -44,6 +49,7 @@ const calendarHeatmap: ChartFactory<DatedValue[]> = ({
   const days = plot.append("g").attr("class", "days");
   const months = plot.append("g").attr("class", "months");
   const weekdays = plot.append("g").attr("class", "weekdays");
+  const key = plot.append("g");
 
   const level = d3.scaleQuantize<number>().range(d3.range(1, levelCount + 1));
 
@@ -81,14 +87,14 @@ const calendarHeatmap: ChartFactory<DatedValue[]> = ({
       0,
       Math.min(
         (size.width - 2 * margin - weekdayRoom) / weeks,
-        (size.height - 2 * margin - monthRoom) / 7,
+        (size.height - 2 * margin - monthRoom - levelKeyRoom) / 7,
       ),
     );
     const side = cell * (1 - cellGap);
     plot.attr(
       "transform",
       `translate(${(size.width - weeks * cell + weekdayRoom) / 2},${
-        (size.height - 7 * cell + monthRoom) / 2
+        (size.height - 7 * cell + monthRoom - levelKeyRoom) / 2
       })`,
     );
     const col = (date: Date) => d3.timeWeek.count(firstWeek, date);
@@ -105,6 +111,20 @@ const calendarHeatmap: ChartFactory<DatedValue[]> = ({
       year: "numeric",
     });
     const format = valueFormat(opts.locale);
+
+    // The key, its right end under the last day's column, or from the
+    // weekday names if the calendar is narrower than the key.
+    const ends: [string, string] = [format(lo), format(hi)];
+    const keyAt = () =>
+      `translate(${Math.max(
+        -weekdayRoom,
+        (weeks - 1) * cell + side - levelKeyWidth(ends),
+      )},${7 * cell + levelKeyRoom / 2})`;
+    drawLevelKey(key, ends);
+    key.attr("display", sorted.length ? null : "none");
+    // Drawn first in place, fading in with the days; then it moves.
+    if (key.attr("transform") === null) key.attr("transform", keyAt).call(fade);
+    else animate(key).attr("transform", keyAt);
 
     // Keyed by date, so a day keeps its node when its value changes.
     const cells = days

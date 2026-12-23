@@ -111,3 +111,28 @@ test("writes the weekday names in the locale's language", () => {
     ),
   ).toEqual(["Mo", "Mi", "Fr"]);
 });
+
+test("a key under the last weeks gives the five levels, smallest to largest value", () => {
+  const chart = make();
+  chart.update(days([3, 1, 4, 1, 5, 9, 2, 6]));
+  const key = chart.querySelector("g.level-key")!;
+  expect(
+    Array.from(key.querySelectorAll("rect"), (r) =>
+      r.getAttribute("data-level"),
+    ),
+  ).toEqual(["1", "2", "3", "4", "5"]);
+  expect(
+    Array.from(key.querySelectorAll("text"), (t) => t.textContent),
+  ).toEqual(["1", "9"]);
+  // Under the days, within the chart.
+  const [, keyY] = translate(key);
+  const lowest = Math.max(
+    ...Array.from(
+      chart.querySelectorAll("rect.day"),
+      (r) => translate(r)[1] + Number(r.getAttribute("height")),
+    ),
+  );
+  expect(keyY).toBeGreaterThan(lowest);
+  chart.update([]);
+  expect(key.getAttribute("display")).toBe("none");
+});

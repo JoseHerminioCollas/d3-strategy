@@ -239,3 +239,57 @@ export function drawKey(
     .text((e) => e.name);
   return entries.length ? (line + 1) * keyLine : 0;
 }
+
+/** The number of shading levels in the CSS palette (`--chart-level-1..5`). */
+export const levelCount = 5;
+/** The side of a level key's square, and the space either side of its words. */
+const levelSwatch = 10;
+const levelGap = 4;
+/** The room, down, a level key takes. */
+export const levelKeyRoom = keyLine;
+
+/**
+ * The width of the key `drawLevelKey` draws for these words.
+ */
+export const levelKeyWidth = ([low, high]: [string, string]) =>
+  textWidthAt(low, tickSize) +
+  textWidthAt(high, tickSize) +
+  2 * levelGap +
+  levelCount * levelSwatch;
+
+/**
+ * A key to the five shading levels: a square per level, light to dark,
+ * between the words for what the lightest and the darkest stand for, such
+ * as the smallest and largest values. Drawn in `g` from x 0, its middle on
+ * y 0; the squares take their colors from CSS by `data-level`, like the
+ * marks. Returns its width (`levelKeyWidth`).
+ */
+export function drawLevelKey(
+  g: d3.Selection<SVGGElement, undefined, null, undefined>,
+  [low, high]: [string, string],
+): number {
+  const lowEnd = textWidthAt(low, tickSize) + levelGap;
+  const squares = levelCount * levelSwatch;
+  g.attr("class", "level-key");
+  g.selectAll<SVGRectElement, number>("rect")
+    .data(d3.range(1, levelCount + 1))
+    .join("rect")
+    .attr("data-level", (n) => n)
+    .attr("x", (n) => lowEnd + (n - 1) * levelSwatch)
+    .attr("y", -levelSwatch / 2)
+    .attr("width", levelSwatch)
+    .attr("height", levelSwatch);
+  // The words are written against the squares, so the room left by an
+  // estimate wider than the text is at the key's ends, not inside it.
+  g.selectAll<SVGTextElement, [string, number, string]>("text")
+    .data<[string, number, string]>([
+      [low, lowEnd - levelGap, "end"],
+      [high, lowEnd + squares + levelGap, "start"],
+    ])
+    .join("text")
+    .attr("x", (t) => t[1])
+    .attr("text-anchor", (t) => t[2])
+    .attr("dy", "0.35em")
+    .text((t) => t[0]);
+  return levelKeyWidth([low, high]);
+}

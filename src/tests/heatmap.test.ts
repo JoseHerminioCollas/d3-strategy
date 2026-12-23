@@ -60,3 +60,39 @@ test("names the rows and columns, writes the values and the caption", () => {
     heatmapOptions.caption,
   );
 });
+
+const keyOf = (chart: Element) => chart.querySelector("g.level-key")!;
+
+test("a key under the grid gives the five levels, smallest to largest value", () => {
+  const chart = make();
+  chart.update(table);
+  const key = keyOf(chart);
+  expect(
+    Array.from(key.querySelectorAll("rect"), (r) =>
+      r.getAttribute("data-level"),
+    ),
+  ).toEqual(["1", "2", "3", "4", "5"]);
+  expect(
+    Array.from(key.querySelectorAll("text"), (t) => t.textContent),
+  ).toEqual(["0", "9"]);
+  chart.update(changedTable);
+  expect(
+    Array.from(key.querySelectorAll("text"), (t) => t.textContent),
+  ).toEqual(["1", "10"]);
+});
+
+test("the key sits under the caption, inside the chart, and is hidden with no data", () => {
+  const chart = make();
+  chart.update(table);
+  const [, keyY] = /translate\(([-\d.e]+),([-\d.e]+)\)/
+    .exec(keyOf(chart).getAttribute("transform")!)!
+    .slice(1)
+    .map(Number);
+  const captionY = Number(
+    chart.querySelector(".matrix-caption")!.getAttribute("y"),
+  );
+  expect(keyY).toBeGreaterThan(captionY);
+  expect(keyY).toBeLessThan(300);
+  chart.update({ names: [], values: [] });
+  expect(keyOf(chart).getAttribute("display")).toBe("none");
+});
