@@ -14,11 +14,14 @@ import {
 } from "@charts/core/motion";
 import { tickCount, xTickSpacing } from "@charts/core/labelParts";
 
-/** Radius of a value's dot. */
+/** Radius of a value's dot, when the swarm has room for it. */
 const dotRadius = 4;
 
-/** Space kept between neighboring dots. */
-const dotGap = 1;
+/** The smallest radius dots shrink to, so they can still be seen. */
+const leastRadius = 0.75;
+
+/** Space kept between neighboring dots, as a fraction of the radius. */
+const dotGap = 0.25;
 
 /**
  * Offsets from the centre line for dots at the given x positions, so that
@@ -56,9 +59,27 @@ function dodge(xs: number[], spacing: number): number[] {
 }
 
 /**
+ * The largest dots, up to dotRadius, whose swarm stays within `room` above
+ * and below the centre line, and their offsets from it. A swarm's height
+ * grows faster than its dots, so each try shrinks them by the square root
+ * of the overflow, and by a twentieth at least.
+ */
+function fitSwarm(xs: number[], room: number) {
+  let r = dotRadius;
+  for (;;) {
+    const ys = dodge(xs, (2 + dotGap) * r);
+    const reach = r + (d3.max(ys, Math.abs) ?? 0);
+    if (reach <= room || r <= leastRadius) return { r, ys };
+    const shrink = Math.sqrt(Math.max(0, room) / reach);
+    r = Math.max(leastRadius, r * Math.min(0.95, shrink));
+  }
+}
+
+/**
  * One dot per value, placed along a value axis and pushed up or down just
  * far enough to clear the others, so the swarm's height shows where values
- * bunch together.
+ * bunch together. With many values the dots shrink, so the swarm stays
+ * clear of the axis.
  */
 const beeswarm: ChartFactory<number[]> = ({ width, height, ...initial }) => {
   const root = d3.create("div").attr("class", "chart").attr("role", "img");
@@ -89,7 +110,7 @@ const beeswarm: ChartFactory<number[]> = ({ width, height, ...initial }) => {
 
   function render(data: number[], animated: boolean) {
     current = data;
-    const { duration } = opts;
+    const { duration, margin } = opts;
     const animate = animator(animated, duration);
     // New marks, all of them on load, fade in (motion.ts).
     const fade = (s: AnySelection) => fadeIn(s, animated, duration);
@@ -99,8 +120,8 @@ const beeswarm: ChartFactory<number[]> = ({ width, height, ...initial }) => {
     x.domain(lo === hi ? [lo - 1, hi + 1] : [lo, hi]).nice();
 
     const xs = values.map((v) => x(v));
-    const ys = dodge(xs, 2 * dotRadius + dotGap);
     const centre = size.height / 2;
+    const { r, ys } = fitSwarm(xs, centre - margin);
     const place = (i: number) => `translate(${xs[i]},${centre + ys[i]})`;
 
     // Values have no identity but their order, so the dots are keyed by it.
@@ -111,7 +132,7 @@ const beeswarm: ChartFactory<number[]> = ({ width, height, ...initial }) => {
         enter
           .append("circle")
           .attr("class", "point")
-          .attr("r", dotRadius)
+          .attr("r", r)
           .attr("transform", (_, i) => place(i))
           .call((c) => c.append("title"))
           .call(fade),
@@ -119,7 +140,9 @@ const beeswarm: ChartFactory<number[]> = ({ width, height, ...initial }) => {
     // Each dot's value as hover text.
     const format = valueFormat(opts.locale);
     circles.select("title").text((v) => format(v));
-    animate(circles).attr("transform", (_, i) => place(i));
+    animate(circles)
+      .attr("transform", (_, i) => place(i))
+      .attr("r", r);
 
     const xTicks = tickCount(x, xTickSpacing);
     animate(xAxis).call(

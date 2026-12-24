@@ -200,6 +200,24 @@ describe("the bubble chart's size key", () => {
   });
 });
 
+test("as a bubble chart of points without sizes, draws dots and no size key", () => {
+  const unsized = points.map(({ x, y, label }) => ({ x, y, label }));
+  const chart = make(true);
+  chart.update(unsized);
+  const key = chart.querySelector("g.size-key")!;
+  expect(key.getAttribute("display")).toBe("none");
+  expect(key.querySelectorAll("circle, text")).toHaveLength(0);
+  const plain = make();
+  plain.update(unsized);
+  const radii = (c: Element) =>
+    Array.from(c.querySelectorAll("circle.point"), (d) => d.getAttribute("r"));
+  expect(radii(chart)).toEqual(radii(plain));
+  // Their names are still written.
+  expect(chart.querySelectorAll("g.point-labels text").length).toBeGreaterThan(
+    0,
+  );
+});
+
 test("size key values: round, each a quarter of the area or less of the one before, all fitting the line", () => {
   const area = (most: number, largest: number) => (v: number) =>
     largest * Math.sqrt(v / most);

@@ -14,8 +14,11 @@ import type {
 import { valueFormat } from "@charts/core/format";
 import {
   lineHeight,
+  minTextSize,
+  nameSize,
   seriesColor,
   spreadApart,
+  textWidthAt,
   withUnit,
 } from "@charts/core/labelParts";
 import { animator, fadeIn, fadeName } from "@charts/core/motion";
@@ -45,7 +48,8 @@ type Name = { node: Node; y: number };
  * (d3-sankey). Nodes keep the order of the data in each column; a node
  * where flows start takes a color from the series palette, and its bands
  * take its color. Each node's name and total are written beside its bar,
- * toward the middle of the chart, moved apart where they would touch.
+ * toward the middle of the chart, moved apart where they would touch, and
+ * written smaller where two columns of them would meet in the middle.
  * Every band and node has its names and amount as hover text; hovering a
  * band fades the others. Amounts that change move the bars and bands;
  * new ones fade in.
@@ -159,8 +163,23 @@ const sankey: ChartFactory<Flows, ChartOptions> = ({
     // moved apart so that none touch.
     const middle = size.width / 2;
     const left = (n: Node) => (n.x0 ?? 0) < middle;
+    const nameOf = (n: Node) => `${n.id} ${format(n.value ?? 0)}`;
+    const columns = d3.groups(nodes, (n) => n.x0).map(([, c]) => c);
+    // Two columns of names share the room between their bars.
+    const fits = (fontSize: number) => {
+      const taken = d3.sum(
+        columns,
+        (c) =>
+          nameGap + (d3.max(c, (n) => textWidthAt(nameOf(n), fontSize)) ?? 0),
+      );
+      return taken <= size.width - 2 * (margin + nodeWidth);
+    };
+    let fontSize = nameSize;
+    if (columns.length === 2)
+      while (fontSize > minTextSize && !fits(fontSize))
+        fontSize = Math.max(minTextSize, fontSize - 1);
     const placed: Name[] = [];
-    for (const column of d3.groups(nodes, (n) => n.x0).map(([, c]) => c)) {
+    for (const column of columns) {
       placed.push(
         ...spreadApart(
           column.map((node) => ({
@@ -187,7 +206,8 @@ const sankey: ChartFactory<Flows, ChartOptions> = ({
           .call((s) => fadeIn(s, smooth, duration)),
       )
       .attr("text-anchor", (p) => (left(p.node) ? "start" : "end"))
-      .text((p) => `${p.node.id} ${format(p.node.value ?? 0)}`);
+      .style("font-size", `${fontSize}px`)
+      .text((p) => nameOf(p.node));
     animate(texts).attr("transform", nameAt);
   }
 

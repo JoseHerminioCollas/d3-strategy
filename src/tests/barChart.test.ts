@@ -119,3 +119,17 @@ test("writes every k-th axis label when they would touch", () => {
   expect(labelsAt(240)).toEqual(Array.from("ACEGIKMOQSUWY"));
   expect(labelsAt(600)).toHaveLength(26);
 });
+
+test("widens the left margin when the axis's numbers need the room", () => {
+  const axisAt = (value: number) => {
+    const chart = make();
+    chart.update([{ label: "Bitcoin", value }]);
+    const axis = Array.from(chart.querySelectorAll("svg > g")).at(-1)!;
+    const at = /translate\(([\d.]+)/.exec(axis.getAttribute("transform")!)!;
+    const bar = chart.querySelector("rect.bar")!;
+    expect(Number(bar.getAttribute("x"))).toBeGreaterThan(Number(at[1]));
+    return Number(at[1]);
+  };
+  expect(axisAt(90)).toBe(testOptions.margin);
+  expect(axisAt(1000)).toBeGreaterThan(testOptions.margin);
+});

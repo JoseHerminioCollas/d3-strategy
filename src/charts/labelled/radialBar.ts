@@ -8,6 +8,7 @@ import type {
 import { numberFormat, valueFormat } from "@charts/core/format";
 import type { LabelledValue } from "@charts/core/shapes";
 import { animator } from "@charts/core/motion";
+import { minTextSize, nameSize, textWidthAt } from "@charts/core/labelParts";
 
 type RadialBarOptions = ChartOptions & {
   /**
@@ -31,6 +32,9 @@ const ringCount = 3;
 /** Space between the end of the plot and the labels, in the chart's units. */
 const labelGap = 6;
 
+/** Names shrink before the plot does, until it keeps this much of its size. */
+const leastPlot = 0.85;
+
 /**
  * An empty wedge at the top, in radians, where the rings' values are
  * written, clear of the bars and their labels.
@@ -42,6 +46,8 @@ const topGap = 0.4;
  * top. Each bar's length is its value on a radial scale, so its area grows
  * with the value. Rings behind the bars mark values, written in an empty
  * wedge at the top; each bar's label sits outside the plot, in the margin.
+ * Where long labels need more room, they are written smaller, then the plot
+ * shrinks.
  * Negative values count as zero.
  */
 const radialBar: ChartFactory<LabelledValue[], RadialBarOptions> = ({
@@ -78,14 +84,39 @@ const radialBar: ChartFactory<LabelledValue[], RadialBarOptions> = ({
   }
 
   function layout() {
-    const outer = Math.max(
+    svg.attr("viewBox", [0, 0, size.width, size.height]);
+    plot.attr("transform", `translate(${size.width / 2},${size.height / 2})`);
+  }
+
+  /** The angle of the middle of a bar. */
+  const mid = (d: LabelledValue) => angle(d.label)! + angle.bandwidth() / 2;
+
+  /** Which end of its label sits at the plot: labels face out. */
+  const anchor = (d: LabelledValue) => {
+    const x = Math.sin(mid(d));
+    return Math.abs(x) < 0.1 ? "middle" : x > 0 ? "start" : "end";
+  };
+
+  /**
+   * The size of the labels and the radius of the plot that keep every
+   * label inside the chart. Needs the angles.
+   */
+  function fit(data: LabelledValue[]) {
+    const most = Math.max(
       0,
       Math.min(size.width, size.height) / 2 - opts.margin,
     );
-    const hole = Math.min(1, Math.max(0, opts.hole));
-    svg.attr("viewBox", [0, 0, size.width, size.height]);
-    plot.attr("transform", `translate(${size.width / 2},${size.height / 2})`);
-    radius.range([outer * hole, outer]);
+    // The largest radius that leaves each label room at the side it faces.
+    const roomAt = (fontSize: number) =>
+      data.reduce((least, d) => {
+        if (anchor(d) === "middle") return least;
+        const room = size.width / 2 - textWidthAt(d.label, fontSize);
+        return Math.min(least, room / Math.abs(Math.sin(mid(d))) - labelGap);
+      }, most);
+    let fontSize = nameSize;
+    while (fontSize > minTextSize && roomAt(fontSize) < most * leastPlot)
+      fontSize = Math.max(minTextSize, fontSize - 1);
+    return { fontSize, outer: Math.max(0, roomAt(fontSize)) };
   }
 
   /** The point at angle a (0 at the top, clockwise) and distance r. */
@@ -104,7 +135,9 @@ const radialBar: ChartFactory<LabelledValue[], RadialBarOptions> = ({
     const hi = d3.max(data, value) ?? 0;
     angle.domain(data.map((d) => d.label));
     radius.domain([0, hi > 0 ? hi : 1]).nice();
-    const [inner, outer] = radius.range();
+    const { fontSize, outer } = fit(data);
+    const inner = outer * Math.min(1, Math.max(0, opts.hole));
+    radius.range([inner, outer]);
 
     const shape = (d: LabelledValue): Bar => {
       const start = angle(d.label)!;
@@ -173,11 +206,6 @@ const radialBar: ChartFactory<LabelledValue[], RadialBarOptions> = ({
 
     // Labels sit just outside the plot, facing out: left of centre they
     // end at their point, right of it they start there.
-    const mid = (d: LabelledValue) => angle(d.label)! + angle.bandwidth() / 2;
-    const anchor = (d: LabelledValue) => {
-      const x = Math.sin(mid(d));
-      return Math.abs(x) < 0.1 ? "middle" : x > 0 ? "start" : "end";
-    };
     const place = (d: LabelledValue) =>
       `translate(${at(mid(d), outer + labelGap)})`;
     const texts = labels
@@ -191,6 +219,7 @@ const radialBar: ChartFactory<LabelledValue[], RadialBarOptions> = ({
           .attr("transform", place),
       )
       .text((d) => d.label)
+      .style("font-size", `${fontSize}px`)
       .attr("text-anchor", anchor);
     animate(texts).attr("transform", place);
   }

@@ -19,9 +19,13 @@ import {
 /** The least space between two axis labels. */
 const labelGap = 4;
 
+/** Room for the value axis's ticks, between its numbers and its line. */
+const tickRoom = 10;
+
 /**
  * One bar per labelled value, in the order given, with the value written
- * above it (below it for negative values). Values may be negative. When
+ * above it (below it for negative values). Values may be negative. The
+ * left margin widens when the axis's numbers need more room. When
  * any value is too wide for its bar, none are written; every bar's label
  * and value are its hover text. When the labels on the axis would touch, only every second
  * (or third, and so on) one is written.
@@ -62,14 +66,12 @@ const barChart: ChartFactory<LabelledValue[]> = ({
   function layout() {
     const { margin } = opts;
     svg.attr("viewBox", [0, 0, size.width, size.height]);
-    x.range([margin, size.width - margin]);
     y.range([size.height - margin, margin]);
-    yAxis.attr("transform", `translate(${margin},0)`);
   }
 
   function render(data: LabelledValue[], animated: boolean) {
     current = data;
-    const { duration } = opts;
+    const { duration, margin } = opts;
     const animate = animator(animated, duration);
 
     // Bars grow from zero, so the y domain always includes it.
@@ -77,6 +79,13 @@ const barChart: ChartFactory<LabelledValue[]> = ({
     const hi = Math.max(0, d3.max(data, (d) => d.value) ?? 0);
     x.domain(data.map((d) => d.label));
     y.domain(lo === hi ? [0, 1] : [lo, hi]).nice();
+    const yTicks = tickCount(y, yTickSpacing);
+    const yFormat = numberFormat(y, opts.locale, yTicks);
+    const numbers = y
+      .ticks(yTicks)
+      .map((t) => textWidthAt(yFormat(t), tickSize));
+    const left = Math.max(margin, (d3.max(numbers) ?? 0) + tickRoom);
+    x.range([left, size.width - margin]);
 
     // Keyed by label, so a bar keeps its node when its value changes.
     const rects = bars
@@ -141,13 +150,9 @@ const barChart: ChartFactory<LabelledValue[]> = ({
           .tickSizeOuter(0)
           .tickValues(x.domain().filter((_, i) => i % every === 0)),
       );
-    const yTicks = tickCount(y, yTickSpacing);
-    animateAxis(yAxis).call(
-      d3
-        .axisLeft(y)
-        .ticks(yTicks)
-        .tickFormat(numberFormat(y, opts.locale, yTicks)),
-    );
+    animateAxis(yAxis)
+      .attr("transform", `translate(${left},0)`)
+      .call(d3.axisLeft(y).ticks(yTicks).tickFormat(yFormat));
     if (data.length) axesDrawn = true;
   }
 

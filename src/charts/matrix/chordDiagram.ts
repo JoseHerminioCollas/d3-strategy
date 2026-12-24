@@ -8,13 +8,24 @@ import type {
 import { valueFormat } from "@charts/core/format";
 import { fadeIn, fadeName } from "@charts/core/motion";
 import type { Matrix } from "@charts/core/shapes";
-import { paletteSize, textWidth } from "@charts/core/labelParts";
+import {
+  minTextSize,
+  nameSize,
+  paletteSize,
+  textWidthAt,
+} from "@charts/core/labelParts";
 
 /** The ring's width, as a share of its inner radius. */
 const ringShare = 0.08;
 
 /** Space between the ring and a name. */
 const nameGap = 5;
+
+/**
+ * Names shrink, down to the smallest text, until the ring has this share
+ * of the radius it would have without them.
+ */
+const leastRing = 0.5;
 
 /** The gap between neighboring arcs, in radians. */
 const padAngle = 0.04;
@@ -35,7 +46,7 @@ type Ends = {
  * keeps, is left out: the diagram shows what flows between names. Arcs
  * and ribbons take their colors from the palette, a ribbon its larger
  * end's color, and names are written outside the ring, turned to read left
- * to right. Each arc and ribbon has its values as hover text. When values
+ * to right; long names are written smaller, to leave the ring room. Each arc and ribbon has its values as hover text. When values
  * change, arcs and ribbons turn to their new angles; new ones fade in.
  */
 const chordDiagram: ChartFactory<Matrix> = ({ width, height, ...initial }) => {
@@ -83,11 +94,16 @@ const chordDiagram: ChartFactory<Matrix> = ({ width, height, ...initial }) => {
       .sortSubgroups(d3.descending)(flows);
 
     // The names take the room round the ring.
-    const longest = d3.max(data.names, textWidth) ?? 0;
-    const outer = Math.max(
+    const most = Math.max(
       0,
-      Math.min(size.width, size.height) / 2 - margin - nameGap - longest,
+      Math.min(size.width, size.height) / 2 - margin - nameGap,
     );
+    const ringAt = (fontSize: number) =>
+      most - (d3.max(data.names, (name) => textWidthAt(name, fontSize)) ?? 0);
+    let fontSize = nameSize;
+    while (fontSize > minTextSize && ringAt(fontSize) < most * leastRing)
+      fontSize = Math.max(minTextSize, fontSize - 1);
+    const outer = Math.max(0, ringAt(fontSize));
     const inner = outer / (1 + ringShare);
     const arc = d3.arc<Span>().innerRadius(inner).outerRadius(outer);
     const ribbon = d3.ribbon<Ends, Span & { radius: number }>();
@@ -195,6 +211,7 @@ const chordDiagram: ChartFactory<Matrix> = ({ width, height, ...initial }) => {
           .call((t) => fadeIn(t, smooth, duration)),
       )
       .attr("text-anchor", (g) => (flipped(g) ? "end" : "start"))
+      .style("font-size", `${fontSize}px`)
       .text((g) => data.names[g.index]);
     (smooth ? texts.transition().duration(duration) : texts).attr(
       "transform",

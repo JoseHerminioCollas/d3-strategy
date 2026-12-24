@@ -140,3 +140,17 @@ test("gives each date a band across the plot with its date and value as hover te
   expect(edges[0][1]).toBeCloseTo(edges[1][0]);
   expect(edges[1][1]).toBeCloseTo(edges[2][0]);
 });
+
+test("shrinks the symbols when the dates are close together", () => {
+  const symbolOf = (count: number) => {
+    const chart = make();
+    chart.update(
+      Array.from({ length: count }, (_, i) => ({ date: day(i), value: i % 7 })),
+      { ...timeSeriesOptions, symbol: "circle" },
+    );
+    const d = chart.querySelector("path.point")!.getAttribute("d")!;
+    return Number(/^M([\d.]+)/.exec(d)![1]);
+  };
+  expect(symbolOf(10)).toBe(symbolOf(3));
+  expect(symbolOf(365)).toBeLessThan(symbolOf(10) / 2);
+});

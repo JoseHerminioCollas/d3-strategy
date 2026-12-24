@@ -93,3 +93,25 @@ test("moves the bars when the amounts change", () => {
   expect(box(nodeOf(chart, "Savings")).height).toBeLessThan(before);
   expect(titles(chart, "path.flow-link")).toContain("Gifts → Savings: 5 k$");
 });
+
+test("writes names smaller where the two columns would meet", () => {
+  const sizeAt = (width: number) => {
+    const chart = sankey({
+      width,
+      height: 240,
+      ...testOptions,
+      margin: 10,
+    });
+    chart.update({
+      nodes: [{ id: "From BNB Smart Chain" }, { id: "To Arbitrum" }],
+      links: [
+        { source: "From BNB Smart Chain", target: "To Arbitrum", value: 227 },
+      ],
+    });
+    const name = chart.querySelector<SVGTextElement>("text.flow-name")!;
+    return parseFloat(name.style.fontSize);
+  };
+  expect(sizeAt(600)).toBe(12);
+  expect(sizeAt(240)).toBeLessThan(12);
+  expect(sizeAt(240)).toBeGreaterThanOrEqual(7);
+});

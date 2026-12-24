@@ -67,7 +67,7 @@ test("leaves a gap between neighboring bars", () => {
 
 test("ends the last bin at the largest value's nice tick, not past it", () => {
   const chart = histogram({ width: 300, height: 300, ...histogramOptions });
-  // The Sample data set: 0 to 100.
+  // Values from 0 to 100.
   chart.update([0, 1, 1, 1, 1, 20, 2, 90, 4, 6, 4, 4, 60, 100]);
   expect(chart.querySelectorAll("rect.bin")).toHaveLength(5);
   const ticks = Array.from(

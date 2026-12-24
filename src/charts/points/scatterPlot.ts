@@ -91,7 +91,8 @@ type LabelPlace = {
  * the labels of larger bubbles and of other bubbles' middles; one with no
  * room is left to the hover text (labels.ts). A key above the plot,
  * titled with `sizeLabel`, gives a few round sizes as circles at the
- * same scale (sizeKeyValues), small enough for one line.
+ * same scale (sizeKeyValues), small enough for one line. Points without
+ * sizes are drawn as dots, with no key.
  * New points fade in; the axes appear in place on load.
  */
 const scatterPlot: ChartFactory<Point[], ScatterOptions> = ({
@@ -125,7 +126,10 @@ const scatterPlot: ChartFactory<Point[], ScatterOptions> = ({
 
   function render(data: Point[], animated: boolean) {
     current = data;
-    const { duration, margin, sized } = opts;
+    const { duration, margin } = opts;
+    // With no sizes to show, bubbles are dots, and there is no size key.
+    const most = d3.max(data, (p) => p.size);
+    const sized = opts.sized && most !== undefined;
     const smooth = animated && duration > 0;
     const animate = animator(smooth, duration);
     const animateAxis = animator(smooth && axesDrawn, duration);
@@ -137,7 +141,7 @@ const scatterPlot: ChartFactory<Point[], ScatterOptions> = ({
     const largest = sized ? Math.max(dotRadius, bubbleShare * side) : dotRadius;
     const area = d3
       .scaleSqrt()
-      .domain([0, d3.max(data, (p) => p.size) ?? 1])
+      .domain([0, most ?? 1])
       .range([0, largest]);
     const radius = (p: Point) =>
       sized && p.size !== undefined ? area(p.size) : dotRadius;
@@ -169,7 +173,7 @@ const scatterPlot: ChartFactory<Point[], ScatterOptions> = ({
           .call((c) => c.append("title"))
           .call(fade),
       )
-      .classed("bubble", sized)
+      .classed("bubble", opts.sized)
       .order();
     circles.select("title").text((m) => title(m.p));
     animate(circles)
@@ -179,7 +183,7 @@ const scatterPlot: ChartFactory<Point[], ScatterOptions> = ({
 
     // Bubbles' labels, the largest bubbles' first: in the bubble if the
     // label fits there, else beside it (labels.ts).
-    const labelled = sized ? marks.filter((m) => m.p.label) : [];
+    const labelled = opts.sized ? marks.filter((m) => m.p.label) : [];
     // A label beside a bubble stays in the plot; one in its bubble goes
     // wherever the bubble does.
     const [xa, xb] = x.range();

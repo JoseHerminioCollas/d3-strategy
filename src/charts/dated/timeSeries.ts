@@ -28,14 +28,18 @@ type TimeSeriesOptions = ChartOptions & {
   symbol: keyof typeof symbols;
 };
 
-/** Area of a point symbol, in square units. */
+/** Area of a point symbol, in square units, when the dates leave room. */
 const symbolSize = 64;
+
+/** The smallest area symbols shrink to: about the line's own width. */
+const leastSymbolSize = 4;
 
 const keyOf = (d: DatedValue) => d.date.getTime();
 
 /**
  * A line through values over time, with a symbol at each value: x is the
- * date, y the value. Values are drawn in date order.
+ * date, y the value. Values are drawn in date order. Symbols shrink when
+ * the dates are too close together for them to stand apart.
  */
 const timeSeries: ChartFactory<DatedValue[], TimeSeriesOptions> = ({
   width,
@@ -115,7 +119,10 @@ const timeSeries: ChartFactory<DatedValue[], TimeSeriesOptions> = ({
 
     // One symbol per value, keyed by date, so a value keeps its node.
     const type = symbols[opts.symbol];
-    const shape = type ? d3.symbol(type, symbolSize)() : null;
+    const [left, right] = x.range();
+    const spacing = (right - left) / Math.max(1, sorted.length - 1);
+    const area = Math.max(leastSymbolSize, Math.min(symbolSize, spacing ** 2));
+    const shape = type ? d3.symbol(type, area)() : null;
     const place = (d: DatedValue) => `translate(${x(d.date)},${y(d.value)})`;
     const marks = points
       .selectAll<SVGPathElement, DatedValue>("path")

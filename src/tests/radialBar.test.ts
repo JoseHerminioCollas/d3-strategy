@@ -1,3 +1,4 @@
+import { textWidthAt } from "@charts/core/labelParts";
 import radialBar from "@charts/labelled/radialBar";
 import { describeChartContract } from "./chartContract";
 import { radialBarOptions } from "./options";
@@ -103,4 +104,31 @@ test("gives each bar its name and value as hover text", () => {
       (t) => t.textContent,
     ),
   ).toEqual(["Apples: 3", "Bananas: 5", "Cherries: 2"]);
+});
+
+test.each([240, 360])("keeps long names inside a chart %d wide", (width) => {
+  const chart = radialBar({
+    width,
+    height: width,
+    ...radialBarOptions,
+    duration: 0,
+  });
+  const names = ["Bitcoin", "Ether", "Tether", "Hyperliquid", "USD Coin"];
+  // Twice, so a long name faces left as well as right.
+  chart.update(
+    [...names, ...names.map((n) => `${n}s`)].map((label, i) => ({
+      label,
+      value: i + 1,
+    })),
+  );
+  for (const t of chart.querySelectorAll<SVGTextElement>(
+    "text.radial-bar-label",
+  )) {
+    const at = /translate\(([-\d.e]+)/.exec(t.getAttribute("transform")!)!;
+    const size = parseFloat(t.style.fontSize);
+    expect(size).toBeGreaterThanOrEqual(7);
+    expect(
+      Math.abs(Number(at[1])) + textWidthAt(t.textContent!, size),
+    ).toBeLessThanOrEqual(width / 2 + 1e-6);
+  }
 });
