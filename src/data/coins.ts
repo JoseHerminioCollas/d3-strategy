@@ -4,6 +4,7 @@
 // under CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/): to be
 // credited, and not for commercial use. Its public files run to 23 May 2026.
 import type {
+  Graph,
   LabelledValue,
   Matrix,
   Point,
@@ -300,6 +301,16 @@ export const coinPoints: Point[] = coinYears
     size,
   }));
 
+/** Five of the coins, by volatility at each of `dates`. */
+export const coinVolatility: Series = {
+  x: dates,
+  series: coinYears
+    .filter(([name]) =>
+      ["Bitcoin", "Ether", "XRP", "Dogecoin", "Zcash"].includes(name),
+    )
+    .map(([name, , , values]) => ({ name, values })),
+};
+
 /**
  * Eight of those coins. For each: the first day of its ledger in the source
  * (XRP's began in 2012, but its first months are lost), then, at each of
@@ -537,3 +548,20 @@ const correlationsAt = (at: number): Matrix => {
 /** Over the year to the last date, and over the year to the first. */
 export const coinCorrelations = correlationsAt(dates.length - 1);
 export const coinCorrelations2025 = correlationsAt(0);
+
+/** The least correlation, in %, that links two coins in `coinLinks`. */
+export const closelyLinked = 80;
+
+/**
+ * The coins as a graph: a link between two whose correlation over the year
+ * to the last date is `closelyLinked` or more, once, from the larger coin.
+ * Zcash, Bitcoin Cash and Monero have no link.
+ */
+export const coinLinks: Graph = {
+  nodes: coinCorrelations.names.map((id) => ({ id })),
+  links: coinCorrelations.names.flatMap((source, i) =>
+    coinCorrelations.names
+      .filter((_, j) => j > i && coinCorrelations.values[i][j] >= closelyLinked)
+      .map((target) => ({ source, target })),
+  ),
+};

@@ -1,5 +1,6 @@
 import { countryKey, worldCountries } from "@charts/geo/worldMap";
 import { charts, type ChartType } from "@charts/core/registry";
+import { closelyLinked } from "../data/coins";
 import { chartAnimates, datasetsFor, fits } from "../matching";
 import { datasets, type DatasetKey } from "../presets";
 
@@ -212,9 +213,23 @@ test("an earlier date has the same coins with other figures", () => {
   );
 });
 
-test.each(["sankey", "heatmap", "parallelCoordinates", "radar"] as const)(
+test("the coin graph links the pairs that move closely together", () => {
+  const { names, values } = datasets.coinCorrelations.data;
+  const { nodes, links } = datasets.coinLinks.data;
+  expect(nodes.map((n) => n.id)).toEqual(names);
+  const linked = (a: string, b: string) =>
+    links.some((l) => l.source === a && l.target === b);
+  names.forEach((a, i) =>
+    names.forEach((b, j) => {
+      expect(linked(a, b)).toBe(j > i && values[i][j] >= closelyLinked);
+    }),
+  );
+});
+
+// The chord diagram still needs real data (issue #59).
+test.each(chartTypes.filter((type) => type !== "chord"))(
   "%s offers at least three data sets",
-  (chart) => {
-    expect(datasetsFor(chart).length).toBeGreaterThanOrEqual(3);
+  (type) => {
+    expect(datasetsFor(type).length).toBeGreaterThanOrEqual(3);
   },
 );

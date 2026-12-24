@@ -17,10 +17,12 @@ import {
 import {
   coinCorrelations,
   coinCorrelations2025,
+  coinLinks,
   coinPoints,
   coinRecords,
   coinRecords2025,
   coinsByMonth,
+  coinVolatility,
   largeCoins,
 } from "./data/coins";
 import {
@@ -175,6 +177,15 @@ export const datasets = {
     notFor: ["multiLine", "groupedBar", "ridgeline"],
     data: coinsByMonth,
   },
+  coinVolatility: {
+    label: "Five coins by month: volatility over the year before (%)",
+    shape: "series",
+    source: "coinMetrics",
+    maxStep: 2,
+    // One coin's volatility added to another's means nothing.
+    notFor: ["stackedBar", "stackedArea", "streamgraph"],
+    data: coinVolatility,
+  },
   countries: {
     label: "Countries: income and life expectancy",
     shape: "points",
@@ -320,6 +331,13 @@ export const datasets = {
     source: "openDevData",
     options: { caption: "Each row is built for the columns marked" },
     data: chainProjects,
+  },
+  coinLinks: {
+    label: "Coins whose prices move closely together",
+    shape: "graph",
+    source: "coinMetrics",
+    options: { caption: "Marked pairs move closely together" },
+    data: coinLinks,
   },
   d3Tree: {
     label: "D3 modules by purpose",
