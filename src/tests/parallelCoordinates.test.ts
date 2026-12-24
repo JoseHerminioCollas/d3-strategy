@@ -249,3 +249,20 @@ describe("a line from each axis up to its title", () => {
     });
   });
 });
+
+test.each([240, 600])("writes zero with no minus sign, at %d", (width) => {
+  const chart = make(width, 300);
+  chart.update({
+    ...records,
+    rows: records.rows.map((r, i) => ({
+      ...r,
+      values: [-2 - 24 * i, 5000 * i, 1, 2],
+    })),
+  });
+  const ticks = Array.from(
+    chart.querySelectorAll("g.pc-axis .tick text"),
+    (t) => t.textContent!,
+  );
+  expect(ticks).toContain("0");
+  for (const t of ticks) expect(t).not.toMatch(/^[-\u2212]0$/);
+});

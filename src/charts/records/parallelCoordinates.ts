@@ -264,7 +264,7 @@ const parallelCoordinates: ChartFactory<Records> = ({
       const axis = d3
         .axisLeft(scale)
         .ticks(yTicks)
-        .tickFormat(crowded ? (v) => short.format(+v) : full[a.f]);
+        .tickFormat(crowded ? (v) => short.format(+v || 0) : full[a.f]);
       if (endsOnly) axis.tickValues(scale.domain());
       animateAxis(ticks).call(axis);
       ticks

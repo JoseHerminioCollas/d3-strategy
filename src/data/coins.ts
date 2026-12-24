@@ -3,7 +3,14 @@
 // Source: Coin Metrics community data (https://github.com/coinmetrics/data),
 // under CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/): to be
 // credited, and not for commercial use. Its public files run to 23 May 2026.
-import type { LabelledValue, Matrix, Point, Series } from "@charts/core/shapes";
+import type {
+  LabelledValue,
+  Matrix,
+  Point,
+  Records,
+  Series,
+} from "@charts/core/shapes";
+import { rounded } from "./build";
 
 /** The close of the first day of each month from June 2025, then 23 May 2026. */
 const dates = [
@@ -292,6 +299,136 @@ export const coinPoints: Point[] = coinYears
     y: returns[dates.length - 1],
     size,
   }));
+
+/**
+ * Eight of those coins. For each: the first day of its ledger in the source
+ * (XRP's began in 2012, but its first months are lost), then, at each of
+ * `dates`, its Market Capitalization in billions of US dollars, the value of
+ * it traded a day, in millions of US dollars, on average over the 30 days
+ * before, and the share of its coins in circulation (%): the rest are held
+ * by those who issue them.
+ */
+const coinMonths: [
+  name: string,
+  start: [year: number, month: number, day: number],
+  capitalizations: number[],
+  volumes: number[],
+  circulating: number[],
+][] = [
+  [
+    "Bitcoin",
+    [2009, 1, 3],
+    [
+      2101.6, 2099.3, 2254.4, 2170.6, 2359.4, 2193.8, 1726.3, 1771.0, 1536.9,
+      1314.4, 1363.0, 1564.5, 1535.0,
+    ],
+    [
+      13704, 11044, 13377, 13086, 12682, 20475, 17851, 11277, 12866, 15610,
+      10924, 8412, 7232,
+    ],
+    [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+  ],
+  [
+    "Ether",
+    [2015, 7, 30],
+    [
+      306.7, 290.2, 421.2, 520.5, 525.4, 469.2, 340.1, 364.1, 275.7, 235.5,
+      260.3, 278.9, 257.6,
+    ],
+    [
+      9902, 7357, 12203, 15559, 11223, 13572, 10302, 7005, 7647, 8587, 5689,
+      4229, 3633,
+    ],
+    [100, 100, 100, 100, 100, 100, 100, 99, 99, 99, 99, 99, 99],
+  ],
+  [
+    "XRP",
+    [2013, 1, 1],
+    [
+      218.1, 217.1, 295.7, 274.8, 294.4, 250.3, 203.4, 187.7, 159.2, 135.1,
+      134.8, 138.4, 135.8,
+    ],
+    [
+      2161, 1489, 4542, 3636, 3071, 3284, 2887, 1892, 1854, 2150, 1101, 771,
+      726,
+    ],
+    [59, 59, 59, 59, 60, 60, 60, 61, 61, 61, 61, 62, 62],
+  ],
+  [
+    "Dogecoin",
+    [2013, 12, 8],
+    [
+      29.0, 23.6, 30.2, 31.6, 37.5, 28.4, 20.7, 19.3, 15.9, 14.1, 14.2, 16.7,
+      15.9,
+    ],
+    [1278, 609, 1658, 1461, 1630, 1604, 969, 502, 602, 553, 420, 357, 419],
+    [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+  ],
+  [
+    "Stellar",
+    [2014, 8, 12],
+    [
+      28.2, 23.7, 40.2, 37.3, 41.7, 32.1, 24.6, 21.9, 18.4, 16.2, 17.8, 16.7,
+      15.5,
+    ],
+    [140, 98, 551, 242, 144, 189, 129, 71, 91, 64, 46, 44, 47],
+    [30, 30, 30, 30, 30, 30, 31, 31, 31, 31, 32, 32, 32],
+  ],
+  [
+    "Bitcoin Cash",
+    [2017, 7, 28],
+    [8.0, 10.0, 10.6, 10.8, 11.8, 11.1, 10.5, 11.8, 10.3, 8.8, 9.1, 9.0, 7.1],
+    [103, 169, 202, 141, 132, 174, 169, 155, 157, 125, 61, 37, 46],
+    [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+  ],
+  [
+    "Monero",
+    [2014, 4, 18],
+    [6.3, 5.6, 5.4, 4.7, 5.7, 6.3, 7.4, 7.6, 7.4, 6.2, 6.1, 6.9, 7.1],
+    [89, 68, 97, 74, 66, 123, 121, 80, 123, 58, 53, 60, 71],
+    [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+  ],
+  [
+    "Litecoin",
+    [2011, 10, 7],
+    [6.7, 6.3, 8.1, 8.3, 8.8, 7.7, 6.0, 6.1, 4.5, 4.1, 4.1, 4.3, 4.1],
+    [240, 121, 356, 335, 203, 421, 347, 153, 202, 135, 84, 64, 74],
+    [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+  ],
+];
+
+/** A year, in milliseconds. */
+const year = 365.25 * 24 * 60 * 60 * 1000;
+
+/** The eight coins on six measures, on the last date. */
+export const coinRecords: Records = {
+  fields: [
+    { name: "Market Capitalization", unit: "billion US$" },
+    { name: "Trading volume", unit: "million US$ a day" },
+    { name: "Return", unit: "% over a year" },
+    { name: "Volatility", unit: "% over a year" },
+    { name: "In circulation", unit: "%" },
+    { name: "Age", unit: "years" },
+  ],
+  rows: coinMonths.map(([label, [y, m, d], capital, volumes, circulating]) => {
+    const at = dates.length - 1;
+    const [, , returns, volatilities] = coinYears.find(
+      ([name]) => name === label,
+    )!;
+    const age = (+dates[at] - +new Date(y, m - 1, d)) / year;
+    return {
+      label,
+      values: [
+        capital[at],
+        volumes[at],
+        returns[at],
+        volatilities[at],
+        circulating[at],
+        rounded(age, 1),
+      ],
+    };
+  }),
+};
 
 /** The ten largest of those coins, in the order of `correlations`. */
 const correlated = [

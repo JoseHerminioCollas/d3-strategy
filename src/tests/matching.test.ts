@@ -141,3 +141,16 @@ test("the coins by month are offered to the bump chart, not where Bitcoin hides 
   expect(fits("ridgeline", "coinsByMonth")).toBe(false);
   expect(datasets.coinsByMonth.data.series).toHaveLength(10);
 });
+
+test("the coins' measures agree with their other data sets", () => {
+  const { fields, rows } = datasets.coinRecords.data;
+  expect(fields).toHaveLength(6);
+  for (const { label, values } of rows) {
+    const point = datasets.coinReturns.data.find((p) => p.label === label)!;
+    expect([values[0], values[2], values[3]]).toEqual([
+      point.size,
+      point.y,
+      point.x,
+    ]);
+  }
+});

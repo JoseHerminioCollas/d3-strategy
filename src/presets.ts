@@ -17,6 +17,7 @@ import {
 import {
   coinCorrelations,
   coinPoints,
+  coinRecords,
   coinsByMonth,
   largeCoins,
 } from "./data/coins";
@@ -189,6 +190,13 @@ export const datasets = {
     source: "approximate",
     maxStep: 2,
     data: countryRecords,
+  },
+  coinRecords: {
+    label: "Coins: six measures",
+    shape: "records",
+    source: "coinMetrics",
+    maxStep: 2,
+    data: coinRecords,
   },
   lifeExpectancy: {
     label: "Life expectancy by country",

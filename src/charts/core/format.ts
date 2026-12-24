@@ -23,7 +23,8 @@ export function numberFormat(
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
-  return (value: d3.NumberValue) => format.format(+value);
+  // A scale's end can be -0, which would be written "-0".
+  return (value: d3.NumberValue) => format.format(+value || 0);
 }
 
 /**
