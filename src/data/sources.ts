@@ -31,12 +31,12 @@ export const sources = {
   },
   worldBank: {
     name: "World Bank, World Development Indicators",
-    url: "https://data.worldbank.org/indicator/SP.DYN.LE00.IN",
+    url: "https://datatopics.worldbank.org/world-development-indicators/",
     license: {
       name: "CC BY 4.0",
       url: "https://creativecommons.org/licenses/by/4.0/",
     },
-    note: "Life expectancy at birth in about 2022, rounded.",
+    note: "Life expectancy at birth in about 2022, and people using the internet and living in towns and cities in 2024, all rounded. The internet figures are from the International Telecommunication Union, the other two mainly from the United Nations.",
   },
   d3: {
     name: "D3",

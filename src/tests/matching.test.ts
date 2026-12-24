@@ -182,3 +182,17 @@ test("every graph data set links known nodes, each pair once", () => {
     }
   }
 });
+
+test("the maps offer three data sets, and shares stay within 0 to 100", () => {
+  for (const chart of ["choropleth", "globe"] as const)
+    expect(datasetsFor(chart)).toEqual([
+      "lifeExpectancy",
+      "internetUse",
+      "urbanShare",
+    ]);
+  for (const key of ["internetUse", "urbanShare"] as const)
+    for (const { value } of datasets[key].data.regions) {
+      expect(value).toBeGreaterThanOrEqual(0);
+      expect(value).toBeLessThanOrEqual(100);
+    }
+});

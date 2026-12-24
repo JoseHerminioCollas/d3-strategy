@@ -27,6 +27,7 @@ import {
   lifeExpectancy,
 } from "./data/countries";
 import { d3Graph, d3Tree } from "./data/d3Modules";
+import { internetUse, urbanShare } from "./data/countryShares";
 import { chainProjects, ecosystemTree } from "./data/ecosystems";
 import { letterFrequency } from "./data/letters";
 import {
@@ -206,6 +207,20 @@ export const datasets = {
     source: "worldBank",
     maxStep: 1,
     data: lifeExpectancy,
+  },
+  internetUse: {
+    label: "People using the internet by country (% of population)",
+    shape: "geo",
+    source: "worldBank",
+    maxStep: 1,
+    data: internetUse,
+  },
+  urbanShare: {
+    label: "People living in towns and cities by country (% of population)",
+    shape: "geo",
+    source: "worldBank",
+    maxStep: 1,
+    data: urbanShare,
   },
   stablecoins: {
     label: "Stablecoins by chain, May 2026 (billion US$)",
