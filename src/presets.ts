@@ -11,6 +11,7 @@ import type { PointsOptions } from "@charts/points/pointsParts";
 import {
   bitcoinPrices,
   bitcoinReturns,
+  bitcoinTransactions,
   bitcoinVolumeReturns,
 } from "./data/bitcoin";
 import { coinCorrelations, coinPoints, largeCoins } from "./data/coins";
@@ -124,6 +125,13 @@ export const datasets = {
     source: "coinMetrics",
     maxStep: 0.9,
     data: bitcoinPrices,
+  },
+  bitcoinTransactions: {
+    label: "Bitcoin transactions per day (thousands)",
+    shape: "dated",
+    source: "coinMetrics",
+    maxStep: 9,
+    data: bitcoinTransactions,
   },
   steps: {
     label: "Steps per day (thousands)",

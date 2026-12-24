@@ -127,3 +127,11 @@ test("every flows data set links known nodes, with amounts and no cycles", () =>
     for (const id of ids) visit(id, new Set());
   }
 });
+
+test("Bitcoin's prices and transactions cover the same year, day by day", () => {
+  const prices = datasets.bitcoinPrice.data;
+  const transactions = datasets.bitcoinTransactions.data;
+  expect(transactions).toHaveLength(365);
+  expect(transactions.map((d) => +d.date)).toEqual(prices.map((d) => +d.date));
+  for (const d of transactions) expect(d.value).toBeGreaterThan(0);
+});
