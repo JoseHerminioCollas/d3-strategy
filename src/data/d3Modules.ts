@@ -1,22 +1,31 @@
 // D3's own modules. Source: d3js.org, for the imports and descriptions.
 import type { Graph, TreeNode } from "@charts/core/shapes";
 
-/** D3's modules and the D3 modules each one imports. */
+/** All 30 of D3's modules, and the D3 modules each one imports. */
 const d3Modules = {
   array: [],
   axis: [],
   brush: ["dispatch", "drag", "interpolate", "selection", "transition"],
+  chord: ["path"],
   color: [],
+  contour: ["array"],
+  delaunay: [],
   dispatch: [],
   drag: ["dispatch", "selection"],
+  dsv: [],
   ease: [],
+  fetch: ["dsv"],
   force: ["dispatch", "quadtree", "timer"],
   format: [],
+  geo: ["array"],
   hierarchy: [],
   interpolate: ["color"],
   path: [],
+  polygon: [],
   quadtree: [],
+  random: [],
   scale: ["array", "format", "interpolate", "time", "time-format"],
+  "scale-chromatic": ["color", "interpolate"],
   selection: [],
   shape: ["path"],
   time: ["array"],
@@ -40,18 +49,27 @@ const d3Descriptions: Record<D3Module, string> = {
   array: "Array manipulation, ordering, searching, summarizing, etc.",
   axis: "Human-readable reference marks for scales.",
   brush: "Select a one- or two-dimensional region using the mouse or touch.",
+  chord: "Show flows between the members of a network, in a circle.",
   color: "Color manipulation and color space conversion.",
+  contour: "Contour polygons from a grid of values, or from points.",
+  delaunay: "The Delaunay triangles and Voronoi cells of a set of points.",
   dispatch: "Separate concerns using named callbacks.",
   drag: "Drag and drop SVG, HTML or Canvas using mouse or touch input.",
+  dsv: "Read and write comma-, tab- and other delimited text.",
   ease: "Easing functions for smooth animation.",
+  fetch: "Load files over the network and parse them.",
   force: "Force-directed graph layout using velocity Verlet integration.",
   format: "Format numbers for human consumption.",
+  geo: "Map projections, spherical shapes and their paths.",
   hierarchy: "Layout algorithms for visualizing hierarchical data.",
   interpolate:
     "Interpolate numbers, colors, strings, arrays, objects, whatever!",
   path: "Serialize Canvas path drawing calls to SVG.",
+  polygon: "The area, center and hull of two-dimensional polygons.",
   quadtree: "Two-dimensional recursive spatial subdivision.",
+  random: "Random numbers from many distributions.",
   scale: "Encodings that map abstract data to visual representation.",
+  "scale-chromatic": "Color schemes for categories and for values.",
   selection: "Transform the DOM by selecting elements and joining to data.",
   shape: "Graphical primitives for visualization, such as lines and areas.",
   time: "A calculator for humanity's peculiar conventions of time.",
@@ -65,13 +83,22 @@ const d3Descriptions: Record<D3Module, string> = {
 const d3Groups: { name: string; description: string; modules: D3Module[] }[] = [
   {
     name: "Data",
-    description: "Summarize, format and parse numbers, dates and times.",
-    modules: ["array", "format", "time", "time-format"],
+    description:
+      "Load, summarize, format and parse text, numbers, dates and times.",
+    modules: [
+      "array",
+      "fetch",
+      "dsv",
+      "format",
+      "time",
+      "time-format",
+      "random",
+    ],
   },
   {
     name: "Scales and color",
     description: "Map data to positions, sizes and colors.",
-    modules: ["scale", "color", "interpolate"],
+    modules: ["scale", "scale-chromatic", "color", "interpolate"],
   },
   {
     name: "Shapes and axes",
@@ -81,7 +108,12 @@ const d3Groups: { name: string; description: string; modules: D3Module[] }[] = [
   {
     name: "Layouts",
     description: "Place trees, networks and points.",
-    modules: ["hierarchy", "force", "quadtree"],
+    modules: ["hierarchy", "force", "chord", "quadtree"],
+  },
+  {
+    name: "Geometry",
+    description: "Draw maps, contours, cells and polygons.",
+    modules: ["geo", "contour", "delaunay", "polygon"],
   },
   {
     name: "Interaction",

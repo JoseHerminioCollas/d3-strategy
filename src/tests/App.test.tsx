@@ -190,15 +190,15 @@ test.each([
 });
 
 test.each([
-  ["Arc diagram", "g.arc-node", 21],
-  ["Adjacency matrix", "text.matrix-row", 21],
-  ["Tidy tree", "g.tree-node", 28],
-  ["Dendrogram", "g.tree-node", 28],
-  ["Radial tree", "g.tree-node", 28],
-  ["Treemap", "g.cell", 27],
-  ["Circle packing", "g.pack-node", 28],
-  ["Sunburst", "path.segment", 28],
-  ["Icicle", "g.icicle-node", 28],
+  ["Arc diagram", "g.arc-node", 30],
+  ["Adjacency matrix", "text.matrix-row", 30],
+  ["Tidy tree", "g.tree-node", 38],
+  ["Dendrogram", "g.tree-node", 38],
+  ["Radial tree", "g.tree-node", 38],
+  ["Treemap", "g.cell", 37],
+  ["Circle packing", "g.pack-node", 38],
+  ["Sunburst", "path.segment", 38],
+  ["Icicle", "g.icicle-node", 38],
 ])("draws the %s", (chart, marks, count) => {
   const { container } = render(<App />);
   choose("Chart", chart);
@@ -288,10 +288,10 @@ test("the force graph hides the animation control and names nodes and links", ()
   choose("Chart", "Histogram");
   expect(animate()).toHaveAttribute("aria-pressed", "false");
   choose("Chart", "Force graph");
-  expect(container.querySelectorAll("g.node")).toHaveLength(21);
+  expect(container.querySelectorAll("g.node")).toHaveLength(30);
   expect(
     screen.getByRole("img", {
-      name: /^Force graph of 21 nodes and \d+ links$/,
+      name: /^Force graph of 30 nodes and \d+ links$/,
     }),
   ).toBeInTheDocument();
 });
@@ -332,9 +332,9 @@ test("the hierarchy map draws D3's modules by purpose, without animation", () =>
   choose("Chart", "Hierarchy map");
   expectSelected("D3 modules by purpose");
   expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
-  expect(container.querySelectorAll("a.node-leaf")).toHaveLength(21);
+  expect(container.querySelectorAll("a.node-leaf")).toHaveLength(30);
   expect(
-    screen.getByRole("img", { name: "Hierarchy map of 28 nodes" }),
+    screen.getByRole("img", { name: "Hierarchy map of 38 nodes" }),
   ).toBeInTheDocument();
 });
 

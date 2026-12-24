@@ -142,6 +142,19 @@ test("the coins by month are offered to the bump chart, not where Bitcoin hides 
   expect(datasets.coinsByMonth.data.series).toHaveLength(10);
 });
 
+test("the D3 modules link only to each other, and each has a place in the tree", () => {
+  const ids = datasets.d3.data.nodes.map((n) => n.id);
+  expect(ids).toHaveLength(30);
+  for (const { source, target } of datasets.d3.data.links) {
+    expect(ids).toContain(source);
+    expect(ids).toContain(target);
+  }
+  const leaves = datasets.d3Tree.data.children!.flatMap((g) =>
+    g.children!.map((m) => m.name),
+  );
+  expect([...leaves].sort()).toEqual([...ids].sort());
+});
+
 test("the coins' measures agree with their other data sets", () => {
   const { fields, rows } = datasets.coinRecords.data;
   expect(fields).toHaveLength(6);
