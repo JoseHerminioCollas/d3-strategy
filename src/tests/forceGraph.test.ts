@@ -156,3 +156,26 @@ describe("names in a crowded graph", () => {
     chart.destroy();
   });
 });
+
+test.each([
+  [360, 360],
+  [630, 420],
+])(
+  "spreads a graph with many links over the box, at %d × %d",
+  (width, height) => {
+    const chart = forceGraph({ width, height, ...testOptions, margin: 20 });
+    chart.update(datasets.chainProjects.data);
+    const places = Array.from(chart.querySelectorAll("g.node"), (g) =>
+      positionOf(g)!
+        .match(/[-\d.]+/g)!
+        .map(Number),
+    );
+    const span = (axis: number) => {
+      const at = places.map((p) => p[axis]);
+      return Math.max(...at) - Math.min(...at);
+    };
+    expect(span(0) / (width - 40)).toBeGreaterThan(0.7);
+    expect(span(1) / (height - 40)).toBeGreaterThan(0.7);
+    chart.destroy();
+  },
+);

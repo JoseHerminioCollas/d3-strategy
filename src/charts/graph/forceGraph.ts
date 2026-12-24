@@ -20,8 +20,18 @@ const nodeRadius = 6;
 /** How hard nodes are pulled toward the middle of the box. */
 const centerPull = 0.08;
 
-/** Push between nodes, per unit of the box's area each node has. */
+/**
+ * Push between nodes, per unit of the box's area each node has, and per
+ * link a node has on average, as links pull them together.
+ */
 const chargePerArea = 0.02;
+
+/**
+ * A link's length, as a share of the side of the square of the box's area
+ * each node has, and the least it is, in px.
+ */
+const linkShare = 0.8;
+const linkLengthMin = 40;
 
 /** Nodes closer than this to the margin are pushed back in. */
 const edgeGap = 15;
@@ -62,10 +72,7 @@ const forceGraph: ChartFactory<Graph> = ({ width, height, ...initial }) => {
     .attr("stroke", "currentcolor");
   const nodeGroup = svg.append("g").attr("class", "nodes");
 
-  const link = d3
-    .forceLink<SimNode, SimLink>()
-    .id((d) => d.id)
-    .distance(40);
+  const link = d3.forceLink<SimNode, SimLink>().id((d) => d.id);
   const centerX = d3.forceX<SimNode>();
   const centerY = d3.forceY<SimNode>();
   const charge = d3.forceManyBody<SimNode>();
@@ -98,12 +105,18 @@ const forceGraph: ChartFactory<Graph> = ({ width, height, ...initial }) => {
 
   function layout() {
     svg.attr("viewBox", [0, 0, size.width, size.height]);
-    // The nodes spread to fill the box: they push apart harder in a larger
-    // box, and are pulled to the middle less along its longer side.
+    // The nodes spread to fill the box: in a larger box they push apart
+    // harder and their links are longer, and they are pulled to the middle
+    // less along its longer side. More links pull harder, so the push grows
+    // with them.
     const { width: w, height: h } = size;
     centerX.x(w / 2).strength(centerPull * Math.min(1, h / w));
     centerY.y(h / 2).strength(centerPull * Math.min(1, w / h));
-    charge.strength(-chargePerArea * ((w * h) / Math.max(1, nodes.length)));
+    const count = Math.max(1, nodes.length);
+    const area = (w * h) / count;
+    const linksPerNode = Math.max(1, link.links().length / count);
+    charge.strength(-chargePerArea * area * linksPerNode);
+    link.distance(Math.max(linkLengthMin, linkShare * Math.sqrt(area)));
   }
 
   /**
@@ -263,10 +276,10 @@ const forceGraph: ChartFactory<Graph> = ({ width, height, ...initial }) => {
       .filter((l) => ids.has(l.source) && ids.has(l.target))
       .map((l) => ({ ...l, key: `${l.source}→${l.target}` }));
 
-    // The push between nodes depends on how many there are.
-    layout();
     simulation.nodes(nodes);
     link.links(links);
+    // The push between nodes depends on how many there are, and their links.
+    layout();
     // New nodes start near the center rather than at the origin.
     for (const n of nodes) {
       if (!previous.has(n.id)) {
