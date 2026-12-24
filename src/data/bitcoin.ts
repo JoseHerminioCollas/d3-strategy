@@ -1,8 +1,8 @@
-// Bitcoin's price, trading volume and transactions, rounded.
+// Bitcoin's price, trading volume, transactions and blocks, rounded.
 // Source: Coin Metrics community data (https://github.com/coinmetrics/data),
 // under CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/): to be
 // credited, and not for commercial use. Its public files run to 23 May 2026.
-import type { Point } from "@charts/core/shapes";
+import type { LabelledValue, Point } from "@charts/core/shapes";
 import { daily, rounded } from "./build";
 
 /** The first day in `bitcoinCloses`: year, month, day. */
@@ -137,3 +137,49 @@ export const bitcoinVolumeReturns: Point[] = bitcoinReturns.map((y, i) => ({
   x: rounded(bitcoinVolumes[i + 1] / bitcoinVolumes[i], 2),
   y,
 }));
+
+/**
+ * Blocks added to Bitcoin's ledger on each day, 24 May 2025 to 23 May 2026.
+ * The network aims for one every ten minutes, or 144 a day.
+ */
+export const bitcoinBlocks: number[] = [
+  141, 151, 153, 141, 164, 159, 155, 161, 133, 133, 144, 126, 134, 134, 143,
+  153, 140, 169, 141, 148, 145, 151, 136, 146, 118, 140, 127, 151, 141, 107,
+  107, 117, 143, 157, 115, 145, 169, 145, 134, 153, 151, 159, 157, 160, 151,
+  142, 164, 171, 150, 149, 137, 145, 164, 131, 136, 144, 142, 149, 150, 150,
+  140, 147, 160, 153, 137, 145, 112, 137, 154, 151, 145, 155, 171, 138, 144,
+  161, 137, 116, 135, 147, 137, 156, 162, 134, 152, 152, 154, 134, 141, 149,
+  146, 152, 164, 141, 150, 150, 159, 165, 158, 132, 161, 163, 137, 140, 143,
+  140, 154, 160, 167, 170, 150, 120, 141, 153, 163, 160, 128, 158, 168, 153,
+  162, 150, 144, 153, 141, 132, 155, 165, 140, 161, 151, 136, 118, 134, 149,
+  123, 138, 148, 120, 132, 147, 145, 152, 169, 144, 153, 159, 165, 139, 149,
+  150, 153, 142, 179, 160, 147, 147, 162, 123, 160, 140, 138, 155, 142, 131,
+  138, 140, 142, 120, 141, 140, 153, 141, 150, 144, 143, 159, 124, 133, 137,
+  131, 151, 143, 142, 143, 115, 164, 143, 150, 137, 167, 133, 127, 132, 132,
+  119, 163, 160, 148, 129, 155, 160, 145, 143, 128, 134, 147, 138, 144, 145,
+  147, 138, 139, 145, 159, 138, 156, 136, 155, 154, 119, 133, 151, 144, 155,
+  145, 132, 130, 147, 132, 142, 162, 122, 142, 135, 124, 139, 130, 149, 140,
+  150, 133, 137, 161, 140, 98, 108, 124, 122, 110, 128, 131, 138, 119, 118, 132,
+  142, 127, 145, 166, 170, 163, 144, 157, 177, 151, 166, 197, 175, 165, 153,
+  159, 137, 119, 164, 148, 165, 156, 140, 141, 143, 149, 136, 134, 130, 166,
+  146, 132, 134, 138, 138, 139, 129, 121, 128, 125, 125, 127, 139, 134, 134,
+  138, 162, 160, 125, 153, 165, 152, 174, 144, 136, 136, 162, 145, 132, 120,
+  159, 128, 138, 148, 144, 125, 123, 155, 148, 164, 125, 152, 141, 153, 158,
+  130, 135, 131, 121, 149, 140, 149, 138, 139, 127, 140, 158, 136, 152, 149,
+  150, 141, 142, 147, 171, 150, 165, 134, 139, 151, 145, 151, 140, 140, 142,
+  152, 127, 156, 164,
+];
+
+/**
+ * Bitcoin's trading volume on each day of the week, in billions of US
+ * dollars: the average over the 52 weeks to 23 May 2026.
+ */
+export const bitcoinWeekdays: LabelledValue[] = [
+  { label: "Monday", value: 14.8 },
+  { label: "Tuesday", value: 15.4 },
+  { label: "Wednesday", value: 14.3 },
+  { label: "Thursday", value: 14.7 },
+  { label: "Friday", value: 16.2 },
+  { label: "Saturday", value: 7.0 },
+  { label: "Sunday", value: 8.6 },
+];

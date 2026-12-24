@@ -301,6 +301,20 @@ export const coinPoints: Point[] = coinYears
     size,
   }));
 
+/**
+ * The value of four coins traded a day, in billions of US dollars, on
+ * average over each quarter from April 2025 to March 2026.
+ */
+export const volumeByQuarter: Series = {
+  x: ["Apr–Jun", "Jul–Sep", "Oct–Dec", "Jan–Mar"],
+  series: [
+    { name: "Bitcoin", values: [12.5, 12.9, 16.8, 13.0] },
+    { name: "Ether", values: [8.0, 12.8, 10.4, 7.1] },
+    { name: "XRP", values: [2.1, 3.7, 2.7, 1.7] },
+    { name: "Dogecoin", values: [0.9, 1.6, 1.0, 0.5] },
+  ],
+};
+
 /** Five of the coins, by volatility at each of `dates`. */
 export const coinVolatility: Series = {
   x: dates,

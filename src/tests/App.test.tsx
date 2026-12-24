@@ -98,10 +98,10 @@ test("toggles the animation with one button", () => {
 
 test("switches the data set", () => {
   render(<App />);
-  choose("Data", "Test scores");
-  expectSelected("Test scores");
+  choose("Data", "Bitcoin blocks per day");
+  expectSelected("Bitcoin blocks per day");
   expect(
-    screen.getByRole("img", { name: "Histogram of 25 values" }),
+    screen.getByRole("img", { name: "Histogram of 365 values" }),
   ).toBeInTheDocument();
 });
 
@@ -122,7 +122,7 @@ test("switches the size without replacing the chart", () => {
 test("offers only the data sets the chart can draw", () => {
   render(<App />);
   expect(
-    screen.getByRole("option", { name: "Test scores" }),
+    screen.getByRole("option", { name: "Bitcoin blocks per day" }),
   ).toBeInTheDocument();
   expect(
     screen.queryByRole("option", {
@@ -146,9 +146,9 @@ test("switching to the bar chart switches to data it can draw", () => {
 
 test("keeps the data set when the new chart can draw it", () => {
   render(<App />);
-  choose("Data", "Test scores");
+  choose("Data", "Bitcoin blocks per day");
   choose("Chart", "Box plot");
-  expectSelected("Test scores");
+  expectSelected("Bitcoin blocks per day");
 });
 
 test("draws the pie chart from labelled data", () => {

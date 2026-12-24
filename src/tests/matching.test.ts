@@ -233,3 +233,9 @@ test.each(chartTypes.filter((type) => type !== "chord"))(
     expect(datasetsFor(type).length).toBeGreaterThanOrEqual(3);
   },
 );
+
+test("no data is made up but the chord diagram's, until issue #59", () => {
+  expect(
+    datasetKeys.filter((key) => datasets[key].source === "madeUp"),
+  ).toEqual(["brands"]);
+});

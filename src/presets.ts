@@ -13,6 +13,8 @@ import {
   bitcoinReturns,
   bitcoinTransactions,
   bitcoinVolumeReturns,
+  bitcoinBlocks,
+  bitcoinWeekdays,
 } from "./data/bitcoin";
 import {
   coinCorrelations,
@@ -23,6 +25,7 @@ import {
   coinRecords2025,
   coinsByMonth,
   coinVolatility,
+  volumeByQuarter,
   largeCoins,
 } from "./data/coins";
 import {
@@ -33,15 +36,9 @@ import {
 import { d3Graph, d3Tree } from "./data/d3Modules";
 import { internetUse, urbanShare } from "./data/countryShares";
 import { chainProjects, ecosystemTree } from "./data/ecosystems";
+import { ethereumTransactions, etherReturns } from "./data/ether";
 import { letterFrequency } from "./data/letters";
-import {
-  brandSwitches,
-  fruitQuarters,
-  steps,
-  temperatures,
-  testScores,
-  visitorsPerDay,
-} from "./data/samples";
+import { brandSwitches } from "./data/samples";
 import {
   stablecoins,
   stablecoins2022,
@@ -100,17 +97,21 @@ export const datasets = {
     // Most days move by less than 5%, so narrow bins show the shape.
     options: { thresholds: 15 },
   },
-  scores: {
-    label: "Test scores",
+  etherReturns: {
+    label: "Ether daily returns (%)",
     shape: "numbers",
-    source: "madeUp",
-    data: testScores,
+    source: "coinMetrics",
+    maxStep: 0.5,
+    data: etherReturns,
+    options: { thresholds: 15 },
   },
-  temperatures: {
-    label: "Temperatures (°C)",
+  bitcoinBlocks: {
+    label: "Bitcoin blocks per day",
     shape: "numbers",
-    source: "madeUp",
-    data: temperatures,
+    source: "coinMetrics",
+    maxStep: 2,
+    data: bitcoinBlocks,
+    options: { thresholds: 15 },
   },
   largeCoins: {
     label: "Ten large coins by Market Capitalization (billion US$)",
@@ -120,11 +121,12 @@ export const datasets = {
     maxStep: 2,
     data: largeCoins,
   },
-  visitors: {
-    label: "Visitors per day",
+  bitcoinWeekdays: {
+    label: "Bitcoin trading volume by day of the week (billion US$)",
     shape: "labelled",
-    source: "madeUp",
-    data: visitorsPerDay,
+    source: "coinMetrics",
+    maxStep: 0.5,
+    data: bitcoinWeekdays,
   },
   letters: {
     label: "Letter frequency (%)",
@@ -147,18 +149,21 @@ export const datasets = {
     maxStep: 9,
     data: bitcoinTransactions,
   },
-  steps: {
-    label: "Steps per day (thousands)",
+  ethereumTransactions: {
+    label: "Ethereum transactions per day (millions)",
     shape: "dated",
-    source: "madeUp",
-    maxStep: 0.5,
-    data: steps,
+    source: "coinMetrics",
+    maxStep: 0.03,
+    data: ethereumTransactions,
   },
-  fruitQuarters: {
-    label: "Fruit sales by quarter",
+  volumeByQuarter: {
+    label: "Trading volume by quarter, to March 2026 (billion US$ a day)",
     shape: "series",
-    source: "madeUp",
-    data: fruitQuarters,
+    source: "coinMetrics",
+    maxStep: 0.5,
+    // The ranking is the same in every quarter.
+    notFor: ["bump"],
+    data: volumeByQuarter,
   },
   stablecoinSupply: {
     label: "Stablecoin supply by month (billion US$)",

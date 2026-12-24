@@ -49,9 +49,9 @@ const moving = (container: HTMLElement) =>
 
 const switchData = () => {
   const data = screen.getByRole("combobox", { name: "Data" });
-  const scores = screen.getByRole("option", { name: "Test scores" });
+  const blocks = screen.getByRole("option", { name: "Bitcoin blocks per day" });
   fireEvent.change(data, {
-    target: { value: (scores as HTMLOptionElement).value },
+    target: { value: (blocks as HTMLOptionElement).value },
   });
 };
 
