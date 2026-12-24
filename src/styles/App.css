@@ -205,3 +205,24 @@ button:focus-visible {
 .site-footer a {
   color: inherit;
 }
+.about {
+  width: 100%;
+  max-width: 42em;
+  margin: 1.5em 0;
+  text-align: left;
+}
+.about h2 {
+  font-size: 1.3em;
+  margin: 1.2em 0 0.4em;
+}
+.about h3 {
+  font-size: 1em;
+  margin: 1.2em 0 0.2em;
+}
+.about p,
+.about ul {
+  margin: 0.2em 0;
+}
+.about a {
+  color: #a5abff;
+}

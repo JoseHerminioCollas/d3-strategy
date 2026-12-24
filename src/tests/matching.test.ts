@@ -84,12 +84,27 @@ test("every geo data set names each country once, by an id on the map", () => {
   }
 });
 
-test("a chart offers the animation unless its data cannot move or it is still", () => {
-  expect(chartAnimates("histogram")).toBe(true);
-  expect(chartAnimates("parallelCoordinates")).toBe(true);
-  expect(chartAnimates("choropleth")).toBe(false);
-  expect(chartAnimates("force")).toBe(false);
-  expect(chartAnimates("globe")).toBe(false);
+test("a data set is not offered to a chart it rules out", () => {
+  expect(datasetsFor("heatmap")).toContain("coinCorrelations");
+  expect(datasetsFor("chord")).toEqual(["brands"]);
+});
+
+test("the correlations are the same both ways, and 100 with itself", () => {
+  const { names, values } = datasets.coinCorrelations.data;
+  names.forEach((_, i) => {
+    expect(values[i][i]).toBe(100);
+    names.forEach((_, j) => expect(values[i][j]).toBe(values[j][i]));
+  });
+});
+
+test("a chart offers the animation unless its data cannot move or either is still", () => {
+  expect(chartAnimates("heatmap", "coinCorrelations")).toBe(false);
+  expect(chartAnimates("heatmap", "brands")).toBe(true);
+  expect(chartAnimates("histogram", "bitcoinReturns")).toBe(true);
+  expect(chartAnimates("parallelCoordinates", "countryRecords")).toBe(true);
+  expect(chartAnimates("choropleth", "lifeExpectancy")).toBe(false);
+  expect(chartAnimates("force", "d3")).toBe(false);
+  expect(chartAnimates("globe", "lifeExpectancy")).toBe(false);
 });
 
 test("every flows data set links known nodes, with amounts and no cycles", () => {

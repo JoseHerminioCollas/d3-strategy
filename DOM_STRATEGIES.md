@@ -108,6 +108,7 @@ Charts draw different kinds of data: a histogram draws a list of numbers, a bar 
 | `src/dom-strategies/D3OwnsDom.tsx` | This strategy's component: hosts a chart through `useChart` |
 | `src/App.tsx`, `src/components/` | The selected chart, data and size, the animation and the controls, shared by all strategies |
 | `src/presets.ts` | The data sets (each tagged with its shape) and sizes to choose from, and the animation settings |
+| `src/data/` | The data itself, a file per subject, each with its source |
 | `src/matching.ts` | Which data sets each chart can draw |
 | `src/jitter.ts` | The animation's data change: moves every value by a small random step, for each shape |
 | `src/styles/chart.css` | Chart colors as CSS custom properties |

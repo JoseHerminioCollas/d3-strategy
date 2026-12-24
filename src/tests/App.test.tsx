@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import App from "../App";
+import { datasets } from "../presets";
 
 const select = (name: string) => screen.getByRole("combobox", { name });
 const option = (name: string) => screen.getByRole("option", { name });
@@ -22,7 +23,7 @@ test("switches to the line chart: dated data, with no symbols", () => {
   const { container } = render(<App />);
   choose("Chart", "Line");
   expectSelected("Line");
-  expectSelected("Quality level");
+  expectSelected("Bitcoin closing price (thousand US$)");
   expect(container.querySelectorAll(".chart")).toHaveLength(1);
   expect(container.querySelector("path.line")).not.toBeNull();
   expect(container.querySelector("path.point")).toBeNull();
@@ -82,7 +83,7 @@ test("groups the charts by data shape, alphabetical in each group", () => {
 test("labels the chart for screen readers", () => {
   render(<App />);
   expect(
-    screen.getByRole("img", { name: "Histogram of 14 values" }),
+    screen.getByRole("img", { name: "Histogram of 364 values" }),
   ).toBeInTheDocument();
 });
 
@@ -123,17 +124,23 @@ test("offers only the data sets the chart can draw", () => {
   expect(
     screen.getByRole("option", { name: "Test scores" }),
   ).toBeInTheDocument();
-  expect(screen.queryByRole("option", { name: "Fruit sales" })).toBeNull();
+  expect(
+    screen.queryByRole("option", {
+      name: "Ten large coins by Market Capitalization (billion US$)",
+    }),
+  ).toBeNull();
 });
 
 test("switching to the bar chart switches to data it can draw", () => {
   const { container } = render(<App />);
   choose("Chart", "Bar");
-  expectSelected("Fruit sales");
-  expect(screen.queryByRole("option", { name: "Sample" })).toBeNull();
-  expect(container.querySelectorAll("rect.bar")).toHaveLength(5);
+  expectSelected("Ten large coins by Market Capitalization (billion US$)");
   expect(
-    screen.getByRole("img", { name: "Bar of 5 values" }),
+    screen.queryByRole("option", { name: "Bitcoin daily returns (%)" }),
+  ).toBeNull();
+  expect(container.querySelectorAll("rect.bar")).toHaveLength(10);
+  expect(
+    screen.getByRole("img", { name: "Bar of 10 values" }),
   ).toBeInTheDocument();
 });
 
@@ -147,26 +154,26 @@ test("keeps the data set when the new chart can draw it", () => {
 test("draws the pie chart from labelled data", () => {
   const { container } = render(<App />);
   choose("Chart", "Pie");
-  expect(container.querySelectorAll("path.slice")).toHaveLength(5);
+  expect(container.querySelectorAll("path.slice")).toHaveLength(10);
 });
 
 test("draws the donut from labelled data", () => {
   // The hole itself is tested in pieChart.test.ts.
   const { container } = render(<App />);
   choose("Chart", "Donut");
-  expect(container.querySelectorAll("path.slice")).toHaveLength(5);
+  expect(container.querySelectorAll("path.slice")).toHaveLength(10);
 });
 
 test("draws the radial bar chart from labelled data", () => {
   const { container } = render(<App />);
   choose("Chart", "Radial bar");
-  expect(container.querySelectorAll("path.radial-bar")).toHaveLength(5);
+  expect(container.querySelectorAll("path.radial-bar")).toHaveLength(10);
 });
 
 test.each([
   ["Box plot", "rect.box", 1],
   ["Density", "path.density", 1],
-  ["Beeswarm", "circle.point", 14],
+  ["Beeswarm", "circle.point", 364],
 ])("draws the %s from numbers", (chart, marks, count) => {
   const { container } = render(<App />);
   choose("Chart", chart);
@@ -175,7 +182,7 @@ test.each([
 
 test.each([
   ["Area", "path.area", 1],
-  ["Calendar heatmap", "rect.day", 14],
+  ["Calendar heatmap", "rect.day", 365],
 ])("draws the %s from dated data", (chart, marks, count) => {
   const { container } = render(<App />);
   choose("Chart", chart);
@@ -227,22 +234,20 @@ test("draws the globe from the same geo data", () => {
 test("draws the Sankey: stablecoins flowing to their chains", () => {
   const { container } = render(<App />);
   choose("Chart", "Sankey");
-  expectSelected("Stablecoins by chain (billion US$)");
-  expect(container.querySelectorAll("rect.flow-node")).toHaveLength(13);
-  expect(container.querySelectorAll("path.flow-link")).toHaveLength(21);
-  expect(
-    screen.getByRole("img", {
-      name: "Sankey of 21 flows between 13 nodes",
-    }),
-  ).toBeInTheDocument();
-  choose("Data", "Stablecoins on smaller chains (million US$)");
-  expect(container.querySelectorAll("rect.flow-node")).toHaveLength(12);
+  expectSelected("Stablecoins by chain, May 2026 (billion US$)");
+  const { nodes, links } = datasets.stablecoins.data;
+  expect(container.querySelectorAll("rect.flow-node")).toHaveLength(
+    nodes.length,
+  );
+  expect(container.querySelectorAll("path.flow-link")).toHaveLength(
+    links.length,
+  );
   expect(
     Array.from(
       container.querySelectorAll("text.flow-name"),
       (t) => t.textContent,
     ),
-  ).toContain("Hedera 25.5");
+  ).toContain("Tether 193");
 });
 
 test("draws parallel coordinates: a line per country, an axis per field", () => {
@@ -270,8 +275,8 @@ test("draws the radar: a shape per country, a spoke per field", () => {
 test("draws the time series from dated data", () => {
   const { container } = render(<App />);
   choose("Chart", "Time series");
-  expectSelected("Quality level");
-  expect(container.querySelectorAll("path.point")).toHaveLength(14);
+  expectSelected("Bitcoin closing price (thousand US$)");
+  expect(container.querySelectorAll("path.point")).toHaveLength(365);
 });
 
 test("the force graph hides the animation control and names nodes and links", () => {
@@ -291,11 +296,27 @@ test("the force graph hides the animation control and names nodes and links", ()
   ).toBeInTheDocument();
 });
 
+test("the heatmap of correlations offers no animation; the chord diagram gets other data", () => {
+  const { container } = render(<App />);
+  choose("Chart", "Heatmap");
+  expectSelected("Coins: how closely their prices move together (%)");
+  expect(container.querySelectorAll("g.heat-cell")).toHaveLength(100);
+  expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
+  choose("Data", "Phone brand switches (made up)");
+  fireEvent.click(animate());
+  // Choosing the still data set turns a running animation off.
+  choose("Data", "Coins: how closely their prices move together (%)");
+  expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
+  choose("Chart", "Chord diagram");
+  expectSelected("Phone brand switches (made up)");
+  expect(animate()).toHaveAttribute("aria-pressed", "false");
+});
+
 test("credits the author in the footer, with links to their site and the code", () => {
   render(<App />);
   const footer = screen.getByRole("contentinfo");
   expect(footer).toHaveTextContent(
-    "Designed and developed by Goatstone 2026 · Source on GitHub",
+    "Designed and developed by Goatstone 2026 · Source on GitHub · About and data sources",
   );
   expect(screen.getByRole("link", { name: "Goatstone" })).toHaveAttribute(
     "href",
@@ -317,7 +338,7 @@ test("the hierarchy map draws D3's modules by purpose, without animation", () =>
   ).toBeInTheDocument();
 });
 
-test("draws the countries on a log x scale, and the clusters on a linear one", () => {
+test("draws the countries on a log x scale, and the coins on a linear one", () => {
   const { container } = render(<App />);
   choose("Chart", "Scatter plot");
   const xTicks = () =>
@@ -338,8 +359,35 @@ test("draws the countries on a log x scale, and the clusters on a linear one", (
     ),
   ).toEqual(["Income per person (thousand US$)", "Life expectancy (years)"]);
   // A chart's first drawing is immediate; later ones move by transitions,
-  // which don't run here. So the clusters are checked on a new chart.
-  choose("Data", "Three clusters");
+  // which don't run here. So the coins are checked on a new chart.
+  choose("Data", "Coins: return and volatility");
   choose("Chart", "Voronoi");
-  expect(xTicks()).toEqual(expect.arrayContaining(["0", "20", "40"]));
+  expect(xTicks()).toEqual(expect.arrayContaining(["40", "60", "80"]));
+});
+
+test("the About page credits every source, and each data set once", () => {
+  window.location.hash = "#about";
+  try {
+    const { container } = render(<App />);
+    expect(container.querySelector(".chart")).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Coin Metrics community data" }),
+    ).toHaveAttribute("href", "https://github.com/coinmetrics/data");
+    expect(screen.getByRole("link", { name: "CC BY-NC 4.0" })).toHaveAttribute(
+      "href",
+      "https://creativecommons.org/licenses/by-nc/4.0/",
+    );
+    expect(
+      Array.from(
+        container.querySelectorAll(".about li"),
+        (li) => li.textContent,
+      ).sort(),
+    ).toEqual(
+      Object.values(datasets)
+        .map((d) => d.label)
+        .sort(),
+    );
+  } finally {
+    window.location.hash = "";
+  }
 });

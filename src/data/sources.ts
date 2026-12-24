@@ -1,0 +1,51 @@
+// Where the data sets come from, for the About page. Each data set in
+// src/presets.ts names one of these, so a new one's credit appears with it.
+
+export type Source = {
+  name: string;
+  url?: string;
+  /** The license the data is shared under, where it has one. */
+  license?: { name: string; url: string };
+  /** What the figures are, and what was done to them. */
+  note: string;
+};
+
+export const sources = {
+  coinMetrics: {
+    name: "Coin Metrics community data",
+    url: "https://github.com/coinmetrics/data",
+    license: {
+      name: "CC BY-NC 4.0",
+      url: "https://creativecommons.org/licenses/by-nc/4.0/",
+    },
+    note: "Daily figures to 23 May 2026, rounded. Returns, volatility, correlations and amounts on other chains are worked out from them. Not for commercial use.",
+  },
+  worldBank: {
+    name: "World Bank, World Development Indicators",
+    url: "https://data.worldbank.org/indicator/SP.DYN.LE00.IN",
+    license: {
+      name: "CC BY 4.0",
+      url: "https://creativecommons.org/licenses/by/4.0/",
+    },
+    note: "Life expectancy at birth in about 2022, rounded.",
+  },
+  d3: {
+    name: "D3",
+    url: "https://d3js.org",
+    license: {
+      name: "ISC License",
+      url: "https://github.com/d3/d3/blob/main/LICENSE",
+    },
+    note: "D3's own modules, what they are for and which ones they import.",
+  },
+  approximate: {
+    name: "Approximate figures",
+    note: "Rounded figures and common groupings, to show a pattern, not to cite.",
+  },
+  madeUp: {
+    name: "Made up",
+    note: "Numbers invented for this demo.",
+  },
+} satisfies Record<string, Source>;
+
+export type SourceKey = keyof typeof sources;

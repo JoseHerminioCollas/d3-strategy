@@ -15,7 +15,7 @@ Then remove the demo parts you don't need:
 
 | Demo only                                                                                                                                                  | Keep                                              |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `src/App.tsx`, `src/components/`, `src/presets.ts`, `src/matching.ts`, `src/jitter.ts`                                                                     | `src/charts/core/contract.ts`, `src/hooks/useChart.ts` |
+| `src/App.tsx`, `src/components/`, `src/presets.ts`, `src/data/`, `src/matching.ts`, `src/jitter.ts`                                                                     | `src/charts/core/contract.ts`, `src/hooks/useChart.ts` |
 | `src/tests/App.test.tsx`, `src/tests/matching.test.ts`, `src/tests/jitter.test.ts`                                                                         | `src/tests/chartContract.ts` and the chart tests  |
 | `src/charts/core/registry.ts` and `src/charts/core/shapes.ts`, if the project has one chart (keep `shapes.ts` with the hierarchy map or its layout, which import it) | `src/styles/chart.css`                            |
 

@@ -10,13 +10,13 @@ The purpose of this repository is to establish strategies for working with D3.js
 
 ## Issues addressed (goals)
 
-The aim is to make D3 development faster, keep D3 code independent of any framework, and give every D3 project the same starting point. Items marked *planned* are described in the docs but not yet in the code.
+The aim is to make D3 development faster, keep D3 code independent of any framework, and give every D3 project the same starting point. Items marked _planned_ are described in the docs but not yet in the code.
 
 1. **Framework-agnostic D3**: charts follow a small contract (create, update with data and options, resize, destroy) and import nothing but D3.
 2. **DOM ownership**: the framework provides a mount point; the chart returns its own root element, and D3 owns everything inside it, whether SVG, canvas or HTML overlays.
 3. **Updating with new data**: data joins and transitions update the chart in place.
 4. **Lifecycle**: creating, swapping and cleaning up charts safely, including React StrictMode. Switching the graph type in the demo exercises this.
-5. **Interaction** (*planned*, [#11](https://github.com/goatstone/d3-strategy/issues/11)): charts report user actions as DOM events.
+5. **Interaction** (_planned_, [#11](https://github.com/goatstone/d3-strategy/issues/11)): charts report user actions as DOM events.
 6. **Styling and theming**: CSS classes, `currentcolor` and CSS custom properties.
 7. **Sizing**: `viewBox` scaling, and re-layout when the container is resized.
 8. **Accessibility**: charts are labelled for screen readers.
@@ -46,14 +46,14 @@ npm run dev
 
 ### Scripts
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | Starts the dev server with hot reload |
-| `npm run build` | Type-checks with `tsc -b`, then builds the site into `dist/` |
+| Command               | What it does                                                                 |
+| --------------------- | ---------------------------------------------------------------------------- |
+| `npm run dev`         | Starts the dev server with hot reload                                        |
+| `npm run build`       | Type-checks with `tsc -b`, then builds the site into `dist/`                 |
 | `npm run build:pages` | Builds the site into `dist/` with relative paths, as the Pages workflow does |
-| `npm run preview` | Serves the built `dist/` locally, to check a build |
-| `npm test` | Runs the Vitest tests in watch mode; `npm test -- --run` runs them once |
-| `npm run lint` | Runs ESLint |
+| `npm run preview`     | Serves the built `dist/` locally, to check a build                           |
+| `npm test`            | Runs the Vitest tests in watch mode; `npm test -- --run` runs them once      |
+| `npm run lint`        | Runs ESLint                                                                  |
 
 CI (`.github/workflows/node.js.yml`) runs `npm ci`, `npm run lint`, `npm run build` and `npm test -- --run` on every push.
 
@@ -61,4 +61,4 @@ The live demo deploys itself: on every push to `main`, `.github/workflows/pages.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) for the code. The data in `src/data/` belongs to its sources, listed in `src/data/sources.ts` and on the demo's About page. The Coin Metrics figures are under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): credit them, and don't use them commercially.
