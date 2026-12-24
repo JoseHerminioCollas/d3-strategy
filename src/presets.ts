@@ -27,6 +27,7 @@ import {
   lifeExpectancy,
 } from "./data/countries";
 import { d3Graph, d3Tree } from "./data/d3Modules";
+import { chainProjects, ecosystemTree } from "./data/ecosystems";
 import { letterFrequency } from "./data/letters";
 import {
   brandSwitches,
@@ -54,6 +55,7 @@ type DatasetOptions = {
   numbers: Partial<Pick<OptionsOf<"histogram">, "thresholds">>;
   points: Partial<PointsOptions>;
   matrix: Partial<Pick<OptionsOf<"heatmap">, "caption">>;
+  graph: Partial<Pick<OptionsOf<"adjacencyMatrix">, "caption">>;
 };
 
 /**
@@ -271,11 +273,24 @@ export const datasets = {
     source: "d3",
     data: d3Graph,
   },
+  chainProjects: {
+    label: "Cryptocurrency projects and the chains they are built for",
+    shape: "graph",
+    source: "openDevData",
+    options: { caption: "Each row is built for the columns marked" },
+    data: chainProjects,
+  },
   d3Tree: {
     label: "D3 modules by purpose",
     shape: "hierarchy",
     source: "d3",
     data: d3Tree,
+  },
+  ecosystems: {
+    label: "Cryptocurrency ecosystems and their largest projects",
+    shape: "hierarchy",
+    source: "openDevData",
+    data: ecosystemTree,
   },
   life: {
     label: "Tree of life (simplified)",

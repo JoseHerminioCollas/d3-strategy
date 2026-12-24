@@ -20,6 +20,15 @@ export const sources = {
     },
     note: "Daily figures to 23 May 2026, rounded. Returns, volatility, correlations and amounts on other chains are worked out from them. Not for commercial use.",
   },
+  openDevData: {
+    name: "Open Dev Data, by Electric Capital",
+    url: "https://github.com/electric-capital/open-dev-data",
+    license: {
+      name: "CC BY 4.0",
+      url: "https://creativecommons.org/licenses/by/4.0/",
+    },
+    note: "Its list of ecosystems and projects on 7 December 2026. The projects shown are picked by their number of code repositories, which is rounded.",
+  },
   worldBank: {
     name: "World Bank, World Development Indicators",
     url: "https://data.worldbank.org/indicator/SP.DYN.LE00.IN",

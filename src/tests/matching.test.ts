@@ -167,3 +167,18 @@ test("the coins' measures agree with their other data sets", () => {
     ]);
   }
 });
+
+test("every graph data set links known nodes, each pair once", () => {
+  for (const key of datasetKeys) {
+    const set = datasets[key];
+    if (set.shape !== "graph") continue;
+    const ids = set.data.nodes.map((n) => n.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const pairs = set.data.links.map((l) => `${l.source}|${l.target}`);
+    expect(new Set(pairs).size).toBe(pairs.length);
+    for (const l of set.data.links) {
+      expect(ids).toContain(l.source);
+      expect(ids).toContain(l.target);
+    }
+  }
+});
