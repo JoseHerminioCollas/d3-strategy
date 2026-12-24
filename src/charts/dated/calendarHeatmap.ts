@@ -33,6 +33,9 @@ const monthRoom = 14;
 /** Room left of the cells for weekday names, in the chart's units. */
 const weekdayRoom = 26;
 
+/** The least space between two month names. */
+const monthGap = 4;
+
 /** Space between two rows of weeks, besides the room for month names. */
 const foldGap = 4;
 
@@ -206,12 +209,14 @@ const calendarHeatmap: ChartFactory<DatedValue[]> = ({
       Math.min(nameSize, (nameSize * cell) / readableCell),
     );
     const widthOf = (m: Date) => textWidthAt(monthName.format(m), fontSize);
+    // Its width and the space after it.
+    const roomOf = (m: Date) => widthOf(m) + monthGap;
     // The month the data starts in is named only if it has room before the
     // next month's name.
     if (
       sorted.length &&
       (!starts.length ||
-        (week(starts[0]) >= 2 && week(starts[0]) * cell >= widthOf(first)))
+        (week(starts[0]) >= 2 && week(starts[0]) * cell >= roomOf(first)))
     )
       starts.unshift(first);
     // A name starts at its week, or earlier to end inside its row and
@@ -224,7 +229,9 @@ const calendarHeatmap: ChartFactory<DatedValue[]> = ({
       for (let i = row.length - 1; i >= 0; i--)
         moved[i] = Math.min(
           xOf(row[i]),
-          (moved[i + 1] ?? rowEnd) - widthOf(row[i]),
+          i === row.length - 1
+            ? rowEnd - widthOf(row[i])
+            : moved[i + 1] - roomOf(row[i]),
         );
       const xs =
         moved[0] >= 0
@@ -239,7 +246,8 @@ const calendarHeatmap: ChartFactory<DatedValue[]> = ({
       if (
         !before ||
         topOf(before) !== topOf(m) ||
-        monthX(before) + widthOf(before) <= monthX(m)
+        // Less a hair, for rounding.
+        monthX(before) + roomOf(before) - 1e-6 <= monthX(m)
       )
         named.push(m);
     }

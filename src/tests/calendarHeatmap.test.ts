@@ -176,7 +176,7 @@ describe("a year of days", () => {
       if (m.y === before.y)
         expect(m.x - before.x).toBeGreaterThanOrEqual(
           // Less a hair, for rounding.
-          textWidthAt(before.text, before.size) - 1e-6,
+          textWidthAt(before.text, before.size) + 4 - 1e-6,
         );
       else expect(m.y).toBeGreaterThan(before.y);
     });
@@ -199,4 +199,33 @@ describe("a year of days", () => {
       expect(top + y + side).toBeLessThanOrEqual(240);
     }
   });
+
+  test.each([240, 360, 600])(
+    "keeps space after a part month the data starts in, at %d",
+    (side) => {
+      const chart = calendarHeatmap({
+        width: side,
+        height: side,
+        ...testOptions,
+        margin: 10,
+        locale: "en-US",
+      });
+      // From Saturday 24 May, so June starts in the second week or after.
+      chart.update(
+        Array.from({ length: 365 }, (_, i) => ({
+          date: new Date(2025, 4, 24 + i),
+          value: i,
+        })),
+      );
+      const months = texts(chart, "text.month-label");
+      expect(months.length).toBeGreaterThanOrEqual(12);
+      months.slice(1).forEach((m, i) => {
+        const before = months[i];
+        if (m.y === before.y)
+          expect(m.x - before.x).toBeGreaterThan(
+            textWidthAt(before.text, before.size) + 3.9,
+          );
+      });
+    },
+  );
 });
