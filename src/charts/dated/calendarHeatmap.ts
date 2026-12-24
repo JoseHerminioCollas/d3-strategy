@@ -12,6 +12,10 @@ import {
   levelCount,
   levelKeyRoom,
   levelKeyWidth,
+  lineHeight,
+  minTextSize,
+  nameSize,
+  textWidthAt,
 } from "@charts/core/labelParts";
 import {
   animator,
@@ -29,6 +33,19 @@ const monthRoom = 14;
 /** Room left of the cells for weekday names, in the chart's units. */
 const weekdayRoom = 26;
 
+/** Space between two rows of weeks, besides the room for month names. */
+const foldGap = 4;
+
+/** The most rows a long calendar is folded onto. */
+const mostFolds = 12;
+
+/**
+ * The smallest cell whose names fit: every second weekday is named, so two
+ * cells take a line of text. A month is over four cells wide, room enough
+ * for its short name.
+ */
+const readableCell = lineHeight() / 2;
+
 /** The rows that are named, by day of the week (0 is Sunday). */
 const namedWeekdays = [1, 3, 5];
 
@@ -43,7 +60,8 @@ const keyOf = (d: DatedValue) => d.date.getTime();
  * level, 1 to levelCount, that the chart puts in `data-level` (rule 9).
  * Each month's name is written above the week it starts in, and Monday,
  * Wednesday and Friday are named beside their rows, in the locale's
- * language. A key under the last weeks gives the five levels between the
+ * language. A calendar too long for its names to fit is folded onto more
+ * rows of weeks, as few as make them fit. A key under the last weeks gives the five levels between the
  * smallest and largest values. Each day has its date and value as hover
  * text.
  */
@@ -90,25 +108,42 @@ const calendarHeatmap: ChartFactory<DatedValue[]> = ({
     const firstWeek = d3.timeWeek.floor(first);
     const weeks = d3.timeWeek.count(firstWeek, last) + 1;
 
-    // The largest square cell that fits every week across and 7 days down,
-    // with the calendar centred in the space left.
-    const cell = Math.max(
-      0,
-      Math.min(
-        (size.width - 2 * margin - weekdayRoom) / weeks,
-        (size.height - 2 * margin - monthRoom - levelKeyRoom) / 7,
-      ),
-    );
+    // The largest square cell that fits the weeks on this many rows.
+    const cellAt = (folds: number) =>
+      Math.max(
+        0,
+        Math.min(
+          (size.width - 2 * margin - weekdayRoom) / Math.ceil(weeks / folds),
+          (size.height -
+            2 * margin -
+            levelKeyRoom -
+            folds * monthRoom -
+            (folds - 1) * foldGap) /
+            (7 * folds),
+        ),
+      );
+    // The fewest rows with readable names, else those with the largest cell.
+    const choices = d3.range(1, Math.min(mostFolds, weeks) + 1);
+    const folds =
+      choices.find((n) => cellAt(n) >= readableCell) ??
+      choices[d3.maxIndex(choices, cellAt)];
+    const cell = cellAt(folds);
+    const perRow = Math.ceil(weeks / folds);
+    const rowStep = 7 * cell + monthRoom + foldGap;
+    const bottom = (folds - 1) * rowStep + 7 * cell;
     const side = cell * (1 - cellGap);
+    // The calendar is centred in the space left.
     plot.attr(
       "transform",
-      `translate(${(size.width - weeks * cell + weekdayRoom) / 2},${
-        (size.height - 7 * cell + monthRoom - levelKeyRoom) / 2
+      `translate(${(size.width - perRow * cell + weekdayRoom) / 2},${
+        (size.height - bottom + monthRoom - levelKeyRoom) / 2
       })`,
     );
-    const col = (date: Date) => d3.timeWeek.count(firstWeek, date);
+    const week = (date: Date) => d3.timeWeek.count(firstWeek, date);
+    const xOf = (date: Date) => (week(date) % perRow) * cell;
+    const topOf = (date: Date) => Math.floor(week(date) / perRow) * rowStep;
     const place = (d: DatedValue) =>
-      `translate(${col(d.date) * cell},${d.date.getDay() * cell})`;
+      `translate(${xOf(d.date)},${topOf(d.date) + d.date.getDay() * cell})`;
 
     const [lo = 0, hi = 1] = d3.extent(sorted, (d) => d.value);
     level.domain(lo === hi ? [lo - 1, hi + 1] : [lo, hi]);
@@ -121,14 +156,14 @@ const calendarHeatmap: ChartFactory<DatedValue[]> = ({
     });
     const format = valueFormat(opts.locale);
 
-    // The key, its right end under the last day's column, or from the
+    // The key, its right end under the last column, or from the
     // weekday names if the calendar is narrower than the key.
     const ends: [string, string] = [format(lo), format(hi)];
     const keyAt = () =>
       `translate(${Math.max(
         -weekdayRoom,
-        (weeks - 1) * cell + side - levelKeyWidth(ends),
-      )},${7 * cell + levelKeyRoom / 2})`;
+        (perRow - 1) * cell + side - levelKeyWidth(ends),
+      )},${bottom + levelKeyRoom / 2})`;
     drawLevelKey(key, ends);
     key.attr("display", sorted.length ? null : "none");
     // Drawn first in place, fading in with the days; then it moves.
@@ -164,30 +199,77 @@ const calendarHeatmap: ChartFactory<DatedValue[]> = ({
           .range(d3.timeMonth.ceil(first), d3.timeDay.offset(last, 1))
           .filter((m) => +m !== +first)
       : [];
+    // Names shrink with cells too small for them, as in a calendar of many
+    // years.
+    const fontSize = Math.max(
+      minTextSize,
+      Math.min(nameSize, (nameSize * cell) / readableCell),
+    );
+    const widthOf = (m: Date) => textWidthAt(monthName.format(m), fontSize);
     // The month the data starts in is named only if it has room before the
     // next month's name.
-    if (sorted.length && (!starts.length || col(starts[0]) - col(first) >= 2))
+    if (
+      sorted.length &&
+      (!starts.length ||
+        (week(starts[0]) >= 2 && week(starts[0]) * cell >= widthOf(first)))
+    )
       starts.unshift(first);
+    // A name starts at its week, or earlier to end inside its row and
+    // before the next name. Where a row has no room for all its names, one
+    // that would touch the name before it is left out.
+    const nameX = new Map<Date, number>();
+    for (const row of d3.group(starts, topOf).values()) {
+      const rowEnd = perRow * cell;
+      const moved: number[] = [];
+      for (let i = row.length - 1; i >= 0; i--)
+        moved[i] = Math.min(
+          xOf(row[i]),
+          (moved[i + 1] ?? rowEnd) - widthOf(row[i]),
+        );
+      const xs =
+        moved[0] >= 0
+          ? moved
+          : row.map((m) => Math.min(xOf(m), rowEnd - widthOf(m)));
+      row.forEach((m, i) => nameX.set(m, Math.max(0, xs[i])));
+    }
+    const monthX = (m: Date) => nameX.get(m)!;
+    const named: Date[] = [];
+    for (const m of starts) {
+      const before = named[named.length - 1];
+      if (
+        !before ||
+        topOf(before) !== topOf(m) ||
+        monthX(before) + widthOf(before) <= monthX(m)
+      )
+        named.push(m);
+    }
     const names = months
       .selectAll<SVGTextElement, Date>("text")
-      .data(starts, (m) => `${m.getFullYear()}-${m.getMonth()}`)
+      .data(named, (m) => `${m.getFullYear()}-${m.getMonth()}`)
       .join((enter) =>
         enter
           .append("text")
           .attr("class", "month-label")
           .attr("dy", "-0.4em")
-          .attr("x", (m) => col(m) * cell),
+          .attr("x", monthX)
+          .attr("y", topOf),
       )
+      .style("font-size", `${fontSize}px`)
       .text((m) => monthName.format(m));
-    animate(names).attr("x", (m) => col(m) * cell);
+    animate(names).attr("x", monthX).attr("y", topOf);
 
     // Weekday names beside their rows, only when there are days to name.
     const weekdayName = new Intl.DateTimeFormat(opts.locale, {
       weekday: "short",
     });
+    const weekdayRows = d3
+      .range(sorted.length ? folds : 0)
+      .flatMap((fold) => namedWeekdays.map((day) => ({ fold, day })));
+    const rowY = ({ fold, day }: { fold: number; day: number }) =>
+      fold * rowStep + day * cell + side / 2;
     const rows = weekdays
-      .selectAll<SVGTextElement, number>("text")
-      .data(sorted.length ? namedWeekdays : [])
+      .selectAll<SVGTextElement, (typeof weekdayRows)[number]>("text")
+      .data(weekdayRows)
       .join((enter) =>
         enter
           .append("text")
@@ -195,10 +277,11 @@ const calendarHeatmap: ChartFactory<DatedValue[]> = ({
           .attr("text-anchor", "end")
           .attr("dy", "0.35em")
           .attr("x", -4)
-          .attr("y", (day) => day * cell + side / 2),
+          .attr("y", rowY),
       )
-      .text((day) => weekdayName.format(d3.timeDay.offset(aSunday, day)));
-    animate(rows).attr("y", (day) => day * cell + side / 2);
+      .style("font-size", `${fontSize}px`)
+      .text(({ day }) => weekdayName.format(d3.timeDay.offset(aSunday, day)));
+    animate(rows).attr("y", rowY);
   }
 
   function update(data: DatedValue[], options?: ChartOptions) {

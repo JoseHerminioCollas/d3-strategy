@@ -1,3 +1,4 @@
+import { textWidthAt } from "@charts/core/labelParts";
 import scatterPlot, { sizeKeyValues } from "@charts/points/scatterPlot";
 import { describeChartContract } from "./chartContract";
 import { scatterOptions } from "./options";
@@ -189,6 +190,32 @@ describe("the bubble chart's size key", () => {
     expect(key.querySelector("text.key-title")!.textContent).toBe(
       "Population (millions)",
     );
+  });
+
+  test("wraps a title too long for a small chart, inside its left edge", () => {
+    const chart = scatterPlot({
+      width: 240,
+      height: 240,
+      ...scatterOptions,
+      margin: 30,
+      sized: true,
+      sizeLabel: "Market Capitalization (billion US$)",
+    });
+    chart.update(sizedPoints);
+    const key = chart.querySelector("g.size-key")!;
+    const titles = Array.from(key.querySelectorAll("text.key-title"));
+    expect(titles.map((t) => t.textContent)).toEqual([
+      "Market Capitalization",
+      "(billion US$)",
+    ]);
+    for (const t of titles) {
+      const size = parseFloat((t as SVGTextElement).style.fontSize) || 10;
+      const right = placeOf(key)[0] + Number(t.getAttribute("x"));
+      const left = right - textWidthAt(t.textContent!, size);
+      expect(left).toBeGreaterThanOrEqual(0);
+      const middle = placeOf(key)[1] + Number(t.getAttribute("y"));
+      expect(middle - size / 2).toBeGreaterThanOrEqual(0);
+    }
   });
 
   test("is not drawn for plain dots", () => {

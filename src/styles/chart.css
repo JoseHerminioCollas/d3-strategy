@@ -458,6 +458,12 @@
   stroke-width: 3;
   stroke-linejoin: round;
 }
+/* Parallel coordinates: the line from an axis up to its title. */
+.chart .pc-leader {
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+  stroke-opacity: 0.5;
+}
 /* Voronoi: cell edges and the Delaunay triangles in two weights of the
    link color; a cell is filled clear so it takes the pointer. */
 .chart .voronoi-cell {
@@ -483,6 +489,14 @@
 }
 .chart .contours ~ .points {
   color: var(--chart-axis);
+}
+/* A dot's area for the pointer, unseen; the dot found is drawn larger. */
+.chart .point-target {
+  fill: transparent;
+}
+.chart .point-spot:hover .point {
+  stroke: currentcolor;
+  stroke-width: 3;
 }
 /* Choropleth and globe: the globe's outline as the sea, lines of
    latitude and longitude faint over it, countries edged in the background

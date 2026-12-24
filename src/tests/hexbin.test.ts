@@ -2,7 +2,7 @@ import hexbin from "@charts/points/hexbin";
 import type { Point } from "@charts/core/shapes";
 import { describeChartContract } from "./chartContract";
 import { hexbinOptions } from "./options";
-import { movedPoints, points } from "./points";
+import { movedPoints, placeOf, points } from "./points";
 
 describeChartContract(
   "hexbin",
@@ -164,4 +164,29 @@ test("lists at most eight names in a hexagon", () => {
   expect(hexes(chart)[0].querySelector("title")!.textContent).toBe(
     "11 points: P0, P1, P2, P3, P4, P5, P6, P7 and 3 more",
   );
+});
+
+test.each([240, 360])("cuts no hexagon at the plot's edges, at %d", (side) => {
+  const chart = hexbin({
+    width: side,
+    height: side,
+    ...hexbinOptions,
+    xLabel: "Across",
+  });
+  // Points at every corner and along the edges.
+  chart.update(
+    [0, 25, 50, 75, 100].flatMap((x) => [0, 40, 100].map((y) => ({ x, y }))),
+  );
+  const clip = chart.querySelector("clipPath rect")!;
+  const [left, top, width, height] = ["x", "y", "width", "height"].map((a) =>
+    Number(clip.getAttribute(a)),
+  );
+  const half = 12 * Math.sin(Math.PI / 3);
+  for (const h of hexes(chart)) {
+    const [x, y] = placeOf(h);
+    expect(x - half).toBeGreaterThanOrEqual(left - 0.1);
+    expect(x + half).toBeLessThanOrEqual(left + width + 0.1);
+    expect(y - 12).toBeGreaterThanOrEqual(top - 0.1);
+    expect(y + 12).toBeLessThanOrEqual(top + height + 0.1);
+  }
 });

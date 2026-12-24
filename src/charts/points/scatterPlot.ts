@@ -7,6 +7,7 @@ import type {
 } from "@charts/core/contract";
 import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import {
+  drawKeyTitle,
   drawPointAxes,
   pointKey,
   pointScales,
@@ -307,15 +308,11 @@ const scatterPlot: ChartFactory<Point[], ScatterOptions> = ({
       .attr("x", (v, i) => xs[i] + area(v) + keyGap)
       .attr("dy", "0.35em")
       .text((v) => format(v));
-    sizeKey
-      .selectAll("text.key-title")
-      .data(values.length ? [opts.sizeLabel ?? "Size"] : [])
-      .join("text")
-      .attr("class", "key-title")
-      .attr("text-anchor", "end")
-      .attr("x", -2 * keyGap)
-      .attr("dy", "0.35em")
-      .text((t) => t);
+    drawKeyTitle(
+      sizeKey,
+      values.length ? (opts.sizeLabel ?? "Size") : undefined,
+      box.right - keyWidth,
+    );
   }
 
   function update(data: Point[], options?: ScatterOptions) {

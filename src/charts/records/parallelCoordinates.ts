@@ -9,8 +9,11 @@ import { numberFormat, valueFormat } from "@charts/core/format";
 import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import type { RecordField, RecordRow, Records } from "@charts/core/shapes";
 import { fieldScale, rowTitle, titleStyles } from "./recordsParts";
+import { firstFit } from "@charts/core/labels";
 import {
   lineHeight,
+  minTextSize,
+  nameSize,
   seriesColor,
   spreadApart,
   textWidth,
@@ -29,17 +32,28 @@ const titleLine = lineHeight();
  */
 const maxTitleRows = 2;
 
+/** A title of the field's name on one line, its unit left to the hover text. */
+const nameOnly = (field: RecordField) => [field.name];
+
+/** Space between a title and the line up to it from its axis. */
+const flagGap = 4;
+
 /** Space between a title and the top of its axis. */
 const titleGap = 6;
 
 /** Space between the last axis and a row's name. */
 const nameGap = 8;
 
-/** The least distance between two names, so they don't overlap. */
-const nameStep = lineHeight();
-
-/** Names are left out when they would leave each axis less room. */
+/** Full-size names are written if they leave each axis this much room. */
 const minAxisGap = 34;
+
+/**
+ * Where they don't, names are written smaller and into the margin, up to
+ * this far from the chart's edge, and left out only if the axes would be
+ * closer than the least gap.
+ */
+const nameEdge = 4;
+const minAxisGapTight = 22;
 
 /** Space between an axis and its numbers: the tick and a gap. */
 const tickRoom = 9;
@@ -58,9 +72,11 @@ type Name = { line: Line; y: number };
  * Rows measured on several fields: one vertical axis per field, in field
  * order, each scaled to its field's values, and one line per row through
  * its value on each axis. Each row has its own color and its name at the
- * right end, when there is room; hovering a line brings it forward and
- * shows its values. Titles too wide for the space between axes take turns
- * on as many rows as they need, and axes too close for their numbers
+ * right end, written smaller in a narrow chart and left out in one too
+ * narrow for that; hovering a line brings it forward and
+ * shows its values. Titles too wide for the space between axes are
+ * written like flags, on as many rows as they need, each beside a line up
+ * from its axis, and axes too close for their numbers
  * write only their ends. New lines fade in; the axes appear in place on load.
  */
 const parallelCoordinates: ChartFactory<Records> = ({
@@ -112,43 +128,96 @@ const parallelCoordinates: ChartFactory<Records> = ({
       : [];
     const tickWidth =
       (d3.max(firstTicks, (t) => textWidthAt(t, tickSize)) ?? 0) + tickRoom;
-    const nameRoom = (d3.max(rows, (r) => textWidth(r.label)) ?? 0) + nameGap;
+    const nameRoom = (fs: number) =>
+      (d3.max(rows, (r) => textWidthAt(r.label, fs)) ?? 0) + nameGap;
 
-    // The axes and titles for one way of writing the titles (titleStyles).
-    function fit(style: (typeof titleStyles)[number]) {
-      const titles = data.fields.map(style);
-      // Room at the left for the first axis's numbers and half its title,
-      // and at the right for half the last title.
-      const halfTitle = (f: number) =>
-        titles[f] ? (d3.max(titles[f], textWidth) ?? 0) / 2 : 0;
-      const left = margin + Math.max(halfTitle(0), tickWidth);
-      const right = size.width - margin - halfTitle(fieldCount - 1);
-      // Names on the right, if the axes keep enough room beside them.
-      const withNames =
-        rows.length > 0 &&
-        (size.width - margin - nameRoom - left) / Math.max(1, fieldCount - 1) >=
-          minAxisGap;
+    // Where the axes go, and the names' size if they fit, with the first
+    // axis at `left` and the last no further than `right`.
+    function placeAxes(left: number, right: number) {
+      const nameEnd = (fs: number, edge: number, least: number) => {
+        const end = Math.min(right, size.width - edge - nameRoom(fs));
+        return (end - left) / Math.max(1, fieldCount - 1) >= least ? end : null;
+      };
+      const names = !rows.length
+        ? null
+        : (firstFit(nameSize, nameSize, (fs) =>
+            nameEnd(fs, margin, minAxisGap),
+          ) ??
+          firstFit(nameSize - 1, minTextSize, (fs) =>
+            nameEnd(fs, nameEdge, minAxisGapTight),
+          ));
       const x = d3
         .scalePoint<number>()
         .domain(d3.range(fieldCount))
-        .range([left, withNames ? size.width - margin - nameRoom : right]);
-      // Titles take turns on as many rows as it takes for the widest to
-      // fit between its neighbours on the same row.
-      const gap = fieldCount > 1 ? x.step() : Infinity;
-      const widest = d3.max(titles, (t) => d3.max(t, textWidth)) ?? 0;
-      const titleRows = Math.max(
-        1,
-        Math.min(fieldCount, Math.ceil((widest + titleSpace) / gap)),
-      );
+        .range([left, names?.fit ?? Math.max(left, right)]);
+      return { names, x, gap: fieldCount > 1 ? x.step() : Infinity };
+    }
+
+    // The axes and titles for one way of writing the titles: each centred
+    // over its axis if they all fit on one row, else as flags.
+    function fit(style: (field: RecordField) => string[]) {
+      const titles = data.fields.map(style);
       const blockLines = d3.max(titles, (t) => t.length) ?? 1;
-      return { titles, withNames, x, gap, titleRows, blockLines };
+      const widths = titles.map((t) => d3.max(t, textWidth) ?? 0);
+
+      const centred = placeAxes(
+        margin + Math.max((widths[0] ?? 0) / 2, tickWidth),
+        size.width - margin - (widths[fieldCount - 1] ?? 0) / 2,
+      );
+      const clear = d3
+        .pairs(widths)
+        .every(([a, b]) => (a + b) / 2 + titleSpace <= centred.gap);
+      if (clear)
+        return {
+          ...centred,
+          titles,
+          blockLines,
+          flags: false,
+          titleRow: widths.map(() => 0),
+          titleRows: 1,
+        };
+
+      // Flags start at their axes, so the last axis leaves room for its
+      // title, and those before it for theirs.
+      const left = margin + tickWidth;
+      const ends = widths.map((w, f) => {
+        const room = size.width - nameEdge - flagGap - w - left;
+        return f ? left + (room * (fieldCount - 1)) / f : Infinity;
+      });
+      const flagged = placeAxes(left, Math.min(size.width - margin, ...ends));
+      // Each title goes under every earlier one that reaches over its
+      // axis, so its line up from the axis crosses none of them.
+      const titleRow: number[] = [];
+      widths.forEach((_, f) => {
+        const over = d3
+          .range(f)
+          .filter(
+            (e) =>
+              flagged.x(e)! + flagGap + widths[e] + titleSpace > flagged.x(f)!,
+          );
+        titleRow.push(1 + (d3.max(over, (e) => titleRow[e]) ?? -1));
+      });
+      return {
+        ...flagged,
+        titles,
+        blockLines,
+        flags: true,
+        titleRow,
+        titleRows: 1 + (d3.max(titleRow) ?? 0),
+      };
     }
     // The first style whose titles fit on maxTitleRows rows; failing
     // that, the one whose titles take the least height.
-    const fits = titleStyles.map(fit);
-    const { titles, withNames, x, gap, titleRows, blockLines } =
-      fits.find((t) => t.titleRows <= maxTitleRows) ??
-      d3.least(fits, (t) => t.titleRows * t.blockLines)!;
+    const fits = [...titleStyles, nameOnly].map(fit);
+    const {
+      titles,
+      names: fitted,
+      x,
+      gap,
+      ...title
+    } = fits.find((t) => t.titleRows <= maxTitleRows) ??
+    d3.least(fits, (t) => t.titleRows * t.blockLines)!;
+    const { flags, titleRow, titleRows, blockLines } = title;
     const top = margin + titleRows * blockLines * titleLine + titleGap;
     const bottom = Math.max(top, size.height - margin);
     y.forEach((s) => s.range([bottom, top]));
@@ -163,33 +232,63 @@ const parallelCoordinates: ChartFactory<Records> = ({
           .attr("class", "pc-axis")
           .attr("transform", (a) => `translate(${x(a.f)},0)`);
         g.append("g").attr("class", "pc-ticks");
-        g.append("text")
-          .attr("class", "axis-title")
-          .attr("text-anchor", "middle");
+        g.append("line").attr("class", "pc-leader");
+        g.append("text").attr("class", "axis-title");
         return g.call(fade);
       });
     animateAxis(axisGroups).attr("transform", (a) => `translate(${x(a.f)},0)`);
+    // Axes close together write only their ends. Where even those would
+    // reach the axis before, they are written short (1.6K), then smaller.
+    const endsOnly = gap < minTickGap;
+    const tickSpace = gap - tickRoom;
+    const short = new Intl.NumberFormat(opts.locale, {
+      notation: "compact",
+      maximumSignificantDigits: 3,
+    });
+    const endsFit = (text: (v: number, f: number) => string, fs: number) =>
+      y.every(
+        (s, f) =>
+          f === 0 ||
+          s.domain().every((v) => textWidthAt(text(v, f), fs) <= tickSpace),
+      );
+    const full = y.map((s) => numberFormat(s, opts.locale, yTicks));
+    const crowded = endsOnly && !endsFit((v, f) => full[f](v), tickSize);
+    const numberSize = crowded
+      ? (firstFit(tickSize, minTextSize, (fs) =>
+          endsFit((v) => short.format(v), fs) ? true : null,
+        )?.size ?? minTextSize)
+      : tickSize;
     axisGroups.each(function (a) {
       const ticks = d3.select(this).select<SVGGElement>("g.pc-ticks");
       const scale = y[a.f];
       const axis = d3
         .axisLeft(scale)
         .ticks(yTicks)
-        .tickFormat(numberFormat(scale, opts.locale, yTicks));
-      if (gap < minTickGap) axis.tickValues(scale.domain());
+        .tickFormat(crowded ? (v) => short.format(+v) : full[a.f]);
+      if (endsOnly) axis.tickValues(scale.domain());
       animateAxis(ticks).call(axis);
+      ticks
+        .selectAll(".tick text")
+        .style("font-size", () =>
+          numberSize < tickSize ? `${numberSize}px` : null,
+        );
     });
-    // The title, on its row: axes take the rows in turn.
+    // The title, on its row, and as a flag the line up to it.
+    const titleTop = (a: Axis) =>
+      margin + titleRow[a.f] * blockLines * titleLine;
+    axisGroups
+      .select("line.pc-leader")
+      .attr("display", flags ? null : "none")
+      .attr("y1", top)
+      .attr("y2", titleTop);
     axisGroups
       .select<SVGTextElement>("text.axis-title")
-      .attr("y", (a) => {
-        const row = a.f % titleRows;
-        return margin + row * blockLines * titleLine;
-      })
+      .attr("text-anchor", flags ? "start" : "middle")
+      .attr("y", titleTop)
       .selectAll("tspan")
       .data((a) => titles[a.f])
       .join("tspan")
-      .attr("x", 0)
+      .attr("x", flags ? flagGap : 0)
       .attr("dy", (_, i) => (i ? titleLine : titleLine - 2))
       .text((t) => t);
 
@@ -221,7 +320,8 @@ const parallelCoordinates: ChartFactory<Records> = ({
 
     // Each name beside its line's end, moved apart so none overlap.
     const last = fieldCount - 1;
-    const placed: Name[] = withNames
+    const fontSize = fitted?.size ?? nameSize;
+    const placed: Name[] = fitted
       ? spreadApart(
           lineItems.map((line) => ({
             line,
@@ -229,7 +329,7 @@ const parallelCoordinates: ChartFactory<Records> = ({
           })),
           top,
           bottom,
-          nameStep,
+          lineHeight(fontSize),
         )
       : [];
     const texts = names
@@ -245,6 +345,7 @@ const parallelCoordinates: ChartFactory<Records> = ({
           .call(fade),
       )
       .attr("data-series", (n) => seriesColor(n.line.k))
+      .style("font-size", () => (fontSize < nameSize ? `${fontSize}px` : null))
       .text((n) => n.line.row.label);
     animate(texts)
       .attr("x", x(last)! + nameGap)

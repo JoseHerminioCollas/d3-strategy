@@ -1,4 +1,5 @@
 import calendarHeatmap from "@charts/dated/calendarHeatmap";
+import { textWidthAt } from "@charts/core/labelParts";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 
@@ -135,4 +136,67 @@ test("a key under the last weeks gives the five levels, smallest to largest valu
   expect(keyY).toBeGreaterThan(lowest);
   chart.update([]);
   expect(key.getAttribute("display")).toBe("none");
+});
+
+describe("a year of days", () => {
+  const year = days(Array.from({ length: 365 }, (_, i) => i));
+  const draw = (width: number, height: number) => {
+    const chart = calendarHeatmap({
+      width,
+      height,
+      ...testOptions,
+      margin: 10,
+      locale: "en-US",
+    });
+    chart.update(year);
+    return chart;
+  };
+  const texts = (chart: Element, selector: string) =>
+    Array.from(chart.querySelectorAll<SVGTextElement>(selector), (t) => ({
+      text: t.textContent!,
+      x: Number(t.getAttribute("x")),
+      y: Number(t.getAttribute("y")),
+      size: parseFloat(t.style.fontSize),
+    }));
+
+  test("stays on one row where the names fit", () => {
+    expect(texts(draw(600, 300), "text.weekday-label")).toHaveLength(3);
+  });
+
+  test.each([
+    [240, 240],
+    [360, 360],
+    [600, 300],
+  ])("names every month and weekday without touching at %d × %d", (w, h) => {
+    const chart = draw(w, h);
+    const months = texts(chart, "text.month-label");
+    expect(months).toHaveLength(12);
+    months.slice(1).forEach((m, i) => {
+      const before = months[i];
+      if (m.y === before.y)
+        expect(m.x - before.x).toBeGreaterThanOrEqual(
+          // Less a hair, for rounding.
+          textWidthAt(before.text, before.size) - 1e-6,
+        );
+      else expect(m.y).toBeGreaterThan(before.y);
+    });
+    const rows = texts(chart, "text.weekday-label");
+    rows
+      .slice(1)
+      .forEach((t, i) =>
+        expect(t.y - rows[i].y).toBeGreaterThanOrEqual(t.size),
+      );
+  });
+
+  test("folds onto more rows in a small square, all inside the chart", () => {
+    const chart = draw(240, 240);
+    expect(texts(chart, "text.weekday-label").length).toBeGreaterThan(3);
+    const [left, top] = translate(chart.querySelector("svg > g")!);
+    for (const cell of chart.querySelectorAll("rect.day")) {
+      const [x, y] = translate(cell);
+      const side = Number(cell.getAttribute("width"));
+      expect(left + x + side).toBeLessThanOrEqual(240);
+      expect(top + y + side).toBeLessThanOrEqual(240);
+    }
+  });
 });

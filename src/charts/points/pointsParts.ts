@@ -10,10 +10,14 @@ import {
   drawStepKey,
   type LevelStep,
   levelKeyRoom,
+  lineHeight,
+  minTextSize,
   tickCount,
+  tickSize,
   xTickSpacing,
   yTickSpacing,
 } from "@charts/core/labelParts";
+import { firstFit, wrapWords } from "@charts/core/labels";
 
 /** Options every points chart takes. */
 export type PointsOptions = {
@@ -42,8 +46,14 @@ export type PointsOptions = {
 export const pointWords = (opts: PointsOptions): [string, string] =>
   opts.pointNames ?? ["point", "points"];
 
-/** Space between a key's title and its squares. */
+/** Space between a key's title and its squares or circles. */
 const keyTitleGap = 8;
+
+/** The most lines a key's title is written over. */
+const keyTitleLines = 2;
+
+/** Room kept between a key's title and the chart's left edge. */
+const keyTitleEdge = 4;
 
 /** The plot the scales fill, and how x is drawn. */
 type PlotOptions = PointsOptions & {
@@ -127,6 +137,77 @@ export function pointScales(
     .nice();
   return { x, y, box };
 }
+
+/**
+ * The inset (see pointScales) at which marks drawn round the points, such
+ * as hexagons, stay inside the plot. `overflow` gives how far they reach
+ * past the plot's edge at an inset; the inset grows by that much until
+ * nothing does. It is never more than a third of the chart's shorter side,
+ * so in a very small chart the marks can still be cut.
+ */
+export function fittingInset(
+  { width, height }: { width: number; height: number },
+  overflow: (inset: number) => number,
+): number {
+  const limit = Math.min(width, height) / 3;
+  let inset = 0;
+  while (inset < limit) {
+    const over = overflow(inset);
+    if (over <= 0.01) return inset;
+    inset = Math.min(limit, inset + Math.max(1, over));
+  }
+  return inset;
+}
+
+/** The corners of a pointer target, which is all but a circle. */
+const targetCorners = 16;
+
+/**
+ * An area round each place for the pointer to hit, larger than a small
+ * dot: a circle of `radius`, cut halfway to each neighbor, so the nearest
+ * point answers. As paths, relative to each place.
+ */
+export function pointTargets(places: Placed[], radius: number): string[] {
+  if (!places.length) return [];
+  const delaunay = d3.Delaunay.from(places);
+  const circle = d3.range(targetCorners).map((k): Placed => {
+    const angle = (k * 2 * Math.PI) / targetCorners;
+    return [radius * Math.cos(angle), radius * Math.sin(angle)];
+  });
+  return places.map(([px, py], i) => {
+    let shape = circle;
+    // Of points at one place only one has neighbors, which `find` gives;
+    // a point on its own has a neighbor -1.
+    for (const j of delaunay.neighbors(delaunay.find(px, py, i))) {
+      if (!places[j]) continue;
+      const nx = places[j][0] - px;
+      const ny = places[j][1] - py;
+      const half = (nx * nx + ny * ny) / 2;
+      // Points at the same place can't be told apart: the top one answers.
+      if (!half) continue;
+      // Above zero on the neighbor's side of the line halfway to it.
+      const past = ([x, y]: Placed) => x * nx + y * ny - half;
+      shape = shape.flatMap((a, k) => {
+        const b = shape[(k + 1) % shape.length];
+        const da = past(a);
+        const db = past(b);
+        const kept = da <= 0 ? [a] : [];
+        if (da < 0 !== db < 0 && da !== db) {
+          const t = da / (da - db);
+          kept.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
+        }
+        return kept;
+      });
+    }
+    return shape.length ? `M${shape.map((c) => c.join(",")).join("L")}Z` : "";
+  });
+}
+
+/** How far a shape from (x0, y0) to (x1, y1) reaches past the plot. */
+export const pastEdge = (
+  box: PlotBox,
+  [[x0, y0], [x1, y1]]: [Placed, Placed],
+) => Math.max(0, box.left - x0, box.top - y0, x1 - box.right, y1 - box.bottom);
 
 /**
  * Tick labels for a log scale: about `count` of them, at 1, 2 and 5
@@ -261,6 +342,38 @@ export function movePoints(
     .tween("points", () => (t) => draw(between.map((f) => f(t) as Placed)));
 }
 
+/**
+ * A key's title, written before the key drawn in `g` from x 0, whose left
+ * end is at `left` on the chart. A title too long for the room there is
+ * wrapped upward onto a second line, then written smaller; with no room
+ * even so it is left out.
+ */
+export function drawKeyTitle(
+  g: d3.Selection<SVGGElement, undefined, null, undefined>,
+  title: string | undefined,
+  left: number,
+) {
+  const room = left - keyTitleGap - keyTitleEdge;
+  const found = title
+    ? firstFit(tickSize, minTextSize, (size) => {
+        const lines = wrapWords(title, room, size);
+        return lines && lines.length <= keyTitleLines ? lines : null;
+      })
+    : null;
+  const size = found?.size ?? tickSize;
+  const lines = found?.fit ?? [];
+  g.selectAll("text.key-title")
+    .data(lines)
+    .join("text")
+    .attr("class", "key-title")
+    .attr("text-anchor", "end")
+    .attr("x", -keyTitleGap)
+    .attr("y", (_, i) => (i - lines.length + 1) * lineHeight(size))
+    .attr("dy", "0.35em")
+    .style("font-size", () => (size < tickSize ? `${size}px` : null))
+    .text((t) => t);
+}
+
 /** The room at the top a points chart with a level key gives it. */
 export const pointKeyRoom = levelKeyRoom;
 
@@ -289,14 +402,7 @@ export function drawPointKey(
   const width = isSteps(key)
     ? drawStepKey(squares, key)
     : drawLevelKey(squares, key);
-  g.selectAll("text.key-title")
-    .data(title ? [title] : [])
-    .join("text")
-    .attr("class", "key-title")
-    .attr("text-anchor", "end")
-    .attr("x", -keyTitleGap)
-    .attr("dy", "0.35em")
-    .text((t) => t);
+  drawKeyTitle(g, title, box.right - width);
   g.attr(
     "transform",
     `translate(${box.right - width},${box.top - 14 - levelKeyRoom})`,

@@ -10,10 +10,13 @@ import { levelCount } from "@charts/core/labelParts";
 import {
   drawPointAxes,
   drawPointKey,
+  fittingInset,
   movePoints,
+  pastEdge,
   pointKeyRoom,
   pointKey,
   pointScales,
+  pointTargets,
   pointTitle,
   type Placed,
   type PointsOptions,
@@ -36,7 +39,10 @@ type ContourOptions = ChartOptions &
   };
 
 /** Radius of a point's dot. */
-const dotRadius = 1.5;
+const dotRadius = 2.5;
+
+/** How near a dot the pointer finds it, in px. */
+const targetRadius = 14;
 
 /** The number of contour lines asked of `d3.contourDensity`. */
 const thresholds = 10;
@@ -49,9 +55,11 @@ type Mark = { p: Point; key: string };
 /**
  * Where points lie thickest: contours of their density, estimated with
  * `d3.contourDensity`, shaded from light to dark in five levels, over the
- * points as small dots with their values as hover text, and a key to the
- * levels, between `levelWords`, above the plot. The contours are
- * clipped to the plot. When the points move, the contours are drawn again
+ * points as small dots with their values as hover text, which the pointer
+ * finds from a little way off (pointTargets), and a key to the
+ * levels, between `levelWords`, above the plot. The scales
+ * leave room for whole contours at the plot's edges (fittingInset); while
+ * they move they are clipped to it. When the points move, the contours are drawn again
  * on every frame of the move; the axes appear in place on load.
  */
 const contourDensity: ChartFactory<Point[], ContourOptions> = ({
@@ -97,11 +105,24 @@ const contourDensity: ChartFactory<Point[], ContourOptions> = ({
     const smooth = animated && duration > 0;
     const animateAxis = animator(smooth && axesDrawn, duration);
 
-    const scales = pointScales(data, {
-      ...size,
-      ...opts,
-      topRoom: pointKeyRoom,
+    const density = d3
+      .contourDensity<Placed>()
+      .x((p) => p[0])
+      .y((p) => p[1])
+      .size([Math.max(1, size.width), Math.max(1, size.height)])
+      .bandwidth(Math.max(1, bandwidth))
+      .thresholds(thresholds);
+    const path = d3.geoPath();
+    const scalesAt = (inset: number) =>
+      pointScales(data, { ...size, ...opts, inset, topRoom: pointKeyRoom });
+    const inset = fittingInset(size, (inset) => {
+      if (!data.length) return 0;
+      const { x, y, box } = scalesAt(inset);
+      // The first contour is the outermost.
+      const [outer] = density(data.map((p): Placed => [x(p.x), y(p.y)]));
+      return outer?.coordinates.length ? pastEdge(box, path.bounds(outer)) : 0;
     });
+    const scales = scalesAt(inset);
     const { x, y, box } = scales;
     clip
       .attr("x", box.left)
@@ -114,26 +135,19 @@ const contourDensity: ChartFactory<Point[], ContourOptions> = ({
     const before = from.every(Boolean) ? (from as Placed[]) : after;
 
     const title = pointTitle(opts);
-    const circles = dots
-      .selectAll<SVGCircleElement, Mark>("circle.point")
+    const spots = dots
+      .selectAll<SVGGElement, Mark>("g.point-spot")
       .data(marks, (m) => m.key)
-      .join((enter) =>
-        enter
-          .append("circle")
-          .attr("class", "point")
-          .attr("r", dotRadius)
-          .call((c) => c.append("title")),
-      );
-    circles.select("title").text((m) => title(m.p));
+      .join((enter) => {
+        const g = enter.append("g").attr("class", "point-spot");
+        g.append("title");
+        g.append("path").attr("class", "point-target");
+        g.append("circle").attr("class", "point").attr("r", dotRadius);
+        return g;
+      });
+    spots.select("title").text((m) => title(m.p));
+    const targets = spots.select("path.point-target");
 
-    const density = d3
-      .contourDensity<Placed>()
-      .x((p) => p[0])
-      .y((p) => p[1])
-      .size([Math.max(1, size.width), Math.max(1, size.height)])
-      .bandwidth(Math.max(1, bandwidth))
-      .thresholds(thresholds);
-    const path = d3.geoPath();
     const draw = (places: Placed[]) => {
       const bands = places.length ? density(places) : [];
       contours
@@ -145,9 +159,9 @@ const contourDensity: ChartFactory<Point[], ContourOptions> = ({
           Math.min(levelCount, 1 + Math.floor((i * levelCount) / bands.length)),
         )
         .attr("d", path);
-      circles
-        .attr("cx", (_, i) => places[i][0])
-        .attr("cy", (_, i) => places[i][1]);
+      spots.attr("transform", (_, i) => `translate(${places[i]})`);
+      const shapes = pointTargets(places, targetRadius);
+      targets.attr("d", (_, i) => shapes[i]);
     };
     const first = !drawnAt.size;
     movePoints(plot, before, after, smooth ? duration : 0, draw);

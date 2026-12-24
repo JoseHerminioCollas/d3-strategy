@@ -103,3 +103,20 @@ test("gives each bin its range and count as hover text", () => {
   const counts = titles.map((t) => Number(/: (\d+)/.exec(t!)![1]));
   expect(counts.reduce((a, b) => a + b, 0)).toBe(5);
 });
+
+test.each([
+  [[5]],
+  [[1, 2, 2, 9]],
+  [[1, 2, 2, 2, 9]],
+  [d3.range(200).map((i) => (i * 37) % 101)],
+])("counts in whole numbers up the y axis", (data) => {
+  const chart = histogram({ width: 300, height: 300, ...histogramOptions });
+  chart.update(data);
+  const yAxis = chart.querySelectorAll("svg > g")[2];
+  const ticks = Array.from(
+    yAxis.querySelectorAll(".tick text"),
+    (t) => t.textContent!,
+  );
+  expect(ticks.length).toBeGreaterThan(1);
+  for (const t of ticks) expect(t).toMatch(/^\d+$/);
+});

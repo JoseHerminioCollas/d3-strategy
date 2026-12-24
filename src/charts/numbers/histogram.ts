@@ -81,7 +81,8 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
     // A tick at the domain's end would start a bin of its own.
     const thresholds = x.ticks(opts.thresholds).filter((t) => t < x1);
     const bins = d3.bin().domain([x0, x1]).thresholds(thresholds)(data);
-    y.domain([0, d3.max(bins, (d) => d.length) ?? 1]);
+    const most = Math.max(1, d3.max(bins, (d) => d.length) ?? 1);
+    y.domain([0, most]);
 
     const rects = bars
       .selectAll<SVGRectElement, d3.Bin<number, number>>("rect")
@@ -116,7 +117,8 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
         .ticks(xTicks)
         .tickFormat(numberFormat(x, opts.locale, xTicks)),
     );
-    const yTicks = tickCount(y, yTickSpacing);
+    // Counts are whole: no more ticks than the fullest bin has values.
+    const yTicks = Math.min(most, tickCount(y, yTickSpacing));
     animate(yAxis).call(
       d3
         .axisLeft(y)

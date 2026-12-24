@@ -1,4 +1,5 @@
 import parallelCoordinates from "@charts/records/parallelCoordinates";
+import { minTextSize, nameSize, textWidthAt } from "@charts/core/labelParts";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { changedRecords, records } from "./records";
@@ -130,4 +131,121 @@ test("shortens the titles, units first, when in full they need more than 2 rows"
   const narrow = titlesAt(120).flat();
   for (const f of records.fields)
     if (f.unit) expect(narrow).not.toContain(f.unit);
+});
+
+test("writes the names smaller, inside the chart, when it is small", () => {
+  const chart = make(240, 240);
+  const long = {
+    ...records,
+    rows: records.rows.map((r) => ({ ...r, label: `${r.label} of Somewhere` })),
+  };
+  chart.update(long);
+  const names = Array.from(
+    chart.querySelectorAll<SVGTextElement>("text.series-name"),
+  );
+  expect(names).toHaveLength(3);
+  for (const n of names) {
+    const size = parseFloat(n.style.fontSize);
+    expect(size).toBeGreaterThanOrEqual(minTextSize);
+    expect(size).toBeLessThan(nameSize);
+    expect(
+      Number(n.getAttribute("x")) + textWidthAt(n.textContent!, size),
+    ).toBeLessThanOrEqual(240);
+  }
+});
+
+test("writes the axes' numbers short and small when the axes are close", () => {
+  const large = {
+    ...records,
+    rows: records.rows.map((r) => ({
+      ...r,
+      values: r.values.map((v) => v * 100),
+    })),
+  };
+  const ticksAt = (width: number) => {
+    const chart = parallelCoordinates({
+      width,
+      height: 300,
+      ...testOptions,
+      locale: "en-US",
+    });
+    chart.update(large);
+    return Array.from(
+      chart.querySelectorAll<SVGTextElement>("g.pc-axis .tick text"),
+    );
+  };
+  for (const t of ticksAt(140)) {
+    expect(t.textContent).toMatch(/^[\d.]+K$/);
+    expect(parseFloat(t.style.fontSize)).toBe(minTextSize);
+  }
+  // With a little more room, short is enough.
+  const medium = parallelCoordinates({
+    width: 220,
+    height: 300,
+    ...testOptions,
+    locale: "en-US",
+  });
+  medium.update({
+    ...large,
+    rows: large.rows.map((r) => ({ ...r, label: "" })),
+  });
+  for (const t of medium.querySelectorAll<SVGTextElement>(".tick text"))
+    expect(t.style.fontSize).toBe("");
+  expect(ticksAt(600).some((t) => t.textContent!.includes(","))).toBe(true);
+  expect(ticksAt(600)[0].style.fontSize).toBe("");
+});
+
+describe("a line from each axis up to its title", () => {
+  const six = {
+    fields: [
+      "Income",
+      "Life expectancy",
+      "Age",
+      "Urban",
+      "CO2",
+      "Population",
+    ].map((name) => ({ name, unit: "%" })),
+    rows: records.rows.map((r) => ({ ...r, values: [1, 2, 3, 4, 5, 6] })),
+  };
+
+  test("is not drawn when the titles fit on one row", () => {
+    const chart = make(900);
+    chart.update(records);
+    for (const l of chart.querySelectorAll("line.pc-leader"))
+      expect(l.getAttribute("display")).toBe("none");
+  });
+
+  test.each([240, 360])("crosses no other title, at %d", (side) => {
+    const chart = make(side, side);
+    chart.update(six);
+    const flags = Array.from(chart.querySelectorAll("g.pc-axis"), (g) => {
+      const x = Number(
+        /translate\(([-\d.e]+)/.exec(g.getAttribute("transform")!)![1],
+      );
+      const line = g.querySelector("line.pc-leader")!;
+      const text = g.querySelector("text.axis-title")!;
+      const lines = Array.from(
+        text.querySelectorAll("tspan"),
+        (t) => t.textContent!,
+      );
+      expect(line.getAttribute("display")).toBeNull();
+      expect(text.getAttribute("text-anchor")).toBe("start");
+      const y = Number(text.getAttribute("y"));
+      return {
+        x,
+        lineTop: Number(line.getAttribute("y2")),
+        left: x + Number(text.querySelector("tspan")!.getAttribute("x")),
+        right: x + 4 + Math.max(...lines.map((l) => textWidthAt(l, nameSize))),
+        bottom: y + lines.length * nameSize,
+      };
+    });
+    flags.forEach((a, i) => {
+      expect(a.left).toBeGreaterThan(a.x);
+      expect(a.right).toBeLessThanOrEqual(side);
+      flags.forEach((b, j) => {
+        if (i !== j && a.x > b.x && a.x < b.right)
+          expect(a.lineTop).toBeGreaterThanOrEqual(b.bottom);
+      });
+    });
+  });
 });

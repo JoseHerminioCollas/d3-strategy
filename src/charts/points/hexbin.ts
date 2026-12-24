@@ -12,7 +12,9 @@ import { levelCount, type LevelStep } from "@charts/core/labelParts";
 import {
   drawPointAxes,
   drawPointKey,
+  fittingInset,
   movePoints,
+  pastEdge,
   pointKeyRoom,
   pointKey,
   pointScales,
@@ -74,8 +76,9 @@ type Bin = HexbinBin<Placed>;
  * empty ones are not drawn. Each
  * hexagon has its count as hover text, with the names of its points when
  * they have labels, and a key above the plot, titled with what is counted
- * (`pointNames`), gives the levels by count (countKey). The hexagons are clipped to the
- * plot. When the points move, the hexagons are counted again on every
+ * (`pointNames`), gives the levels by count (countKey). The scales leave
+ * room for whole hexagons at the plot's edges (fittingInset); while they
+ * move they are clipped to it. When the points move, the hexagons are counted again on every
  * frame of the move; the axes appear in place on load.
  */
 const hexbin: ChartFactory<Point[], HexbinOptions> = ({
@@ -120,11 +123,26 @@ const hexbin: ChartFactory<Point[], HexbinOptions> = ({
     const smooth = animated && duration > 0;
     const animateAxis = animator(smooth && axesDrawn, duration);
 
-    const scales = pointScales(data, {
-      ...size,
-      ...opts,
-      topRoom: pointKeyRoom,
+    const radius = Math.max(1, opts.radius);
+    const scalesAt = (inset: number) =>
+      pointScales(data, { ...size, ...opts, inset, topRoom: pointKeyRoom });
+    // Half a hexagon's width; its half height is the radius.
+    const half = radius * Math.sin(Math.PI / 3);
+    const inset = fittingInset(size, (inset) => {
+      const { x, y, box } = scalesAt(inset);
+      const filled = d3Hexbin<Placed>().radius(radius)(
+        data.map((p): Placed => [x(p.x), y(p.y)]),
+      );
+      return (
+        d3.max(filled, (b) =>
+          pastEdge(box, [
+            [b.x - half, b.y - radius],
+            [b.x + half, b.y + radius],
+          ]),
+        ) ?? 0
+      );
     });
+    const scales = scalesAt(inset);
     const { x, y, box } = scales;
     clip
       .attr("x", box.left)
@@ -136,7 +154,6 @@ const hexbin: ChartFactory<Point[], HexbinOptions> = ({
     const from = keys.map((k) => drawnAt.get(k));
     const before = from.every(Boolean) ? (from as Placed[]) : after;
 
-    const radius = Math.max(1, opts.radius);
     const bins = d3Hexbin<Placed>()
       .radius(radius)
       .extent([
