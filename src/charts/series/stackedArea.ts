@@ -5,7 +5,7 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { numberFormat } from "@charts/core/format";
+import { numberFormat, valueAxisLeft } from "@charts/core/format";
 import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import {
   drawKey,
@@ -67,7 +67,6 @@ const stackedArea: ChartFactory<Series, StackedAreaOptions> = ({
     const { margin } = opts;
     svg.attr("viewBox", [0, 0, size.width, size.height]);
     xAxis.attr("transform", `translate(0,${size.height - margin})`);
-    yAxis.attr("transform", `translate(${margin},0)`);
   }
 
   function render(data: Series, animated: boolean) {
@@ -87,7 +86,6 @@ const stackedArea: ChartFactory<Series, StackedAreaOptions> = ({
     );
     const top = Math.max(margin, margin / 2 + keyHeight + keyGap);
     y.range([size.height - margin, top]);
-    const x = lineX(data, [margin, size.width - margin], opts.locale);
 
     const wiggle = offset === "wiggle";
     const stacked = d3
@@ -100,6 +98,9 @@ const stackedArea: ChartFactory<Series, StackedAreaOptions> = ({
     const hi = d3.max(stacked, (l) => d3.max(l, (p) => p[1])) ?? 0;
     y.domain(lo === hi ? [lo, lo + 1] : [lo, hi]);
     if (!wiggle) y.nice();
+    const left = wiggle ? margin : valueAxisLeft(y, margin, opts.locale);
+    const x = lineX(data, [left, size.width - margin], opts.locale);
+    yAxis.attr("transform", `translate(${left},0)`);
 
     const area = d3
       .area<d3.SeriesPoint<number>>()

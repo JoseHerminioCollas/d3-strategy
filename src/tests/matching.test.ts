@@ -135,3 +135,9 @@ test("Bitcoin's prices and transactions cover the same year, day by day", () => 
   expect(transactions.map((d) => +d.date)).toEqual(prices.map((d) => +d.date));
   for (const d of transactions) expect(d.value).toBeGreaterThan(0);
 });
+
+test("the coins by month are offered to the bump chart, not where Bitcoin hides the rest", () => {
+  expect(fits("bump", "coinsByMonth")).toBe(true);
+  expect(fits("ridgeline", "coinsByMonth")).toBe(false);
+  expect(datasets.coinsByMonth.data.series).toHaveLength(10);
+});

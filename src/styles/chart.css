@@ -127,8 +127,8 @@
   --chart-slice-12: #ffed6f;
 }
 /* Series lines and their names take their colors from this palette, by
-   the index the chart puts in data-series: ColorBrewer's Dark2, eight
-   colors dark enough to read as thin lines and text on the light
+   the index the chart puts in data-series: ColorBrewer's Dark2 and two
+   more, dark enough to read as thin lines and text on the light
    background. */
 .chart {
   --chart-series-1: #1b9e77;
@@ -139,6 +139,8 @@
   --chart-series-6: #e6ab02;
   --chart-series-7: #a6761d;
   --chart-series-8: #666666;
+  --chart-series-9: #1f78b4;
+  --chart-series-10: #7f1d1d;
 }
 .chart [data-series="1"] {
   color: var(--chart-series-1);
@@ -163,6 +165,12 @@
 }
 .chart [data-series="8"] {
   color: var(--chart-series-8);
+}
+.chart [data-series="9"] {
+  color: var(--chart-series-9);
+}
+.chart [data-series="10"] {
+  color: var(--chart-series-10);
 }
 .chart .series .line {
   color: inherit;

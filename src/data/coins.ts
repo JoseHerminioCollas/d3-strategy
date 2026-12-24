@@ -18,7 +18,7 @@ const dates = [
  * the coins the source gives this for: it has no figures for BNB, Solana or
  * Tron.
  */
-const coinsByMonth: Series = {
+export const coinsByMonth: Series = {
   x: dates,
   series: [
     {

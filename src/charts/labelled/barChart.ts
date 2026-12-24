@@ -5,7 +5,7 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { numberFormat, valueFormat } from "@charts/core/format";
+import { numberFormat, valueAxisLeft, valueFormat } from "@charts/core/format";
 import type { LabelledValue } from "@charts/core/shapes";
 import { animator } from "@charts/core/motion";
 import {
@@ -18,9 +18,6 @@ import {
 
 /** The least space between two axis labels. */
 const labelGap = 4;
-
-/** Room for the value axis's ticks, between its numbers and its line. */
-const tickRoom = 10;
 
 /**
  * One bar per labelled value, in the order given, with the value written
@@ -81,10 +78,7 @@ const barChart: ChartFactory<LabelledValue[]> = ({
     y.domain(lo === hi ? [0, 1] : [lo, hi]).nice();
     const yTicks = tickCount(y, yTickSpacing);
     const yFormat = numberFormat(y, opts.locale, yTicks);
-    const numbers = y
-      .ticks(yTicks)
-      .map((t) => textWidthAt(yFormat(t), tickSize));
-    const left = Math.max(margin, (d3.max(numbers) ?? 0) + tickRoom);
+    const left = valueAxisLeft(y, margin, opts.locale);
     x.range([left, size.width - margin]);
 
     // Keyed by label, so a bar keeps its node when its value changes.

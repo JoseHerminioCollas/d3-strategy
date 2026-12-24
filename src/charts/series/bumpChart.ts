@@ -14,8 +14,12 @@ import { seriesColor, textWidth } from "@charts/core/labelParts";
 /** Space between a line's end and its name. */
 const nameGap = 8;
 
-/** Radius of a rank's dot. */
+/** Radius of a rank's dot, and the least it shrinks to when crowded. */
 const dotRadius = 4;
+const dotRadiusMin = 2;
+
+/** Lines are named at both ends if each x then keeps this much room. */
+const minStep = 2 * dotRadius + 2;
 
 type Ranked = { s: SeriesLine; k: number; ranks: number[] };
 type Dot = { r: Ranked; i: number };
@@ -41,8 +45,8 @@ export function ranksOf(data: Series): number[][] {
 
 /**
  * The series ranked at each x, categories or dates: each series is a line
- * from rank to rank, in its own color, with its name at both ends, so
- * a rise or fall is a crossing. Rank 1, the largest value, is at the top.
+ * from rank to rank, in its own color, with its name at both ends, or only
+ * at the right in a narrow chart, so a rise or fall is a crossing. Rank 1, the largest value, is at the top.
  * Every dot has the series, x, rank and value as hover text. New lines
  * fade in; the axis appears in place on load.
  */
@@ -86,12 +90,17 @@ const bumpChart: ChartFactory<Series> = ({ width, height, ...initial }) => {
       fadeIn(s, smooth, duration);
 
     const n = data.x.length;
-    // Names at both ends take room on both sides.
+    // Names at both ends take room on both sides; where that would crowd
+    // the dots, only the right ends are named.
     const room = (d3.max(data.series, (s) => textWidth(s.name)) ?? 0) + nameGap;
-    const x = lineX(
-      data,
-      [margin + room, Math.max(margin + room, size.width - margin - room)],
-      opts.locale,
+    const right = size.width - margin - room;
+    const gaps = Math.max(1, n - 1);
+    const bothEnds = (right - margin - room) / gaps >= minStep;
+    const left = bothEnds ? margin + room : margin;
+    const x = lineX(data, [left, Math.max(left, right)], opts.locale);
+    const radius = Math.max(
+      dotRadiusMin,
+      Math.min(dotRadius, (0.35 * (right - left)) / gaps),
     );
     y.domain(d3.range(1, data.series.length + 1));
 
@@ -133,7 +142,7 @@ const bumpChart: ChartFactory<Series> = ({ width, height, ...initial }) => {
         enter
           .append("circle")
           .attr("class", "series-dot")
-          .attr("r", dotRadius)
+          .attr("r", radius)
           .attr("cx", (d) => x.at(d.i))
           .attr("cy", (d) => y(d.r.ranks[d.i])!)
           .call((c) => c.append("title")),
@@ -145,12 +154,13 @@ const bumpChart: ChartFactory<Series> = ({ width, height, ...initial }) => {
           `${d.r.s.name}, ${labels[d.i]}: rank ${d.r.ranks[d.i]} (${format(d.r.s.values[d.i])})`,
       );
     animate(dots)
+      .attr("r", radius)
       .attr("cx", (d) => x.at(d.i))
       .attr("cy", (d) => y(d.r.ranks[d.i])!);
 
     // Each name beside its line's first and last dot.
     const ends: Name[] = ranked.flatMap((r) => [
-      { r, side: "start" as const },
+      ...(bothEnds ? [{ r, side: "start" as const }] : []),
       { r, side: "end" as const },
     ]);
     const nameX = (e: Name) =>

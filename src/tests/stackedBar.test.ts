@@ -1,4 +1,5 @@
 import stackedBar from "@charts/series/stackedBar";
+import { textWidthAt, tickSize } from "@charts/core/labelParts";
 import { describeChartContract } from "./chartContract";
 import { testOptions } from "./options";
 import { emptySeries, quarters, quartersChanged } from "./series";
@@ -46,4 +47,34 @@ test("stacks negative values down from zero", () => {
     Number(up.getAttribute("y")) + Number(up.getAttribute("height")),
     6,
   );
+});
+
+test("moves the value axis in for long numbers", () => {
+  const chart = stackedBar({
+    width: 300,
+    height: 300,
+    ...testOptions,
+    locale: "en-US",
+  });
+  const axisX = () =>
+    Math.max(
+      ...Array.from(chart.querySelectorAll("svg > g"), (g) =>
+        Number(
+          /^translate\(([-\d.e]+),0\)/.exec(
+            g.getAttribute("transform") ?? "",
+          )?.[1] ?? 0,
+        ),
+      ),
+    );
+  chart.update(quarters);
+  expect(axisX()).toBe(30);
+  chart.update({
+    ...quarters,
+    series: quarters.series.map((s) => ({
+      ...s,
+      values: s.values.map((v) => v * 100),
+    })),
+  });
+  // Room for "6,000", its tick and a gap.
+  expect(axisX()).toBeGreaterThanOrEqual(textWidthAt("6,000", tickSize) + 6);
 });

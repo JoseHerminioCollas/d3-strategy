@@ -1,5 +1,9 @@
 // src/charts/core/format.ts
 import * as d3 from "d3";
+import { textWidthAt, tickCount, tickSize, yTickSpacing } from "./labelParts";
+
+/** Space between a value axis and its numbers: the tick and a gap. */
+const tickRoom = 10;
 
 /**
  * Tick labels for a linear (or radial) scale in the given locale (the browser's when
@@ -20,6 +24,24 @@ export function numberFormat(
     maximumFractionDigits: digits,
   });
   return (value: d3.NumberValue) => format.format(+value);
+}
+
+/**
+ * How far from the left a value axis goes: at `margin`, or further in when
+ * its numbers need more room. Call it once the scale has its domain and
+ * range.
+ */
+export function valueAxisLeft(
+  y: d3.ScaleLinear<number, number>,
+  margin: number,
+  locale?: string,
+) {
+  const count = tickCount(y, yTickSpacing);
+  const format = numberFormat(y, locale, count);
+  const widest = d3.max(y.ticks(count), (t) =>
+    textWidthAt(format(t), tickSize),
+  );
+  return Math.max(margin, (widest ?? 0) + tickRoom);
 }
 
 /** Labels for single values, such as a bar's value: up to one decimal. */

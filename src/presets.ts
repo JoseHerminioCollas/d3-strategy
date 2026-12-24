@@ -14,7 +14,12 @@ import {
   bitcoinTransactions,
   bitcoinVolumeReturns,
 } from "./data/bitcoin";
-import { coinCorrelations, coinPoints, largeCoins } from "./data/coins";
+import {
+  coinCorrelations,
+  coinPoints,
+  coinsByMonth,
+  largeCoins,
+} from "./data/coins";
 import {
   countryPoints,
   countryRecords,
@@ -153,6 +158,15 @@ export const datasets = {
     // Small enough that the smaller coins stay above zero for a while.
     maxStep: 0.5,
     data: stablecoinSupply,
+  },
+  coinsByMonth: {
+    label: "Ten large coins by month: Market Capitalization (billion US$)",
+    shape: "series",
+    source: "coinMetrics",
+    maxStep: 2,
+    // Bitcoin is a hundred times the smallest: flat lines and empty rows.
+    notFor: ["multiLine", "groupedBar", "ridgeline"],
+    data: coinsByMonth,
   },
   countries: {
     label: "Countries: income and life expectancy",

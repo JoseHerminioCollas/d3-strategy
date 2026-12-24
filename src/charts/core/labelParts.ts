@@ -154,8 +154,8 @@ export const nodeTitle = (node: d3.HierarchyNode<TreeNode>) =>
     ? `${node.data.name} (${node.value ?? node.leaves().length})`
     : node.data.name;
 
-/** The number of series colors in the CSS palette (`--chart-series-1..8`). */
-export const seriesColors = 8;
+/** The number of series colors in the CSS palette (`--chart-series-1..10`). */
+export const seriesColors = 10;
 
 /** The palette index (`data-series`) of the series at position `i`. */
 export const seriesColor = (i: number) => (i % seriesColors) + 1;

@@ -37,7 +37,7 @@ export type SeriesX = {
 
 /**
  * The x of a line or area: dates on a time scale, with about one label per
- * dateTickSpacing pixels; categories at even steps, every k-th one labelled.
+ * dateTickSpacing pixels, and fewer if they would touch; categories at even steps, every k-th one labelled.
  */
 export function lineX(
   data: Series,
@@ -52,9 +52,16 @@ export function lineX(
       .domain(start && end ? [start, end] : [new Date(0), new Date(1)])
       .range([x0, x1]);
     const ticks = tickCount(x1 - x0, dateTickSpacing);
+    const format = dateFormat(locale);
+    // D3 may give more ticks than asked for.
+    const shown = time.ticks(ticks);
+    const k = every(shown.map(format), (x1 - x0) / shown.length);
     return {
       at: (i) => time(dates[i]),
-      axis: d3.axisBottom(time).ticks(ticks).tickFormat(dateFormat(locale)),
+      axis: d3
+        .axisBottom(time)
+        .tickValues(shown.filter((_, i) => i % k === 0))
+        .tickFormat(format),
     };
   }
   const labels = data.x as string[];

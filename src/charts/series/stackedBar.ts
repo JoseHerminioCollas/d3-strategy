@@ -5,7 +5,7 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { numberFormat, valueFormat } from "@charts/core/format";
+import { numberFormat, valueAxisLeft, valueFormat } from "@charts/core/format";
 import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import {
   drawKey,
@@ -53,9 +53,7 @@ const stackedBar: ChartFactory<Series> = ({ width, height, ...initial }) => {
   }
 
   function layout() {
-    const { margin } = opts;
     svg.attr("viewBox", [0, 0, size.width, size.height]);
-    yAxis.attr("transform", `translate(${margin},0)`);
   }
 
   function render(data: Series, animated: boolean) {
@@ -76,12 +74,6 @@ const stackedBar: ChartFactory<Series> = ({ width, height, ...initial }) => {
     const top = Math.max(margin, margin / 2 + keyHeight + keyGap);
     y.range([size.height - margin, top]);
 
-    const { band, axis, labels } = bandX(
-      data,
-      [margin, size.width - margin],
-      opts.locale,
-    );
-
     // Stacked over the x positions; layer k is series k.
     const stacked = d3
       .stack<number, number>()
@@ -91,6 +83,14 @@ const stackedBar: ChartFactory<Series> = ({ width, height, ...initial }) => {
     const lo = Math.min(0, d3.min(stacked, (l) => d3.min(l, (p) => p[0])) ?? 0);
     const hi = Math.max(0, d3.max(stacked, (l) => d3.max(l, (p) => p[1])) ?? 0);
     y.domain(lo === hi ? [0, 1] : [lo, hi]).nice();
+
+    const left = valueAxisLeft(y, margin, opts.locale);
+    yAxis.attr("transform", `translate(${left},0)`);
+    const { band, axis, labels } = bandX(
+      data,
+      [left, size.width - margin],
+      opts.locale,
+    );
 
     // A group per series, keyed by name, and in it a piece per x.
     const groups = layers
