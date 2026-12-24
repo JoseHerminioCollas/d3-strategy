@@ -27,6 +27,25 @@ const coinsByChain = [
   ["TrueUSD", "Tron", 0.2],
 ] as const;
 
+/** The same on 1 May 2024. First Digital USD is counted on Ethereum only. */
+const coinsByChain2024 = [
+  ["Tether", "Ethereum", 51.0],
+  ["Tether", "Tron", 57.8],
+  ["Tether", "Avalanche", 1.3],
+  ["Tether", "Bitcoin (Omni)", 0.9],
+  ["Tether", "Other chains", 1.9],
+  ["USD Coin", "Ethereum", 25.5],
+  ["USD Coin", "Tron", 0.1],
+  ["USD Coin", "Avalanche", 0.5],
+  ["USD Coin", "Other chains", 6.5],
+  ["First Digital USD", "Ethereum", 4.0],
+  ["Dai", "Ethereum", 3.2],
+  ["Ethena USDe", "Ethereum", 2.3],
+  ["TrueUSD", "Ethereum", 0.4],
+  ["TrueUSD", "Tron", 0.1],
+  ["PayPal USD", "Ethereum", 0.3],
+] as const;
+
 /** The same on 1 May 2022, when Binance USD was the third largest. */
 const coinsByChain2022 = [
   ["Tether", "Ethereum", 39.8],
@@ -45,6 +64,7 @@ const coinsByChain2022 = [
 ] as const;
 
 export const stablecoins = flowsOf(coinsByChain, "billion US$");
+export const stablecoins2024 = flowsOf(coinsByChain2024, "billion US$");
 export const stablecoins2022 = flowsOf(coinsByChain2022, "billion US$");
 
 /**

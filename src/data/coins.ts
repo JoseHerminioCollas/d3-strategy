@@ -400,8 +400,8 @@ const coinMonths: [
 /** A year, in milliseconds. */
 const year = 365.25 * 24 * 60 * 60 * 1000;
 
-/** The eight coins on six measures, on the last date. */
-export const coinRecords: Records = {
+/** The eight coins on six measures, at one of `dates`, by its index. */
+const recordsAt = (at: number): Records => ({
   fields: [
     { name: "Market Capitalization", unit: "billion US$" },
     { name: "Trading volume", unit: "million US$ a day" },
@@ -411,7 +411,6 @@ export const coinRecords: Records = {
     { name: "Age", unit: "years" },
   ],
   rows: coinMonths.map(([label, [y, m, d], capital, volumes, circulating]) => {
-    const at = dates.length - 1;
     const [, , returns, volatilities] = coinYears.find(
       ([name]) => name === label,
     )!;
@@ -428,7 +427,11 @@ export const coinRecords: Records = {
       ],
     };
   }),
-};
+});
+
+/** The measures on the last date, and on the first, about a year before. */
+export const coinRecords = recordsAt(dates.length - 1);
+export const coinRecords2025 = recordsAt(0);
 
 /** The ten largest of those coins, in the order of `correlations`. */
 const correlated = [
@@ -519,14 +522,18 @@ const correlations = [
   ],
 ];
 
-/** The correlations on the last date, as a table. */
-export const coinCorrelations: Matrix = (() => {
+/** The correlations at one of `dates`, by its index, as a table. */
+const correlationsAt = (at: number): Matrix => {
   const values = correlated.map(() => correlated.map(() => 100));
-  const pairs = correlations[correlations.length - 1][Symbol.iterator]();
+  const pairs = correlations[at][Symbol.iterator]();
   for (let i = 0; i < correlated.length; i++) {
     for (let j = i + 1; j < correlated.length; j++) {
       values[i][j] = values[j][i] = pairs.next().value!;
     }
   }
   return { names: correlated, values };
-})();
+};
+
+/** Over the year to the last date, and over the year to the first. */
+export const coinCorrelations = correlationsAt(dates.length - 1);
+export const coinCorrelations2025 = correlationsAt(0);

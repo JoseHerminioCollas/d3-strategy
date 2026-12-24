@@ -16,8 +16,10 @@ import {
 } from "./data/bitcoin";
 import {
   coinCorrelations,
+  coinCorrelations2025,
   coinPoints,
   coinRecords,
+  coinRecords2025,
   coinsByMonth,
   largeCoins,
 } from "./data/coins";
@@ -41,6 +43,7 @@ import {
 import {
   stablecoins,
   stablecoins2022,
+  stablecoins2024,
   stablecoinSupply,
 } from "./data/stablecoins";
 import type { Source, SourceKey } from "./data/sources";
@@ -195,11 +198,18 @@ export const datasets = {
     data: countryRecords,
   },
   coinRecords: {
-    label: "Coins: six measures",
+    label: "Coins: six measures, May 2026",
     shape: "records",
     source: "coinMetrics",
     maxStep: 2,
     data: coinRecords,
+  },
+  coinRecords2025: {
+    label: "Coins: six measures, June 2025",
+    shape: "records",
+    source: "coinMetrics",
+    maxStep: 2,
+    data: coinRecords2025,
   },
   lifeExpectancy: {
     label: "Life expectancy by country",
@@ -229,6 +239,13 @@ export const datasets = {
     // Under 1, so the amounts keep their tenths.
     maxStep: 0.5,
     data: stablecoins,
+  },
+  stablecoins2024: {
+    label: "Stablecoins by chain, May 2024 (billion US$)",
+    shape: "flows",
+    source: "coinMetrics",
+    maxStep: 0.5,
+    data: stablecoins2024,
   },
   stablecoins2022: {
     label: "Stablecoins by chain, May 2022 (billion US$)",
@@ -265,7 +282,7 @@ export const datasets = {
     data: bitcoinVolumeReturns,
   },
   coinCorrelations: {
-    label: "Coins: how closely their prices move together (%)",
+    label: "Coins: how closely prices moved together, year to May 2026 (%)",
     shape: "matrix",
     source: "coinMetrics",
     // A chord diagram shows amounts moving from one to another.
@@ -274,6 +291,15 @@ export const datasets = {
     still: true,
     options: { caption: "Correlation of daily returns (%)" },
     data: coinCorrelations,
+  },
+  coinCorrelations2025: {
+    label: "Coins: how closely prices moved together, year to June 2025 (%)",
+    shape: "matrix",
+    source: "coinMetrics",
+    notFor: ["chord"],
+    still: true,
+    options: { caption: "Correlation of daily returns (%)" },
+    data: coinCorrelations2025,
   },
   brands: {
     label: "Phone brand switches (made up)",

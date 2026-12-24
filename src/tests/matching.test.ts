@@ -89,13 +89,16 @@ test("a data set is not offered to a chart it rules out", () => {
   expect(datasetsFor("chord")).toEqual(["brands"]);
 });
 
-test("the correlations are the same both ways, and 100 with itself", () => {
-  const { names, values } = datasets.coinCorrelations.data;
-  names.forEach((_, i) => {
-    expect(values[i][i]).toBe(100);
-    names.forEach((_, j) => expect(values[i][j]).toBe(values[j][i]));
-  });
-});
+test.each(["coinCorrelations", "coinCorrelations2025"] as const)(
+  "%s is the same both ways, and 100 with itself",
+  (key) => {
+    const { names, values } = datasets[key].data;
+    names.forEach((_, i) => {
+      expect(values[i][i]).toBe(100);
+      names.forEach((_, j) => expect(values[i][j]).toBe(values[j][i]));
+    });
+  },
+);
 
 test("a chart offers the animation unless its data cannot move or either is still", () => {
   expect(chartAnimates("heatmap", "coinCorrelations")).toBe(false);
@@ -196,3 +199,22 @@ test("the maps offer three data sets, and shares stay within 0 to 100", () => {
       expect(value).toBeLessThanOrEqual(100);
     }
 });
+
+test("an earlier date has the same coins with other figures", () => {
+  const { coinRecords: now, coinRecords2025: before } = datasets;
+  expect(before.data.fields).toEqual(now.data.fields);
+  before.data.rows.forEach((row, i) => {
+    expect(row.label).toBe(now.data.rows[i].label);
+    expect(row.values).not.toEqual(now.data.rows[i].values);
+  });
+  expect(datasets.coinCorrelations2025.data.values).not.toEqual(
+    datasets.coinCorrelations.data.values,
+  );
+});
+
+test.each(["sankey", "heatmap", "parallelCoordinates", "radar"] as const)(
+  "%s offers at least three data sets",
+  (chart) => {
+    expect(datasetsFor(chart).length).toBeGreaterThanOrEqual(3);
+  },
+);

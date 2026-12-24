@@ -299,13 +299,18 @@ test("the force graph hides the animation control and names nodes and links", ()
 test("the heatmap of correlations offers no animation; the chord diagram gets other data", () => {
   const { container } = render(<App />);
   choose("Chart", "Heatmap");
-  expectSelected("Coins: how closely their prices move together (%)");
+  expectSelected(
+    "Coins: how closely prices moved together, year to May 2026 (%)",
+  );
   expect(container.querySelectorAll("g.heat-cell")).toHaveLength(100);
   expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
   choose("Data", "Phone brand switches (made up)");
   fireEvent.click(animate());
   // Choosing the still data set turns a running animation off.
-  choose("Data", "Coins: how closely their prices move together (%)");
+  choose(
+    "Data",
+    "Coins: how closely prices moved together, year to May 2026 (%)",
+  );
   expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
   choose("Chart", "Chord diagram");
   expectSelected("Phone brand switches (made up)");
