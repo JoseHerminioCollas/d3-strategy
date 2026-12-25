@@ -5,7 +5,8 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { numberFormat, valueFormat } from "@charts/core/format";
+import { drawYUnit } from "@charts/core/unit";
+import { amountFormat, numberFormat, valueFormat } from "@charts/core/format";
 import { animator } from "@charts/core/motion";
 import { tickCount, yTickSpacing } from "@charts/core/labelParts";
 
@@ -126,6 +127,7 @@ const boxPlot: ChartFactory<number[]> = ({ width, height, ...initial }) => {
   function layout() {
     const { margin } = opts;
     svg.attr("viewBox", [0, 0, size.width, size.height]);
+    drawYUnit(svg, opts.unit, margin);
     y.range([size.height - margin, margin]);
     yAxis.attr("transform", `translate(${margin},0)`);
   }
@@ -184,10 +186,11 @@ const boxPlot: ChartFactory<number[]> = ({ width, height, ...initial }) => {
     // The five numbers, each keyed by its name. A label moved away from its
     // value has a line back to it. The box's hover text names them all.
     const format = valueFormat(opts.locale);
+    const amount = amountFormat(opts);
     box
       .select("title")
       .text((s) =>
-        written.map((k) => `${statName[k]}: ${format(s[k])}`).join("\n"),
+        written.map((k) => `${statName[k]}: ${amount(s[k])}`).join("\n"),
       );
     const at = summary ? written.map((k) => y(summary[k])) : [];
     const placed = spread(at, valueSpacing);
@@ -234,7 +237,7 @@ const boxPlot: ChartFactory<number[]> = ({ width, height, ...initial }) => {
           .attr("cy", (v) => y(v))
           .call((c) => c.append("title")),
       );
-    dots.select("title").text((v) => `Outlier: ${format(v)}`);
+    dots.select("title").text((v) => `Outlier: ${amount(v)}`);
     animate(dots)
       .attr("cx", mid)
       .attr("cy", (v) => y(v));

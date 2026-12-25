@@ -18,6 +18,14 @@ import {
   yTickSpacing,
 } from "@charts/core/labelParts";
 import { firstFit, wrapWords } from "@charts/core/labels";
+import {
+  drawScaleLabel,
+  fittingSize,
+  labelEdge,
+  xTitleDrop,
+  xTitleRoom,
+  yTitleRise,
+} from "@charts/core/unit";
 
 /** Options every points chart takes. */
 export type PointsOptions = {
@@ -65,9 +73,6 @@ type PlotOptions = PointsOptions & {
   /** Extra room at the top, above the y title, as for a key. */
   topRoom?: number;
 };
-
-/** Extra room under the x axis's numbers for its title. */
-const xTitleRoom = 12;
 
 /** The plot's edges in px: the axes run along its left and bottom. */
 export type PlotBox = {
@@ -224,7 +229,27 @@ function logFormat(
 }
 
 /**
- * Draws a bottom x axis and a left y axis along the plot's edges. The x
+ * The same scale carried on past its ends, to run from `from` to `to`:
+ * every value keeps its place.
+ */
+function carriedOn<
+  S extends
+    | d3.ScaleLinear<number, number>
+    | d3.ScaleLogarithmic<number, number>,
+>(scale: S, from: number, to: number): S {
+  const [a, b] = scale.range();
+  // In a chart too small for a plot there is nothing to carry on.
+  if (Math.abs(b - a) < 1) return scale;
+  const free = scale.copy().clamp(false);
+  return free
+    .domain([free.invert(from), free.invert(to)])
+    .range([from, to]) as S;
+}
+
+/**
+ * Draws a bottom x axis and a left y axis along the plot's edges, all of
+ * them: the scales are carried on over the inset (see pointScales), so the
+ * axes meet in the corner and the y title is just above its axis. The x
  * title, if any, is written under the numbers at the right end; the y
  * title above the axis, as in the histogram.
  */
@@ -233,12 +258,14 @@ export function drawPointAxes(
   xAxis: d3.Selection<SVGGElement, any, any, any>,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   yAxis: d3.Selection<SVGGElement, any, any, any>,
-  { x, y, box }: ReturnType<typeof pointScales>,
+  { x: xInset, y: yInset, box }: ReturnType<typeof pointScales>,
   options: Pick<PointsOptions, "xLabel" | "yLabel"> & { locale?: string },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   animate: (s: any) => any,
 ) {
   const { locale, xLabel, yLabel } = options;
+  const x = carriedOn(xInset, box.left, box.right);
+  const y = carriedOn(yInset, box.bottom, box.top);
   xAxis.attr("transform", `translate(0,${box.bottom})`);
   yAxis.attr("transform", `translate(${box.left},0)`);
   const xTicks = tickCount(x, xTickSpacing);
@@ -247,33 +274,35 @@ export function drawPointAxes(
     "base" in x
       ? logFormat(x, xTicks, locale)
       : numberFormat(x, locale, xTicks);
-  animate(xAxis).call(d3.axisBottom(x).ticks(xTicks).tickFormat(xFormat));
+  animate(xAxis).call(
+    d3.axisBottom(x).ticks(xTicks).tickFormat(xFormat).tickSizeOuter(0),
+  );
   animate(yAxis).call(
     d3
       .axisLeft(y)
+      .tickSizeOuter(0)
       .ticks(yTicks)
       .tickFormat(numberFormat(y, locale, yTicks)),
   );
-  // The titles are children of the axes' groups, which D3's axis leaves
-  // alone: it only draws the ticks and the axis line.
-  xAxis
-    .selectAll("text.axis-title")
-    .data(xLabel ? [xLabel] : [])
-    .join("text")
-    .attr("class", "axis-title")
-    .attr("text-anchor", "end")
-    .attr("x", box.right)
-    .attr("y", 30)
-    .text((t) => t);
-  yAxis
-    .selectAll("text.axis-title")
-    .data(yLabel ? [yLabel] : [])
-    .join("text")
-    .attr("class", "axis-title")
-    .attr("text-anchor", "start")
-    .attr("x", -box.left + 4)
-    .attr("y", box.top - 12)
-    .text((t) => t);
+  // A title too long for the chart is written smaller. The titles are
+  // children of the axes' groups, which D3's axis leaves alone: it only
+  // draws the ticks and the axis line.
+  const draw = (
+    axis: typeof xAxis,
+    title: string | undefined,
+    at: [number, number],
+    anchor: "start" | "end",
+  ) =>
+    drawScaleLabel(
+      axis,
+      "axis-label",
+      title,
+      at,
+      anchor,
+      fittingSize(title ?? "", box.right - labelEdge),
+    );
+  draw(xAxis, xLabel, [box.right, xTitleDrop], "end");
+  draw(yAxis, yLabel, [labelEdge - box.left, box.top - yTitleRise], "start");
 }
 
 /**
@@ -374,8 +403,11 @@ export function drawKeyTitle(
     .text((t) => t);
 }
 
+/** Space above a level key, for a title of two lines. */
+const keyRise = 4;
+
 /** The room at the top a points chart with a level key gives it. */
-export const pointKeyRoom = levelKeyRoom;
+export const pointKeyRoom = levelKeyRoom + keyRise;
 
 /**
  * A key to the shading levels on a line of its own above the y title, its

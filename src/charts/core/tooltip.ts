@@ -7,6 +7,12 @@ import * as d3 from "d3";
 /** How far the box sits from the pointer, in px. */
 const offset = 12;
 
+/** How near a small dot the pointer has to be to find it, in px. */
+const reach = 16;
+
+/** Dots up to this radius, in px on the screen, are small. */
+const smallRadius = 8;
+
 /** A mark: an SVG element with hover text, its <title> child. */
 type Mark = { el: SVGElement; title: SVGTitleElement };
 
@@ -22,12 +28,47 @@ const markOf = (target: EventTarget | null, root: HTMLElement): Mark | null => {
   return null;
 };
 
+/** Whether a mark is only a line, such as a series between its dots. */
+const isLine = ({ el }: Mark) =>
+  el.tagName.toLowerCase() === "path" && getComputedStyle(el).fill === "none";
+
+/** Whether an element is a small dot, as drawn on the screen. */
+function isSmallDot(el: Element) {
+  if (el.tagName.toLowerCase() !== "circle") return false;
+  const { width } = el.getBoundingClientRect();
+  return width > 0 && width / 2 <= smallRadius;
+}
+
+/** The small dot with hover text nearest to (x, y) on the screen, if near. */
+function dotNear(root: HTMLElement, x: number, y: number) {
+  let nearest: SVGCircleElement | null = null;
+  let least = reach;
+  for (const circle of root.querySelectorAll("circle")) {
+    if (!isSmallDot(circle)) continue;
+    const { left, top, width, height } = circle.getBoundingClientRect();
+    const away = Math.hypot(left + width / 2 - x, top + height / 2 - y);
+    // The dot's text is its own or its group's.
+    if (away <= least) {
+      const mark = markOf(circle, root);
+      if (mark && (circle === mark.el || circle.parentNode === mark.el)) {
+        nearest = circle;
+        least = away;
+      }
+    }
+  }
+  return nearest;
+}
+
 /**
  * Shows each mark's hover text in a box inside `root`, a chart's root
  * `<div>`, beside the pointer, at once and styled by CSS
  * (`.chart-tooltip`), in place of the browser's own box: while the box
  * shows, the mark's <title> is emptied, and its text put back when the box
  * goes.
+ *
+ * A small dot is hard to hit, so the nearest one within reach answers when
+ * the pointer is on no mark, or only on a line. While a dot answers it has
+ * the class `pointed`, for CSS to show which it is.
  *
  * Works on whatever marks the chart has drawn at the time, so it needs
  * nothing from the chart. Returns a function that takes it all away.
@@ -42,11 +83,20 @@ export function attachTooltip(root: HTMLElement): () => void {
 
   let current: Mark | null = null;
   let text = "";
+  let pointed: Element | null = null;
+
+  function point(dot: Element | null) {
+    if (dot === pointed) return;
+    pointed?.classList.remove("pointed");
+    dot?.classList.add("pointed");
+    pointed = dot;
+  }
 
   function hide() {
     // Unless the chart has written new text there meanwhile.
     if (current && !current.title.textContent) current.title.textContent = text;
     current = null;
+    point(null);
     box.hidden = true;
   }
 
@@ -74,15 +124,16 @@ export function attachTooltip(root: HTMLElement): () => void {
     box.style.top = `${top}px`;
   }
 
-  function onOver(event: MouseEvent) {
-    const mark = markOf(event.target, root);
+  function onMove(event: MouseEvent) {
+    const under = markOf(event.target, root);
+    const dot =
+      !under || isLine(under)
+        ? dotNear(root, event.clientX, event.clientY)
+        : null;
+    const mark = dot ? markOf(dot, root) : under;
     if (!mark) return hide();
     show(mark);
-    onMove(event);
-  }
-
-  function onMove(event: MouseEvent) {
-    if (!current) return;
+    point(dot ?? (isSmallDot(mark.el) ? mark.el : null));
     const r = root.getBoundingClientRect();
     moveTo(event.clientX - r.left, event.clientY - r.top);
   }
@@ -91,13 +142,13 @@ export function attachTooltip(root: HTMLElement): () => void {
     if (!root.contains(event.relatedTarget as Node | null)) hide();
   }
 
-  root.addEventListener("mouseover", onOver);
+  root.addEventListener("mouseover", onMove);
   root.addEventListener("mousemove", onMove);
   root.addEventListener("mouseout", onOut);
 
   return () => {
     hide();
-    root.removeEventListener("mouseover", onOver);
+    root.removeEventListener("mouseover", onMove);
     root.removeEventListener("mousemove", onMove);
     root.removeEventListener("mouseout", onOut);
     box.remove();

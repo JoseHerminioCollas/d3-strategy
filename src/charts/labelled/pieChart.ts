@@ -1,11 +1,13 @@
 // src/charts/labelled/pieChart.ts
 import * as d3 from "d3";
+import { nameLabels } from "@charts/core/nameLabels";
 import type {
   ChartFactory,
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { valueFormat } from "@charts/core/format";
+import { drawUnit } from "@charts/core/unit";
+import { amountFormat, valueFormat } from "@charts/core/format";
 import type { LabelledValue } from "@charts/core/shapes";
 import { keyLine, textWidthAt, tickSize } from "@charts/core/labelParts";
 
@@ -219,6 +221,7 @@ const pieChart: ChartFactory<LabelledValue[], PieOptions> = ({
     const arcs = pie(data);
     const colors = sliceColors(arcs.length);
     const format = valueFormat(opts.locale);
+    const amount = amountFormat(opts);
     const unlabelled = (d: Slice) => d.endAngle - d.startAngle < minLabelAngle;
 
     // The key to the slices with no label, in the order of the pie.
@@ -227,8 +230,10 @@ const pieChart: ChartFactory<LabelledValue[], PieOptions> = ({
       .filter(({ d }) => unlabelled(d));
     const entryText = ({ d }: { d: Slice }) =>
       `${d.data.label} ${format(d.data.value)}`;
+    // The unit comes first in the key, the only place values are written.
+    const unit = keyed.length && opts.unit ? [opts.unit] : [];
     const keyPlaces = keyLayout(
-      keyed.map(entryText),
+      [...unit, ...keyed.map(entryText)],
       size.width,
       size.height,
       opts.margin,
@@ -248,9 +253,13 @@ const pieChart: ChartFactory<LabelledValue[], PieOptions> = ({
           .attr("dy", "0.35em");
         return g;
       })
-      .attr("transform", (_, i) => `translate(${keyPlaces.places[i]})`);
+      .attr(
+        "transform",
+        (_, i) => `translate(${keyPlaces.places[i + unit.length]})`,
+      );
     entries.select("rect").attr("data-color", (e) => e.color);
     entries.select("text").text(entryText);
+    drawUnit(key, unit[0], [0, 3.5], "start", tickSize);
 
     // Keyed by label, so a slice keeps its node when its value changes.
     const paths = slices
@@ -270,7 +279,7 @@ const pieChart: ChartFactory<LabelledValue[], PieOptions> = ({
       .attr("data-color", (_, i) => colors[i]);
     paths
       .select("title")
-      .text((d) => `${d.data.label}: ${format(d.data.value)}`);
+      .text((d) => `${d.data.label}: ${amount(d.data.value)}`);
 
     if (smooth) {
       paths
@@ -289,17 +298,18 @@ const pieChart: ChartFactory<LabelledValue[], PieOptions> = ({
     }
 
     const labelAt = (d: Slice) => `translate(${labelArc.centroid(d)})`;
-    const texts = labels
-      .selectAll<SVGTextElement, Slice>("text")
-      .data(arcs, (d) => d.data.label)
-      .join((enter) =>
-        enter
-          .append("text")
+    const texts = nameLabels<Slice>(
+      labels,
+      arcs,
+      (d) => d.data.label,
+      (d) => `${d.data.label}: ${amount(d.data.value)}`,
+      (t) =>
+        t
           .attr("class", "slice-label")
           .attr("text-anchor", "middle")
           .attr("dy", "0.35em")
           .attr("transform", labelAt),
-      )
+    )
       .text((d) => d.data.label)
       .attr("display", (d) => (unlabelled(d) ? "none" : null));
     (smooth ? texts.transition().duration(duration) : texts).attr(

@@ -1,3 +1,4 @@
+import * as d3 from "d3";
 import timeSeries from "@charts/dated/timeSeries";
 import { describeChartContract } from "./chartContract";
 import { timeSeriesOptions } from "./options";
@@ -60,8 +61,8 @@ test("writes dates on the axis in the locale", () => {
       (t) => t.textContent,
     );
   };
-  expect(ticks("en-US")).toContain("Apr 18");
-  expect(ticks("de-DE")).toContain("18. Apr.");
+  expect(ticks("en-US")).toContain("Apr 18, 2017");
+  expect(ticks("de-DE")).toContain("18. Apr. 2017");
 });
 
 test("writes fewer dates on a narrow chart, so they do not overlap", () => {
@@ -153,4 +154,18 @@ test("shrinks the symbols when the dates are close together", () => {
   };
   expect(symbolOf(10)).toBe(symbolOf(3));
   expect(symbolOf(365)).toBeLessThan(symbolOf(10) / 2);
+});
+
+test("writes only the month and year when each tick starts a month", () => {
+  const chart = timeSeries({ width: 600, height: 300, ...timeSeriesOptions });
+  chart.update(
+    d3
+      .timeMonths(new Date(2025, 5, 1), new Date(2026, 5, 1))
+      .map((date, value) => ({ date, value })),
+    { ...timeSeriesOptions, locale: "en-US" },
+  );
+  const ticks = [...chart.querySelectorAll(".tick text")].map(
+    (t) => t.textContent,
+  );
+  expect(ticks).toContain("Dec 2025");
 });

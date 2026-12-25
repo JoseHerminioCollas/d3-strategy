@@ -5,7 +5,8 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { numberFormat, valueFormat } from "@charts/core/format";
+import { frameXUnit } from "@charts/core/unit";
+import { amountFormat, numberFormat } from "@charts/core/format";
 import {
   animator,
   fadeIn,
@@ -90,7 +91,9 @@ const beeswarm: ChartFactory<number[]> = ({ width, height, ...initial }) => {
   const dots = svg.append("g").attr("class", "points");
   const xAxis = svg.append("g");
 
-  let size: ChartSize = { width, height };
+  // The size the host gave, and what the unit under the axis leaves of it.
+  let given: ChartSize = { width, height };
+  let size = given;
   let opts: ChartOptions = initial;
   let current: number[] = [];
   let destroyed = false;
@@ -103,7 +106,7 @@ const beeswarm: ChartFactory<number[]> = ({ width, height, ...initial }) => {
 
   function layout() {
     const { margin } = opts;
-    svg.attr("viewBox", [0, 0, size.width, size.height]);
+    size = frameXUnit(svg, given, opts);
     x.range([margin, size.width - margin]);
     xAxis.attr("transform", `translate(0,${size.height - margin})`);
   }
@@ -138,8 +141,7 @@ const beeswarm: ChartFactory<number[]> = ({ width, height, ...initial }) => {
           .call(fade),
       );
     // Each dot's value as hover text.
-    const format = valueFormat(opts.locale);
-    circles.select("title").text((v) => format(v));
+    circles.select("title").text(amountFormat(opts));
     animate(circles)
       .attr("transform", (_, i) => place(i))
       .attr("r", r);
@@ -164,7 +166,7 @@ const beeswarm: ChartFactory<number[]> = ({ width, height, ...initial }) => {
 
   function resize(next: ChartSize) {
     if (destroyed) return;
-    size = next;
+    given = next;
     root.selectAll("*").interrupt().interrupt(fadeName);
     layout();
     render(current, false);

@@ -3,11 +3,11 @@
 import type { Matrix } from "@charts/core/shapes";
 
 /**
- * Thousands of customers moving from the row's phone brand to the column's,
+ * Thousands of customers moving from the row's phone to the column's,
  * over a year; the diagonal is those who stayed.
  */
-export const brandSwitches: Matrix = {
-  names: ["Aster", "Birch", "Cedar", "Daisy", "Elm"],
+export const phoneSwitches: Matrix = {
+  names: ["Xlon 3", "Edge2002", "Zento 5", "Orbo Max", "Pyxo 12"],
   values: [
     [62, 14, 9, 5, 3],
     [18, 48, 11, 6, 2],

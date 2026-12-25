@@ -1,11 +1,12 @@
 // src/charts/matrix/chordDiagram.ts
 import * as d3 from "d3";
+import { nameLabels } from "@charts/core/nameLabels";
 import type {
   ChartFactory,
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { valueFormat } from "@charts/core/format";
+import { amountFormat } from "@charts/core/format";
 import { fadeIn, fadeName } from "@charts/core/motion";
 import type { Matrix } from "@charts/core/shapes";
 import {
@@ -79,7 +80,7 @@ const chordDiagram: ChartFactory<Matrix> = ({ width, height, ...initial }) => {
     current = data;
     const { duration, margin } = opts;
     const smooth = animated && duration > 0;
-    const format = valueFormat(opts.locale);
+    const format = amountFormat(opts);
     const n = data.names.length;
 
     // What each name gives the others, without what it keeps.
@@ -138,6 +139,8 @@ const chordDiagram: ChartFactory<Matrix> = ({ width, height, ...initial }) => {
       });
     };
 
+    const groupText = (g: d3.ChordGroup) =>
+      `${data.names[g.index]}: ${format(g.value)} out`;
     const groupPaths = arcs
       .selectAll<SVGPathElement, d3.ChordGroup>("path.chord-arc")
       .data(chords.groups, (g) => data.names[g.index])
@@ -149,9 +152,7 @@ const chordDiagram: ChartFactory<Matrix> = ({ width, height, ...initial }) => {
           .call((p) => fadeIn(p, smooth, duration)),
       )
       .attr("data-color", (g) => color(g.index));
-    groupPaths
-      .select("title")
-      .text((g) => `${data.names[g.index]}: ${format(g.value)} out`);
+    groupPaths.select("title").text(groupText);
     tween(
       groupPaths,
       (g: d3.ChordGroup) => ({
@@ -199,17 +200,18 @@ const chordDiagram: ChartFactory<Matrix> = ({ width, height, ...initial }) => {
       `rotate(${(middle(g) * 180) / Math.PI - 90}) translate(${outer + nameGap},0)${
         flipped(g) ? " rotate(180)" : ""
       }`;
-    const texts = names
-      .selectAll<SVGTextElement, d3.ChordGroup>("text")
-      .data(chords.groups, (g) => data.names[g.index])
-      .join((enter) =>
-        enter
-          .append("text")
+    const texts = nameLabels<d3.ChordGroup>(
+      names,
+      chords.groups,
+      (g) => data.names[g.index],
+      groupText,
+      (t) =>
+        t
           .attr("class", "chord-name")
           .attr("dy", "0.35em")
           .attr("transform", place)
           .call((t) => fadeIn(t, smooth, duration)),
-      )
+    )
       .attr("text-anchor", (g) => (flipped(g) ? "end" : "start"))
       .style("font-size", `${fontSize}px`)
       .text((g) => data.names[g.index]);

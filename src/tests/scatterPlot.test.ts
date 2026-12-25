@@ -253,3 +253,35 @@ test("size key values: round, each a quarter of the area or less of the one befo
   expect(sizeKeyValues(0.3, area(0.3, 30))).toEqual([0.005, 0.02]);
   expect(sizeKeyValues(0, area(1, 30))).toEqual([]);
 });
+
+test("a bubble chart's axes run along the whole plot, under its y title", () => {
+  const chart = scatterPlot({
+    width: 400,
+    height: 300,
+    ...scatterOptions,
+    sized: true,
+    yLabel: "Life (years)",
+  });
+  const data = [
+    { x: 1, y: 50, size: 4, label: "Low" },
+    { x: 9, y: 80, size: 9, label: "High" },
+  ];
+  chart.update(data);
+  const yAxis = chart.querySelector(".axis-label")!.parentElement!;
+  const [, titleY] = /,([-\d.]+)\)/.exec(
+    yAxis.querySelector(".axis-label")!.getAttribute("transform")!,
+  )!;
+  const ends = yAxis
+    .querySelector("path.domain")!
+    .getAttribute("d")!
+    .match(/-?[\d.]+/g)!
+    .map(Number);
+  expect(Math.min(...ends.slice(1)) - Number(titleY)).toBeLessThan(15);
+  // The numbers still tell the truth: a tick is level with a point there.
+  const tick = [...yAxis.querySelectorAll(".tick")].find(
+    (t) => t.textContent === "80",
+  )!;
+  const [, tickY] = /,([-\d.]+)\)/.exec(tick.getAttribute("transform")!)!;
+  const high = Number(byLabel(chart).High.getAttribute("cy"));
+  expect(Math.abs(high - Number(tickY))).toBeLessThan(1);
+});

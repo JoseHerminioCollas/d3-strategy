@@ -62,9 +62,7 @@ test("draws a square grid with every name, at any size", () => {
     expect(Number(grid.getAttribute("height"))).toBe(side);
     const [x, y] = translateOf(chart.querySelector("g")!);
     expect(x + side).toBeLessThanOrEqual(width - testOptions.margin + 1e-6);
-    expect(y + side + 16).toBeLessThanOrEqual(
-      height - testOptions.margin + 1e-6,
-    );
+    expect(y + side).toBeLessThanOrEqual(height - testOptions.margin + 1e-6);
     const names = Array.from(
       chart.querySelectorAll("text.matrix-row, text.matrix-column"),
     );
@@ -86,14 +84,21 @@ test("writes names smaller when the rows are too thin for the name size", () => 
   expect(sizeAt(240)).toBeGreaterThan(5);
 });
 
-test("writes the caption under the grid, saying which way links go", () => {
+test("a name's hover text lists its links, to and from", () => {
   const chart = make();
-  chart.update(graph);
-  const caption = chart.querySelector("text.matrix-caption")!;
-  expect(caption.textContent).toBe("Each row links to the columns marked");
-  const grid = chart.querySelector("rect.matrix-grid")!;
-  const [, top] = translateOf(chart.querySelector("g")!);
-  expect(Number(caption.getAttribute("y"))).toBeGreaterThan(
-    top + Number(grid.getAttribute("height")),
-  );
+  chart.update({
+    nodes: [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }],
+    links: [
+      { source: "a", target: "b" },
+      { source: "a", target: "c" },
+      { source: "c", target: "a" },
+    ],
+  });
+  const hover = (cls: string) =>
+    [...chart.querySelectorAll(`text.${cls}`)].map(
+      (t) => t.parentElement!.querySelector("title")!.textContent,
+    );
+  const expected = ["a\n→ b, c\n← c", "b\n← a", "c\n→ a\n← a", "d"];
+  expect(hover("matrix-row")).toEqual(expected);
+  expect(hover("matrix-column")).toEqual(expected);
 });

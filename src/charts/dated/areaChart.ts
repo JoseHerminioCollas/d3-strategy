@@ -5,15 +5,12 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { dateFormat, numberFormat } from "@charts/core/format";
+import { drawYUnit } from "@charts/core/unit";
+import { dateAxis, numberFormat } from "@charts/core/format";
 import type { DatedValue } from "@charts/core/shapes";
 import { drawDateBands } from "./datedParts";
 import { animator } from "@charts/core/motion";
-import {
-  dateTickSpacing,
-  tickCount,
-  yTickSpacing,
-} from "@charts/core/labelParts";
+import { tickCount, yTickSpacing } from "@charts/core/labelParts";
 
 const keyOf = (d: DatedValue) => d.date.getTime();
 
@@ -56,6 +53,7 @@ const areaChart: ChartFactory<DatedValue[]> = ({
   function layout() {
     const { margin } = opts;
     svg.attr("viewBox", [0, 0, size.width, size.height]);
+    drawYUnit(svg, opts.unit, margin);
     x.range([margin, size.width - margin]);
     y.range([size.height - margin, margin]);
     xAxis.attr("transform", `translate(0,${size.height - margin})`);
@@ -107,13 +105,9 @@ const areaChart: ChartFactory<DatedValue[]> = ({
     );
 
     // Each value's date and value as hover text, over the area.
-    drawDateBands(bands, sorted, x, y, opts.locale);
+    drawDateBands(bands, sorted, x, y, opts);
 
-    // About one date per dateTickSpacing pixels, so the labels never touch.
-    const dateTicks = tickCount(x, dateTickSpacing);
-    animate(xAxis).call(
-      d3.axisBottom(x).ticks(dateTicks).tickFormat(dateFormat(opts.locale)),
-    );
+    animate(xAxis).call(dateAxis(x, opts.locale));
     const yTicks = tickCount(y, yTickSpacing);
     animate(yAxis).call(
       d3

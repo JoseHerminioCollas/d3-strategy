@@ -21,6 +21,14 @@
   background: var(--chart-background);
   border-radius: 0.5em;
 }
+/* D3 sets a font on each axis: keep it for the numbers, and give the
+   axis titles the font of the chart's other text. */
+.chart g[font-family] {
+  font-family: inherit;
+}
+.chart .tick text {
+  font-family: sans-serif;
+}
 .chart .tick {
   color: var(--chart-axis);
 }
@@ -72,8 +80,7 @@
 }
 .chart .bar-value,
 .chart .box-value text,
-.chart .heat-cell text,
-.chart .matrix-caption {
+.chart .heat-cell text {
   fill: var(--chart-value-text);
   font-size: var(--chart-value-size);
 }
@@ -725,4 +732,22 @@
    the pointer for that date's hover text (datedParts.ts). */
 .chart .date-band {
   fill: transparent;
+}
+
+/* The unit of a chart's values, or an axis's title, on a background a
+   little darker than the chart's. Its size is set by the chart. */
+.chart {
+  --chart-label-background: #dcdcdc;
+}
+.chart .scale-label rect {
+  fill: var(--chart-label-background);
+}
+.chart .scale-label text {
+  fill: var(--chart-text);
+}
+
+/* The small dot whose hover text shows: the pointer may be beside it. */
+.chart circle.pointed {
+  stroke: #f28e2c;
+  stroke-width: 3px;
 }

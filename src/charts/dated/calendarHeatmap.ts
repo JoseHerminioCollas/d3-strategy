@@ -5,7 +5,7 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { valueFormat } from "@charts/core/format";
+import { amountFormat, valueFormat } from "@charts/core/format";
 import type { DatedValue } from "@charts/core/shapes";
 import {
   drawLevelKey,
@@ -158,10 +158,11 @@ const calendarHeatmap: ChartFactory<DatedValue[]> = ({
       year: "numeric",
     });
     const format = valueFormat(opts.locale);
+    const amount = amountFormat(opts);
 
     // The key, its right end under the last column, or from the
     // weekday names if the calendar is narrower than the key.
-    const ends: [string, string] = [format(lo), format(hi)];
+    const ends: [string, string] = [format(lo), amount(hi)];
     const keyAt = () =>
       `translate(${Math.max(
         -weekdayRoom,
@@ -188,7 +189,7 @@ const calendarHeatmap: ChartFactory<DatedValue[]> = ({
       .attr("data-level", (d) => level(d.value));
     cells
       .select("title")
-      .text((d) => `${dayName.format(d.date)}: ${format(d.value)}`);
+      .text((d) => `${dayName.format(d.date)}: ${amount(d.value)}`);
     animate(cells)
       .attr("transform", place)
       .attr("width", side)

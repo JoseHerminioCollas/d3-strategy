@@ -87,7 +87,7 @@ test("every geo data set names each country once, by an id on the map", () => {
 
 test("a data set is not offered to a chart it rules out", () => {
   expect(datasetsFor("heatmap")).toContain("coinCorrelations");
-  expect(datasetsFor("chord")).toEqual(["brands"]);
+  expect(datasetsFor("chord")).toEqual(["phones"]);
 });
 
 test.each(["coinCorrelations", "coinCorrelations2025"] as const)(
@@ -103,7 +103,7 @@ test.each(["coinCorrelations", "coinCorrelations2025"] as const)(
 
 test("a chart offers the animation unless its data cannot move or either is still", () => {
   expect(chartAnimates("heatmap", "coinCorrelations")).toBe(false);
-  expect(chartAnimates("heatmap", "brands")).toBe(true);
+  expect(chartAnimates("heatmap", "phones")).toBe(true);
   expect(chartAnimates("histogram", "bitcoinReturns")).toBe(true);
   expect(chartAnimates("parallelCoordinates", "countryRecords")).toBe(true);
   expect(chartAnimates("choropleth", "lifeExpectancy")).toBe(false);
@@ -237,5 +237,5 @@ test.each(chartTypes.filter((type) => type !== "chord"))(
 test("no data is made up but the chord diagram's, until issue #59", () => {
   expect(
     datasetKeys.filter((key) => datasets[key].source === "madeUp"),
-  ).toEqual(["brands"]);
+  ).toEqual(["phones"]);
 });

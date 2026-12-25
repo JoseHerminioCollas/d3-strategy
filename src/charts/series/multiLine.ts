@@ -5,7 +5,8 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { numberFormat, valueFormat } from "@charts/core/format";
+import { drawYUnit } from "@charts/core/unit";
+import { numberFormat, amountFormat } from "@charts/core/format";
 import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import {
   nameSize,
@@ -65,6 +66,7 @@ const multiLine: ChartFactory<Series> = ({ width, height, ...initial }) => {
   function layout() {
     const { margin } = opts;
     svg.attr("viewBox", [0, 0, size.width, size.height]);
+    drawYUnit(svg, opts.unit, margin);
     y.range([size.height - margin, margin]);
     xAxis.attr("transform", `translate(0,${size.height - margin})`);
     yAxis.attr("transform", `translate(${margin},0)`);
@@ -116,7 +118,7 @@ const multiLine: ChartFactory<Series> = ({ width, height, ...initial }) => {
     groups.select("path.line title").text((s) => s.name);
     animate(groups.select<SVGPathElement>("path.line")).attr("d", line);
 
-    const format = valueFormat(opts.locale);
+    const format = amountFormat(opts);
     const labels = xLabels(data, opts.locale);
     const dots = groups
       .selectAll<SVGCircleElement, Dot>("circle.series-dot")

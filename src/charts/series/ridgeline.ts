@@ -5,7 +5,7 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { valueFormat } from "@charts/core/format";
+import { amountFormat } from "@charts/core/format";
 import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import { lineX } from "./seriesParts";
 import type { Series, SeriesLine } from "@charts/core/shapes";
@@ -109,7 +109,7 @@ const ridgeline: ChartFactory<Series> = ({ width, height, ...initial }) => {
         return g;
       })
       .attr("data-series", (_, i) => seriesColor(i));
-    const format = valueFormat(opts.locale);
+    const format = amountFormat(opts);
     groups
       .select("path title")
       .text((s) => `${s.name}: up to ${format(d3.max(s.values) ?? 0)}`);

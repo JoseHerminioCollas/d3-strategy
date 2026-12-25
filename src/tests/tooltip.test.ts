@@ -62,3 +62,33 @@ test("detaching takes the box and the listeners away", () => {
   fireEvent.mouseOver(root.querySelector("circle.a")!);
   expect(titleOf("circle.a").textContent).toBe("Apples: 3");
 });
+
+/** Gives an element a place on the screen, which jsdom does not. */
+const placeAt = (el: Element, x: number, y: number, r: number) => {
+  el.getBoundingClientRect = () =>
+    ({ left: x - r, top: y - r, width: 2 * r, height: 2 * r }) as DOMRect;
+};
+
+test("the nearest small dot answers a pointer beside it, and is marked", () => {
+  const { root, box } = chart();
+  const dot = root.querySelector("circle.a")!;
+  const plain = root.querySelector("line.plain")!;
+  placeAt(dot, 100, 100, 3);
+  fireEvent.mouseMove(plain, { clientX: 109, clientY: 100 });
+  expect(box.textContent).toBe("Apples: 3");
+  expect(dot).toHaveClass("pointed");
+  // Another mark under the pointer comes first.
+  fireEvent.mouseMove(root.querySelector("g.c rect")!, {
+    clientX: 109,
+    clientY: 100,
+  });
+  expect(box.textContent).toBe("Cherries: 2");
+  expect(dot).not.toHaveClass("pointed");
+  // Too far away.
+  fireEvent.mouseMove(plain, { clientX: 130, clientY: 100 });
+  expect(box.hidden).toBe(true);
+  // A large circle answers only when the pointer is on it.
+  placeAt(dot, 100, 100, 12);
+  fireEvent.mouseMove(plain, { clientX: 113, clientY: 100 });
+  expect(box.hidden).toBe(true);
+});

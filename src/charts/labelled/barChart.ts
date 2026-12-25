@@ -5,7 +5,13 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { numberFormat, valueAxisLeft, valueFormat } from "@charts/core/format";
+import { drawYUnit } from "@charts/core/unit";
+import {
+  amountFormat,
+  numberFormat,
+  valueAxisLeft,
+  valueFormat,
+} from "@charts/core/format";
 import type { LabelledValue } from "@charts/core/shapes";
 import { animator } from "@charts/core/motion";
 import {
@@ -63,6 +69,7 @@ const barChart: ChartFactory<LabelledValue[]> = ({
   function layout() {
     const { margin } = opts;
     svg.attr("viewBox", [0, 0, size.width, size.height]);
+    drawYUnit(svg, opts.unit, margin);
     y.range([size.height - margin, margin]);
   }
 
@@ -103,7 +110,8 @@ const barChart: ChartFactory<LabelledValue[]> = ({
       .attr("height", (d) => Math.abs(y(d.value) - y(0)));
 
     const format = valueFormat(opts.locale);
-    rects.select("title").text((d) => `${d.label}: ${format(d.value)}`);
+    const amount = amountFormat(opts);
+    rects.select("title").text((d) => `${d.label}: ${amount(d.value)}`);
 
     // Each value is written just outside its bar's end, keyed like the bars.
     // Values are written only when all of them fit their bars: a few

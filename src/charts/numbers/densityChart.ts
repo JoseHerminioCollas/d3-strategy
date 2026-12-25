@@ -5,7 +5,8 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { numberFormat, valueFormat } from "@charts/core/format";
+import { frameXUnit } from "@charts/core/unit";
+import { amountFormat, numberFormat } from "@charts/core/format";
 import { animator } from "@charts/core/motion";
 import { tickCount, xTickSpacing } from "@charts/core/labelParts";
 
@@ -58,7 +59,9 @@ const densityChart: ChartFactory<number[]> = ({
   const rug = svg.append("g").attr("class", "rug");
   const xAxis = svg.append("g");
 
-  let size: ChartSize = { width, height };
+  // The size the host gave, and what the unit under the axis leaves of it.
+  let given: ChartSize = { width, height };
+  let size = given;
   let opts: ChartOptions = initial;
   let current: number[] = [];
   let destroyed = false;
@@ -71,7 +74,7 @@ const densityChart: ChartFactory<number[]> = ({
 
   function layout() {
     const { margin } = opts;
-    svg.attr("viewBox", [0, 0, size.width, size.height]);
+    size = frameXUnit(svg, given, opts);
     x.range([margin, size.width - margin]);
     // The rug sits between the curve's base and the axis.
     y.range([size.height - margin - rugLength - 2, margin]);
@@ -125,12 +128,12 @@ const densityChart: ChartFactory<number[]> = ({
       });
     // The curve's hover text: how many values it is drawn from, and their
     // range; each rug tick's, its value.
-    const format = valueFormat(opts.locale);
+    const amount = amountFormat(opts);
     shapes
       .select("title")
       .text(
         () =>
-          `${sorted.length} ${sorted.length === 1 ? "value" : "values"}, from ${format(lo)} to ${format(hi)}`,
+          `${sorted.length} ${sorted.length === 1 ? "value" : "values"}, from ${amount(lo)} to ${amount(hi)}`,
       );
     animate(shapes.select<SVGPathElement>("path.density")).attr("d", area);
     animate(shapes.select<SVGPathElement>("path.density-line")).attr("d", line);
@@ -148,7 +151,7 @@ const densityChart: ChartFactory<number[]> = ({
           .attr("x2", (v) => x(v))
           .call((l) => l.append("title")),
       );
-    ticks.select("title").text((v) => format(v));
+    ticks.select("title").text((v) => amount(v));
     animate(ticks)
       .attr("x1", (v) => x(v))
       .attr("x2", (v) => x(v));
@@ -173,7 +176,7 @@ const densityChart: ChartFactory<number[]> = ({
 
   function resize(next: ChartSize) {
     if (destroyed) return;
-    size = next;
+    given = next;
     root.selectAll("*").interrupt();
     layout();
     render(current, false);

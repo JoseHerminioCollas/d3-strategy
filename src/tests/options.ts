@@ -15,6 +15,7 @@ export const histogramOptions: OptionsOf<"histogram"> = {
   ...testOptions,
   thresholds: 5,
   yLabel: "Count",
+  valueNames: ["value", "values"],
 };
 
 export const timeSeriesOptions: OptionsOf<"timeSeries"> = {
@@ -53,7 +54,6 @@ export const tidyTreeOptions: OptionsOf<"tidyTree"> = {
 
 export const adjacencyMatrixOptions: OptionsOf<"adjacencyMatrix"> = {
   ...testOptions,
-  caption: "Each row links to the columns marked",
 };
 
 export const scatterOptions: OptionsOf<"scatter"> = {
@@ -76,7 +76,6 @@ export const contourOptions: OptionsOf<"contour"> = {
 
 export const heatmapOptions: OptionsOf<"heatmap"> = {
   ...testOptions,
-  caption: "From each row to each column",
 };
 
 export const globeOptions: OptionsOf<"globe"> = {

@@ -1,7 +1,8 @@
 // src/charts/dated/datedParts.ts
 // Pieces the dated charts share.
 import * as d3 from "d3";
-import { valueFormat } from "@charts/core/format";
+import type { ChartOptions } from "@charts/core/contract";
+import { amountFormat, dateFormat } from "@charts/core/format";
 import type { DatedValue } from "@charts/core/shapes";
 
 /**
@@ -16,14 +17,10 @@ export function drawDateBands(
   sorted: DatedValue[],
   x: d3.ScaleTime<number, number>,
   y: d3.ScaleLinear<number, number>,
-  locale?: string,
+  options: Pick<ChartOptions, "locale" | "unit">,
 ) {
-  const day = new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-  const format = valueFormat(locale);
+  const day = dateFormat(options.locale);
+  const amount = amountFormat(options);
   const [left, right] = x.range();
   const [bottom, top] = y.range();
   const xs = sorted.map((d) => x(d.date));
@@ -43,7 +40,5 @@ export function drawDateBands(
     .attr("width", (_, i) => Math.max(0, edge(i + 1) - edge(i)))
     .attr("y", top)
     .attr("height", Math.max(0, bottom - top));
-  bands
-    .select("title")
-    .text((d) => `${day.format(d.date)}: ${format(d.value)}`);
+  bands.select("title").text((d) => `${day(d.date)}: ${amount(d.value)}`);
 }

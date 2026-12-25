@@ -8,7 +8,7 @@ type AboutProps = {
   intro: string;
   creditsTitle: string;
   licenseLabel: string;
-  back: { label: string; url: string };
+  close: { label: string; symbol: string; url: string };
   credits: Credit[];
   /** Other work the demo draws with, such as its world map. */
   others: Source[];
@@ -23,12 +23,19 @@ const About = ({
   intro,
   creditsTitle,
   licenseLabel,
-  back,
+  close,
   credits,
   others,
 }: AboutProps) => (
   <main className="about">
-    <a href={back.url}>{back.label}</a>
+    <a
+      className="round-link close"
+      href={close.url}
+      aria-label={close.label}
+      title={close.label}
+    >
+      {close.symbol}
+    </a>
     <h2>{title}</h2>
     <p>{intro}</p>
     <h2>{creditsTitle}</h2>

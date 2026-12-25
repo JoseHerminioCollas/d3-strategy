@@ -38,7 +38,7 @@ import { internetUse, urbanShare } from "./data/countryShares";
 import { chainProjects, ecosystemTree } from "./data/ecosystems";
 import { ethereumTransactions, etherReturns } from "./data/ether";
 import { letterFrequency } from "./data/letters";
-import { brandSwitches } from "./data/samples";
+import { phoneSwitches } from "./data/samples";
 import {
   stablecoins,
   stablecoins2022,
@@ -55,19 +55,22 @@ import { treeOfLife } from "./data/treeOfLife";
  * ignores it.
  */
 type DatasetOptions = {
-  numbers: Partial<Pick<OptionsOf<"histogram">, "thresholds">>;
+  numbers: Partial<
+    Pick<OptionsOf<"histogram">, "thresholds" | "yLabel" | "valueNames">
+  >;
   points: Partial<PointsOptions>;
-  matrix: Partial<Pick<OptionsOf<"heatmap">, "caption">>;
-  graph: Partial<Pick<OptionsOf<"adjacencyMatrix">, "caption">>;
 };
 
 /**
  * A data set entry: its data must match the entry's shape, and `source`
- * says where it comes from, for the About page. `maxStep`
+ * says where it comes from, for the About page. `unit` is its
+ * values' unit, for charts to write; maps, flows and records have theirs in
+ * the data, and points in `options`. `maxStep`
  * replaces `animation.maxStep` for data whose values need a smaller or
  * larger step, and `options` replace the chart's own (`chartOptions`)
  * when this data set is drawn. `notFor` lists the charts of its shape that
- * don't suit it, and a `still` data set offers no demo animation, as its
+ * don't suit it, `notes` explain how to read it on a chart, under the title,
+ * and a `still` data set offers no demo animation, as its
  * values can't move freely.
  */
 type DatasetEntry = {
@@ -76,8 +79,10 @@ type DatasetEntry = {
     shape: S;
     source: SourceKey;
     data: Shapes[S];
+    unit?: string;
     maxStep?: number;
     notFor?: ChartType[];
+    notes?: Partial<Record<ChartType, string>>;
     still?: boolean;
     options?: S extends keyof DatasetOptions ? DatasetOptions[S] : never;
   };
@@ -89,103 +94,116 @@ const countNodes = (node: TreeNode): number =>
 
 export const datasets = {
   bitcoinReturns: {
-    label: "Bitcoin daily returns (%)",
+    label: "Bitcoin daily returns",
     shape: "numbers",
     source: "coinMetrics",
+    unit: "%",
     maxStep: 0.5,
     data: bitcoinReturns,
     // Most days move by less than 5%, so narrow bins show the shape.
-    options: { thresholds: 15 },
+    options: { thresholds: 15, yLabel: "Days", valueNames: ["day", "days"] },
   },
   etherReturns: {
-    label: "Ether daily returns (%)",
+    label: "Ether daily returns",
     shape: "numbers",
     source: "coinMetrics",
+    unit: "%",
     maxStep: 0.5,
     data: etherReturns,
-    options: { thresholds: 15 },
+    options: { thresholds: 15, yLabel: "Days", valueNames: ["day", "days"] },
   },
   bitcoinBlocks: {
     label: "Bitcoin blocks per day",
     shape: "numbers",
     source: "coinMetrics",
+    unit: "blocks a day",
     maxStep: 2,
     data: bitcoinBlocks,
-    options: { thresholds: 15 },
+    options: { thresholds: 15, yLabel: "Days", valueNames: ["day", "days"] },
   },
   largeCoins: {
-    label: "Ten large coins by Market Capitalization (billion US$)",
+    label: "Ten large coins by Market Capitalization",
     shape: "labelled",
     source: "coinMetrics",
+    unit: "billion US$",
     // Small enough that the smallest coins stay above zero for a while.
     maxStep: 2,
     data: largeCoins,
   },
   bitcoinWeekdays: {
-    label: "Bitcoin trading volume by day of the week (billion US$)",
+    label: "Bitcoin trading volume by day of the week",
     shape: "labelled",
     source: "coinMetrics",
+    unit: "billion US$ a day",
     maxStep: 0.5,
     data: bitcoinWeekdays,
   },
   letters: {
-    label: "Letter frequency (%)",
+    label: "Letter frequency",
     shape: "labelled",
     source: "approximate",
+    unit: "%",
     maxStep: 1,
     data: letterFrequency,
   },
   bitcoinPrice: {
-    label: "Bitcoin closing price (thousand US$)",
+    label: "Bitcoin closing price",
     shape: "dated",
     source: "coinMetrics",
+    unit: "thousand US$",
     maxStep: 0.9,
     data: bitcoinPrices,
   },
   bitcoinTransactions: {
-    label: "Bitcoin transactions per day (thousands)",
+    label: "Bitcoin transactions per day",
     shape: "dated",
     source: "coinMetrics",
+    unit: "thousand transactions",
     maxStep: 9,
     data: bitcoinTransactions,
   },
   ethereumTransactions: {
-    label: "Ethereum transactions per day (millions)",
+    label: "Ethereum transactions per day",
     shape: "dated",
     source: "coinMetrics",
+    unit: "million transactions",
     maxStep: 0.03,
     data: ethereumTransactions,
   },
   volumeByQuarter: {
-    label: "Trading volume by quarter, to March 2026 (billion US$ a day)",
+    label: "Trading volume by quarter, to March 2026",
     shape: "series",
     source: "coinMetrics",
+    unit: "billion US$ a day",
     maxStep: 0.5,
     // The ranking is the same in every quarter.
     notFor: ["bump"],
     data: volumeByQuarter,
   },
   stablecoinSupply: {
-    label: "Stablecoin supply by month (billion US$)",
+    label: "Stablecoin supply by month",
     shape: "series",
     source: "coinMetrics",
+    unit: "billion US$",
     // Small enough that the smaller coins stay above zero for a while.
     maxStep: 0.5,
     data: stablecoinSupply,
   },
   coinsByMonth: {
-    label: "Ten large coins by month: Market Capitalization (billion US$)",
+    label: "Ten large coins by month: Market Capitalization",
     shape: "series",
     source: "coinMetrics",
+    unit: "billion US$",
     maxStep: 2,
     // Bitcoin is a hundred times the smallest: flat lines and empty rows.
     notFor: ["multiLine", "groupedBar", "ridgeline"],
     data: coinsByMonth,
   },
   coinVolatility: {
-    label: "Five coins by month: volatility over the year before (%)",
+    label: "Five coins by month: volatility over the year before",
     shape: "series",
     source: "coinMetrics",
+    unit: "%",
     maxStep: 2,
     // One coin's volatility added to another's means nothing.
     notFor: ["stackedBar", "stackedArea", "streamgraph"],
@@ -235,21 +253,21 @@ export const datasets = {
     data: lifeExpectancy,
   },
   internetUse: {
-    label: "People using the internet by country (% of population)",
+    label: "People using the internet by country",
     shape: "geo",
     source: "worldBank",
     maxStep: 1,
     data: internetUse,
   },
   urbanShare: {
-    label: "People living in towns and cities by country (% of population)",
+    label: "People living in towns and cities by country",
     shape: "geo",
     source: "worldBank",
     maxStep: 1,
     data: urbanShare,
   },
   stablecoins: {
-    label: "Stablecoins by chain, May 2026 (billion US$)",
+    label: "Stablecoin supply by chain, May 2026",
     shape: "flows",
     source: "coinMetrics",
     // Under 1, so the amounts keep their tenths.
@@ -257,14 +275,14 @@ export const datasets = {
     data: stablecoins,
   },
   stablecoins2024: {
-    label: "Stablecoins by chain, May 2024 (billion US$)",
+    label: "Stablecoin supply by chain, May 2024",
     shape: "flows",
     source: "coinMetrics",
     maxStep: 0.5,
     data: stablecoins2024,
   },
   stablecoins2022: {
-    label: "Stablecoins by chain, May 2022 (billion US$)",
+    label: "Stablecoin supply by chain, May 2022",
     shape: "flows",
     source: "coinMetrics",
     maxStep: 0.5,
@@ -298,50 +316,55 @@ export const datasets = {
     data: bitcoinVolumeReturns,
   },
   coinCorrelations: {
-    label: "Coins: how closely prices moved together, year to May 2026 (%)",
+    label: "Coins: how closely prices moved together, year to May 2026",
     shape: "matrix",
     source: "coinMetrics",
+    unit: "%",
     // A chord diagram shows amounts moving from one to another.
     notFor: ["chord"],
     // Random steps would break the pairs, and pass 100.
     still: true,
-    options: { caption: "Correlation of daily returns (%)" },
+    notes: { heatmap: "Correlation of daily returns (%)" },
     data: coinCorrelations,
   },
   coinCorrelations2025: {
-    label: "Coins: how closely prices moved together, year to June 2025 (%)",
+    label: "Coins: how closely prices moved together, year to June 2025",
     shape: "matrix",
     source: "coinMetrics",
+    unit: "%",
     notFor: ["chord"],
     still: true,
-    options: { caption: "Correlation of daily returns (%)" },
+    notes: { heatmap: "Correlation of daily returns (%)" },
     data: coinCorrelations2025,
   },
-  brands: {
-    label: "Phone brand switches (made up)",
+  phones: {
+    label: "Phone switches (made up)",
     shape: "matrix",
     source: "madeUp",
+    unit: "thousand customers",
     maxStep: 2,
-    data: brandSwitches,
+    notes: { heatmap: "Thousand customers, from row to column" },
+    data: phoneSwitches,
   },
   d3: {
     label: "D3 modules",
     shape: "graph",
     source: "d3",
+    notes: { adjacencyMatrix: "Each row imports the columns marked" },
     data: d3Graph,
   },
   chainProjects: {
     label: "Cryptocurrency projects and the chains they are built for",
     shape: "graph",
     source: "openDevData",
-    options: { caption: "Each row is built for the columns marked" },
+    notes: { adjacencyMatrix: "Each row is built for the columns marked" },
     data: chainProjects,
   },
   coinLinks: {
     label: "Coins whose prices move closely together",
     shape: "graph",
     source: "coinMetrics",
-    options: { caption: "Marked pairs move closely together" },
+    notes: { adjacencyMatrix: "Marked pairs move closely together" },
     data: coinLinks,
   },
   d3Tree: {
@@ -386,7 +409,13 @@ export type SizeKey = keyof typeof sizes;
 export const chartOptions: {
   [K in ChartType]: Omit<OptionsOf<K>, "label">;
 } = {
-  histogram: { margin: 30, duration: 750, thresholds: 5, yLabel: "Count" },
+  histogram: {
+    margin: 30,
+    duration: 750,
+    thresholds: 5,
+    yLabel: "Count",
+    valueNames: ["value", "values"],
+  },
   boxPlot: { margin: 30, duration: 750 },
   density: { margin: 30, duration: 750 },
   beeswarm: { margin: 30, duration: 750 },
@@ -404,7 +433,6 @@ export const chartOptions: {
   adjacencyMatrix: {
     margin: 10,
     duration: 750,
-    caption: "Each row imports the columns marked",
   },
   tidyTree: { margin: 10, duration: 750, layout: "tree" },
   dendrogram: { margin: 10, duration: 750, layout: "cluster" },
@@ -434,7 +462,6 @@ export const chartOptions: {
   heatmap: {
     margin: 10,
     duration: 750,
-    caption: "From each row to each column",
   },
   chord: { margin: 10, duration: 750 },
   parallelCoordinates: { margin: 20, duration: 750 },
@@ -511,15 +538,15 @@ export const messages = {
   controls: "Chart controls",
 };
 
-/** Who made the site and where its code lives, shown in the footer. */
 /** The About page's words, and what it credits besides the data. */
 export const about = {
   title: "About D3 Strategy",
   intro:
     "A demo of D3 charts that work in any framework: D3 draws and updates each chart, and the page only gives it a place, data and options.",
+  /** The link back to the charts: a symbol, named by its label. */
+  close: { label: "Back to the charts", symbol: "×", url: "#" },
   creditsTitle: "Where the data comes from",
   licenseLabel: "License:",
-  back: { label: "Back to the charts", url: "#" },
   others: [
     {
       name: "Natural Earth, through world-atlas",
@@ -533,10 +560,17 @@ export const about = {
   ] satisfies Source[],
 };
 
-/** The About page's address, and the footer's link to it. */
-export const aboutLink = { label: "About and data sources", url: "#about" };
+/** The About page's address, and the header's link to it. */
+export const aboutLink = {
+  label: "About and data sources",
+  symbol: "?",
+  url: "#about",
+};
 
+/** The site's name, who made it, and where its code lives. */
 export const site = {
+  title: "D3 Strategy",
+  by: "by",
   author: { name: "Goatstone", url: "https://goatstone.com" },
   year: 2026,
   repo: {

@@ -48,7 +48,7 @@ test("puts a row's cells in a row and a column's in a column", () => {
   expect(at("Bob", "Ann")[1]).toBeGreaterThan(at("Ann", "Ann")[1]);
 });
 
-test("names the rows and columns, writes the values and the caption", () => {
+test("names the rows and columns, with hover text, and writes the values", () => {
   const chart = make();
   chart.update(table);
   const texts = (s: string) =>
@@ -56,11 +56,17 @@ test("names the rows and columns, writes the values and the caption", () => {
   expect(texts("text.matrix-row")).toEqual(["Ann", "Bob", "Cy"]);
   expect(texts("text.matrix-column")).toEqual(["Ann", "Bob", "Cy"]);
   expect(texts("g.heat-cell text")).toContain("8");
-  expect(chart.querySelector("text.matrix-caption")!.textContent).toBe(
-    heatmapOptions.caption,
-  );
+  expect(texts("g.name-label title")).toEqual([
+    ...["Ann", "Bob", "Cy"],
+    ...["Ann", "Bob", "Cy"],
+  ]);
 });
 
+const translateOf = (el: Element) =>
+  /translate\(([-\d.e]+),([-\d.e]+)\)/
+    .exec(el.getAttribute("transform")!)!
+    .slice(1)
+    .map(Number);
 const keyOf = (chart: Element) => chart.querySelector("g.level-key")!;
 
 test("a key under the grid gives the five levels, smallest to largest value", () => {
@@ -81,17 +87,20 @@ test("a key under the grid gives the five levels, smallest to largest value", ()
   ).toEqual(["1", "10"]);
 });
 
-test("the key sits under the caption, inside the chart, and is hidden with no data", () => {
+test("the key sits under the grid, inside the chart, and is hidden with no data", () => {
   const chart = make();
   chart.update(table);
   const [, keyY] = /translate\(([-\d.e]+),([-\d.e]+)\)/
     .exec(keyOf(chart).getAttribute("transform")!)!
     .slice(1)
     .map(Number);
-  const captionY = Number(
-    chart.querySelector(".matrix-caption")!.getAttribute("y"),
-  );
-  expect(keyY).toBeGreaterThan(captionY);
+  const [, top] = translateOf(chart.querySelector("g")!);
+  const last = chart.querySelector(".heat-cell:last-child")!;
+  const bottom =
+    top +
+    translateOf(last)[1] +
+    Number(last.querySelector("rect")!.getAttribute("height"));
+  expect(keyY).toBeGreaterThan(bottom);
   expect(keyY).toBeLessThan(300);
   chart.update({ names: [], values: [] });
   expect(keyOf(chart).getAttribute("display")).toBe("none");

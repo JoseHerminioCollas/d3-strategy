@@ -6,11 +6,13 @@ import {
   type SankeyLink,
   type SankeyNode,
 } from "d3-sankey";
+import { nameLabels } from "@charts/core/nameLabels";
 import type {
   ChartFactory,
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
+import { drawUnit } from "@charts/core/unit";
 import { valueFormat } from "@charts/core/format";
 import {
   lineHeight,
@@ -194,21 +196,38 @@ const sankey: ChartFactory<Flows, ChartOptions> = ({
     }
     const nameAt = ({ node, y }: Name) =>
       `translate(${left(node) ? (node.x1 ?? 0) + nameGap : (node.x0 ?? 0) - nameGap},${y})`;
-    const texts = names
-      .selectAll<SVGTextElement, Name>("text.flow-name")
-      .data(placed, (p) => p.node.id)
-      .join((enter) =>
-        enter
-          .append("text")
+    const texts = nameLabels<Name>(
+      names,
+      placed,
+      (p) => p.node.id,
+      (p) => `${p.node.id}: ${amount(p.node.value)}`,
+      (t) =>
+        t
           .attr("class", "flow-name")
           .attr("dy", "0.35em")
           .attr("transform", nameAt)
           .call((s) => fadeIn(s, smooth, duration)),
-      )
+    )
       .attr("text-anchor", (p) => (left(p.node) ? "start" : "end"))
       .style("font-size", `${fontSize}px`)
       .text((p) => nameOf(p.node));
+    // The unit on a line under the largest amount where flows start, whose
+    // bar has the room.
+    const largest = d3.greatest(starts, (n) => n.value ?? 0);
     animate(texts).attr("transform", nameAt);
+    const unitAt = placed.filter((p) => data.unit && p.node === largest);
+    const units = names
+      .selectAll<SVGGElement, Name>("g.flow-unit")
+      .data(unitAt)
+      .join((enter) =>
+        enter
+          .append("g")
+          .attr("class", "flow-unit")
+          .attr("transform", nameAt)
+          .call((s) => fadeIn(s, smooth, duration)),
+      );
+    drawUnit(units, data.unit, [0, 1.6 * fontSize], "start", fontSize);
+    animate(units).attr("transform", nameAt);
   }
 
   function update(data: Flows, options?: ChartOptions) {

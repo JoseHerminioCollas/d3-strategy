@@ -5,15 +5,31 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
+import {
+  drawScaleLabel,
+  frameXUnit,
+  labelEdge,
+  yTitleRise,
+} from "@charts/core/unit";
 import { numberFormat } from "@charts/core/format";
 import { animator } from "@charts/core/motion";
-import { tickCount, xTickSpacing, yTickSpacing } from "@charts/core/labelParts";
+import {
+  tickCount,
+  withUnit,
+  xTickSpacing,
+  yTickSpacing,
+} from "@charts/core/labelParts";
 
 type HistogramOptions = ChartOptions & {
   /** Approximate number of bins. */
   thresholds: number;
   /** The y axis's title, such as "Count", written above the axis. */
   yLabel: string;
+  /**
+   * What one value and several are, such as ["day", "days"], for the hover
+   * text's count.
+   */
+  valueNames: [string, string];
 };
 
 /** The space between neighboring bars, in the chart's units. */
@@ -37,12 +53,10 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
     .attr("fill", "currentcolor");
   const xAxis = svg.append("g");
   const yAxis = svg.append("g");
-  const yTitle = svg
-    .append("text")
-    .attr("class", "axis-title")
-    .attr("text-anchor", "middle");
 
-  let size: ChartSize = { width, height };
+  // The size the host gave, and what the unit under the axis leaves of it.
+  let given: ChartSize = { width, height };
+  let size = given;
   let opts: HistogramOptions = initial;
   let current: number[] = [];
   let destroyed = false;
@@ -51,19 +65,21 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
   function setOptions(options: HistogramOptions) {
     opts = options;
     root.attr("aria-label", opts.label);
-    yTitle.text(opts.yLabel);
   }
 
   // Everything that depends on size or margin lives here.
   function layout() {
     const { margin } = opts;
-    svg.attr("viewBox", [0, 0, size.width, size.height]);
+    size = frameXUnit(svg, given, opts);
     x.range([margin, size.width - margin]);
     y.range([size.height - margin, margin]);
     xAxis.attr("transform", `translate(0,${size.height - margin})`);
     yAxis.attr("transform", `translate(${margin},0)`);
     // The title sits above the axis's top tick, in the top margin.
-    yTitle.attr("x", margin).attr("y", margin - 12);
+    drawScaleLabel(svg, "axis-label", opts.yLabel, [
+      labelEdge,
+      margin - yTitleRise,
+    ]);
   }
 
   function render(data: number[], animated: boolean) {
@@ -97,11 +113,12 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
       );
     // Each bin's range and count as hover text.
     const edge = numberFormat(x, opts.locale, opts.thresholds);
+    const unit = withUnit(opts);
     rects
       .select("title")
       .text(
         (d) =>
-          `${edge(d.x0!)}–${edge(d.x1!)}: ${d.length} ${d.length === 1 ? "value" : "values"}`,
+          `${edge(d.x0!)}–${edge(d.x1!)}${unit}: ${d.length} ${opts.valueNames[d.length === 1 ? 0 : 1]}`,
       );
 
     animate(rects)
@@ -138,7 +155,7 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
 
   function resize(next: ChartSize) {
     if (destroyed) return;
-    size = next;
+    given = next;
     root.selectAll("*").interrupt();
     layout();
     render(current, false);

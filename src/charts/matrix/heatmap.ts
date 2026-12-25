@@ -1,11 +1,12 @@
 // src/charts/matrix/heatmap.ts
 import * as d3 from "d3";
+import { nameLabels } from "@charts/core/nameLabels";
 import type {
   ChartFactory,
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { valueFormat } from "@charts/core/format";
+import { amountFormat, valueFormat } from "@charts/core/format";
 import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import type { Matrix } from "@charts/core/shapes";
 import {
@@ -27,19 +28,8 @@ const cellGap = 0.06;
 /** Names are at most this share of a row's height. */
 const nameFill = 0.9;
 
-/** Room under the grid for the caption. */
-const captionRoom = 16;
-
 /** From this level up the cell is dark, and its value written light. */
 const darkLevel = 4;
-
-type HeatmapOptions = ChartOptions & {
-  /**
-   * Written under the grid to say which way the values go, such as "From
-   * each row's brand to each column's".
-   */
-  caption: string;
-};
 
 type Cell = { row: number; column: number; value: number };
 
@@ -48,39 +38,30 @@ type Cell = { row: number; column: number; value: number };
  * shaded light to dark in five levels by its value, from the smallest to
  * the largest. The grid is the largest square that fits; names are
  * written left of the rows and above the columns, smaller when the rows
- * are thin, and a value is written in its cell when it fits. The
- * `caption` under the grid says which way the values go, and a key under
- * it gives the five levels between the smallest and largest values. Each
- * cell has its names and value as hover text. New cells fade in.
+ * are thin, and a value is written in its cell when it fits. A key under
+ * the grid gives the five levels between the smallest and largest values. Each
+ * cell has its names and value as hover text, and each name itself. Which
+ * way the values go is for the host to say. New cells fade in.
  */
-const heatmap: ChartFactory<Matrix, HeatmapOptions> = ({
-  width,
-  height,
-  ...initial
-}) => {
+const heatmap: ChartFactory<Matrix> = ({ width, height, ...initial }) => {
   const root = d3.create("div").attr("class", "chart").attr("role", "img");
   const svg = root.append("svg");
   const plot = svg.append("g");
   const cells = plot.append("g").attr("class", "heat-cells");
   const rows = plot.append("g").attr("class", "matrix-rows");
   const columns = plot.append("g").attr("class", "matrix-columns");
-  const caption = svg
-    .append("text")
-    .attr("class", "matrix-caption")
-    .attr("text-anchor", "middle");
   const key = svg.append("g");
   const band = d3.scaleBand<number>().paddingInner(cellGap);
 
   let size: ChartSize = { width, height };
-  let opts: HeatmapOptions = initial;
+  let opts: ChartOptions = initial;
   let current: Matrix = { names: [], values: [] };
   let destroyed = false;
 
   // Rule 4: new options replace the current ones as a whole.
-  function setOptions(options: HeatmapOptions) {
+  function setOptions(options: ChartOptions) {
     opts = options;
     root.attr("aria-label", opts.label);
-    caption.text(opts.caption);
   }
 
   function layout() {
@@ -94,7 +75,7 @@ const heatmap: ChartFactory<Matrix, HeatmapOptions> = ({
     const animate = animator(smooth, duration);
 
     // The grid is the largest square that fits beside and under the names,
-    // and above the caption; names shrink with thin rows, and the room
+    // and above the key; names shrink with thin rows, and the room
     // they take with them. A few rounds settle the size (as in
     // adjacencyMatrix.ts).
     const { names } = data;
@@ -109,19 +90,14 @@ const heatmap: ChartFactory<Matrix, HeatmapOptions> = ({
         0,
         Math.min(
           size.width - 2 * margin - room,
-          size.height - 2 * margin - captionRoom - levelKeyRoom - room,
+          size.height - 2 * margin - levelKeyRoom - room,
         ),
       );
       fontSize = Math.min(nameSize, (side / count) * nameFill);
     }
     const left = (size.width - side - room) / 2 + room;
-    const top =
-      (size.height - captionRoom - levelKeyRoom - side - room) / 2 + room;
+    const top = (size.height - levelKeyRoom - side - room) / 2 + room;
     plot.attr("transform", `translate(${left},${top})`);
-    caption
-      .attr("x", left + side / 2)
-      .attr("y", top + side + captionRoom - 3)
-      .attr("display", names.length ? null : "none");
     band.domain(d3.range(names.length)).range([0, side]);
     const step = band.bandwidth();
 
@@ -138,15 +114,16 @@ const heatmap: ChartFactory<Matrix, HeatmapOptions> = ({
       .domain(lo === hi ? [lo, lo + 1] : [lo, hi])
       .range(d3.range(1, levelCount + 1));
     const format = valueFormat(opts.locale);
+    const amount = amountFormat(opts);
 
-    // The key, under the caption and in the middle of the grid.
+    // The key, under the grid and in the middle of the grid.
     const keyWidth = drawLevelKey(key, [format(lo), format(hi)]);
     key
       .attr("display", names.length ? null : "none")
       .attr(
         "transform",
         `translate(${left + (side - keyWidth) / 2},${
-          top + side + captionRoom + levelKeyRoom / 2
+          top + side + levelKeyRoom / 2
         })`,
       );
 
@@ -170,7 +147,7 @@ const heatmap: ChartFactory<Matrix, HeatmapOptions> = ({
       .classed("dark", (c) => level(c.value) >= darkLevel);
     groups
       .select("title")
-      .text((c) => `${names[c.row]} → ${names[c.column]}: ${format(c.value)}`);
+      .text((c) => `${names[c.row]} → ${names[c.column]}: ${amount(c.value)}`);
     animate(groups).attr("transform", at);
     animate(groups.select("rect")).attr("width", step).attr("height", step);
     // A value is written only where it fits its cell, at the value size,
@@ -190,39 +167,41 @@ const heatmap: ChartFactory<Matrix, HeatmapOptions> = ({
 
     // A row's name left of it; a column's name above it, written upward.
     const middle = (i: number) => band(i)! + step / 2;
-    const rowNames = rows
-      .selectAll<SVGTextElement, string>("text")
-      .data(names, (n) => n)
-      .join((enter) =>
-        enter
-          .append("text")
+    const rowNames = nameLabels<string>(
+      rows,
+      names,
+      (n) => n,
+      (n) => n,
+      (t) =>
+        t
           .attr("class", "matrix-row")
           .attr("text-anchor", "end")
           .attr("dy", "0.35em")
           .attr("x", -nameGap)
           .attr("y", (_, i) => middle(i)),
-      )
+    )
       .text((n) => n)
       .style("font-size", `${fontSize}px`);
     animate(rowNames).attr("y", (_, i) => middle(i));
     const columnAt = (_: string, i: number) =>
       `translate(${middle(i)},${-nameGap}) rotate(-90)`;
-    const columnNames = columns
-      .selectAll<SVGTextElement, string>("text")
-      .data(names, (n) => n)
-      .join((enter) =>
-        enter
-          .append("text")
+    const columnNames = nameLabels<string>(
+      columns,
+      names,
+      (n) => n,
+      (n) => n,
+      (t) =>
+        t
           .attr("class", "matrix-column")
           .attr("dy", "0.35em")
           .attr("transform", columnAt),
-      )
+    )
       .text((n) => n)
       .style("font-size", `${fontSize}px`);
     animate(columnNames).attr("transform", columnAt);
   }
 
-  function update(data: Matrix, options?: HeatmapOptions) {
+  function update(data: Matrix, options?: ChartOptions) {
     if (destroyed) return;
     if (options) {
       setOptions(options);

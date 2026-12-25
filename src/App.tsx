@@ -6,6 +6,7 @@ import { useReducedMotion } from "@hooks/useReducedMotion";
 import About from "@components/About";
 import AnimateControl from "@components/AnimateControl";
 import Footer from "@components/Footer";
+import Header from "@components/Header";
 import Reveal from "@components/Reveal";
 import ChoiceControl from "@components/ChoiceControl";
 import { choicesFrom, groupedChoices } from "@components/choices";
@@ -42,6 +43,9 @@ const sizeChoices = choicesFrom(sizes);
  *
  * Only data sets the chart can draw are offered. Switching to a chart that
  * cannot draw the current data set also switches to the first one it can.
+ *
+ * The data set's label is the chart's title: it says what is measured, so
+ * the chart's own scales give only the unit.
  */
 const App = () => {
   const [chartType, setChartType] = useState<ChartType>("histogram");
@@ -81,18 +85,49 @@ const App = () => {
     return () => clearInterval(id);
   }, [animationOn, maxStep]);
 
+  // How to read this data on this chart, where it needs saying.
+  const notes: Partial<Record<ChartType, string>> =
+    "notes" in dataset ? dataset.notes : {};
+  const note = notes[chartType];
+
   return (
     <>
-      <header className="site-header">
-        <h1>
-          <img
-            className="logo"
-            src={`${import.meta.env.BASE_URL}logo.svg`}
-            alt=""
-          />
-          D3 Strategy
-        </h1>
-        {!onAbout && (
+      <Header
+        {...site}
+        logo={`${import.meta.env.BASE_URL}logo.svg`}
+        about={aboutLink}
+      />
+      {onAbout ? (
+        <>
+          <About {...about} credits={credits} />
+          <Footer {...site} />
+        </>
+      ) : (
+        <>
+          <main className="layout">
+            <hgroup className="chart-heading">
+              <h2 className="chart-title">
+                {dataset.label}{" "}
+                <span className="chart-type">{charts[chartType].label}</span>
+              </h2>
+              {note && <p className="chart-note">{note}</p>}
+            </hgroup>
+            <D3OwnsDom
+              data={data}
+              chartType={chartType}
+              options={{
+                ...chartOptions[chartType],
+                ...("unit" in dataset ? { unit: dataset.unit } : {}),
+                // Options that suit the data set replace the chart's own.
+                ...("options" in dataset ? dataset.options : {}),
+                // Changes drawn at once, not moved (CONTRACT.md rule 12).
+                ...(reducedMotion ? { duration: 0 } : {}),
+                label: messages.chartName(charts[chartType].label, data),
+              }}
+              size={sizes[sizeKey].size}
+              fill={"fill" in sizes[sizeKey]}
+            />
+          </main>
           <div id="controls" role="group" aria-label={messages.controls}>
             <ChoiceControl
               title={messages.chart}
@@ -105,7 +140,6 @@ const App = () => {
               choices={datasetChoices.filter(({ value }) =>
                 fits(chartType, value),
               )}
-              allChoices={datasetChoices}
               selected={datasetKey}
               onSelect={(key) => selectDataset(key)}
             />
@@ -125,29 +159,8 @@ const App = () => {
               />
             </Reveal>
           </div>
-        )}
-      </header>
-      {onAbout ? (
-        <About {...about} credits={credits} />
-      ) : (
-        <main className="layout">
-          <D3OwnsDom
-            data={data}
-            chartType={chartType}
-            options={{
-              ...chartOptions[chartType],
-              // Options that suit the data set replace the chart's own.
-              ...("options" in dataset ? dataset.options : {}),
-              // Changes drawn at once, not moved (CONTRACT.md rule 12).
-              ...(reducedMotion ? { duration: 0 } : {}),
-              label: messages.chartName(charts[chartType].label, data),
-            }}
-            size={sizes[sizeKey].size}
-            fill={"fill" in sizes[sizeKey]}
-          />
-        </main>
+        </>
       )}
-      <Footer {...site} about={aboutLink} />
     </>
   );
 };

@@ -23,7 +23,7 @@ test("switches to the line chart: dated data, with no symbols", () => {
   const { container } = render(<App />);
   choose("Chart", "Line");
   expectSelected("Line");
-  expectSelected("Bitcoin closing price (thousand US$)");
+  expectSelected("Bitcoin closing price");
   expect(container.querySelectorAll(".chart")).toHaveLength(1);
   expect(container.querySelector("path.line")).not.toBeNull();
   expect(container.querySelector("path.point")).toBeNull();
@@ -126,7 +126,7 @@ test("offers only the data sets the chart can draw", () => {
   ).toBeInTheDocument();
   expect(
     screen.queryByRole("option", {
-      name: "Ten large coins by Market Capitalization (billion US$)",
+      name: "Ten large coins by Market Capitalization",
     }),
   ).toBeNull();
 });
@@ -134,9 +134,9 @@ test("offers only the data sets the chart can draw", () => {
 test("switching to the bar chart switches to data it can draw", () => {
   const { container } = render(<App />);
   choose("Chart", "Bar");
-  expectSelected("Ten large coins by Market Capitalization (billion US$)");
+  expectSelected("Ten large coins by Market Capitalization");
   expect(
-    screen.queryByRole("option", { name: "Bitcoin daily returns (%)" }),
+    screen.queryByRole("option", { name: "Bitcoin daily returns" }),
   ).toBeNull();
   expect(container.querySelectorAll("rect.bar")).toHaveLength(10);
   expect(
@@ -234,7 +234,7 @@ test("draws the globe from the same geo data", () => {
 test("draws the Sankey: stablecoins flowing to their chains", () => {
   const { container } = render(<App />);
   choose("Chart", "Sankey");
-  expectSelected("Stablecoins by chain, May 2026 (billion US$)");
+  expectSelected("Stablecoin supply by chain, May 2026");
   const { nodes, links } = datasets.stablecoins.data;
   expect(container.querySelectorAll("rect.flow-node")).toHaveLength(
     nodes.length,
@@ -275,7 +275,7 @@ test("draws the radar: a shape per country, a spoke per field", () => {
 test("draws the time series from dated data", () => {
   const { container } = render(<App />);
   choose("Chart", "Time series");
-  expectSelected("Bitcoin closing price (thousand US$)");
+  expectSelected("Bitcoin closing price");
   expect(container.querySelectorAll("path.point")).toHaveLength(365);
 });
 
@@ -299,37 +299,53 @@ test("the force graph hides the animation control and names nodes and links", ()
 test("the heatmap of correlations offers no animation; the chord diagram gets other data", () => {
   const { container } = render(<App />);
   choose("Chart", "Heatmap");
-  expectSelected(
-    "Coins: how closely prices moved together, year to May 2026 (%)",
-  );
+  expectSelected("Coins: how closely prices moved together, year to May 2026");
   expect(container.querySelectorAll("g.heat-cell")).toHaveLength(100);
   expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
-  choose("Data", "Phone brand switches (made up)");
+  choose("Data", "Phone switches (made up)");
   fireEvent.click(animate());
   // Choosing the still data set turns a running animation off.
-  choose(
-    "Data",
-    "Coins: how closely prices moved together, year to May 2026 (%)",
-  );
+  choose("Data", "Coins: how closely prices moved together, year to May 2026");
   expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
   choose("Chart", "Chord diagram");
-  expectSelected("Phone brand switches (made up)");
+  expectSelected("Phone switches (made up)");
   expect(animate()).toHaveAttribute("aria-pressed", "false");
 });
 
-test("credits the author in the footer, with links to their site and the code", () => {
+test("the header names the site and its author, and links to About", () => {
   render(<App />);
-  const footer = screen.getByRole("contentinfo");
-  expect(footer).toHaveTextContent(
-    "Designed and developed by Goatstone 2026 · Source on GitHub · About and data sources",
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    "D3 Strategy by Goatstone",
   );
   expect(screen.getByRole("link", { name: "Goatstone" })).toHaveAttribute(
     "href",
     "https://goatstone.com",
   );
+  expect(screen.getByRole("link", { name: "Goatstone" })).toHaveAttribute(
+    "target",
+    "_blank",
+  );
+  const about = screen.getByRole("link", { name: "About and data sources" });
+  expect(about).toHaveTextContent("?");
+  expect(about).toHaveAttribute("href", "#about");
+});
+
+test("the title says what is measured, and the scale only its unit", () => {
+  const { container } = render(<App />);
+  const title = () => screen.getByRole("heading", { level: 2 }).textContent;
+  expect(title()).toBe("Bitcoin daily returns Histogram");
+  choose("Chart", "Bar");
+  expect(title()).toBe("Ten large coins by Market Capitalization Bar");
+  expect(container.querySelector(".unit")).toHaveTextContent(/^billion US\$$/);
+});
+
+test("the controls come after the chart", () => {
+  const { container } = render(<App />);
+  const chart = container.querySelector(".chart")!;
+  const controls = screen.getByRole("group", { name: "Chart controls" });
   expect(
-    screen.getByRole("link", { name: "Source on GitHub" }),
-  ).toHaveAttribute("href", "https://github.com/goatstone/d3-strategy");
+    chart.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
 });
 
 test("the hierarchy map draws D3's modules by purpose, without animation", () => {
@@ -375,6 +391,19 @@ test("the About page credits every source, and each data set once", () => {
   try {
     const { container } = render(<App />);
     expect(container.querySelector(".chart")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Chart controls" })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "About and data sources" }),
+    ).toHaveTextContent("?");
+    const close = screen.getByRole("link", { name: "Back to the charts" });
+    expect(close).toHaveTextContent("×");
+    expect(close).toHaveAttribute("href", "#");
+    expect(screen.getByRole("contentinfo")).toHaveTextContent(
+      "Designed and developed by Goatstone 2026 · Source on GitHub",
+    );
+    expect(
+      screen.getByRole("link", { name: "Source on GitHub" }),
+    ).toHaveAttribute("href", "https://github.com/goatstone/d3-strategy");
     expect(
       screen.getByRole("link", { name: "Coin Metrics community data" }),
     ).toHaveAttribute("href", "https://github.com/coinmetrics/data");
@@ -395,4 +424,19 @@ test("the About page credits every source, and each data set once", () => {
   } finally {
     window.location.hash = "";
   }
+});
+
+test("a note under the title explains the chart that needs it", () => {
+  const { container } = render(<App />);
+  const note = () => container.querySelector(".chart-note")?.textContent;
+  const pick = (name: string, value: string) =>
+    fireEvent.change(screen.getByRole("combobox", { name }), {
+      target: { value },
+    });
+  expect(note()).toBeUndefined();
+  pick("Chart", "adjacencyMatrix");
+  pick("Data", "d3");
+  expect(note()).toBe("Each row imports the columns marked");
+  pick("Chart", "force");
+  expect(note()).toBeUndefined();
 });

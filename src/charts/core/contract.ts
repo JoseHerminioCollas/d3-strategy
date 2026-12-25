@@ -21,6 +21,14 @@ export type ChartOptions = {
    * numbers follow the browser's locale.
    */
   locale?: string;
+  /**
+   * The unit of the values, such as "billion US$" or "%". A chart that
+   * writes values, on an axis or on its marks, writes the unit beside
+   * them, and every chart of values has it in the hover text. What is
+   * measured is for the host to say, in a title. Charts of points, records
+   * and links between nodes have no use for it.
+   */
+  unit?: string;
 };
 
 export type ChartElement<

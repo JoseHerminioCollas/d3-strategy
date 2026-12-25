@@ -110,7 +110,7 @@ export type Shapes = {
   series: Series;
   /** Points on a plane, such as countries by income and life expectancy. */
   points: Point[];
-  /** A square table between named things, such as moves between brands. */
+  /** A square table between named things, such as moves between phones. */
   matrix: Matrix;
   /** Rows measured on the same fields, such as countries by several
    * measures. */

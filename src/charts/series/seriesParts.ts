@@ -1,38 +1,28 @@
 // src/charts/series/seriesParts.ts
 // Pieces the series charts share: the x scale for lines and for bars.
 import * as d3 from "d3";
-import { dateFormat } from "@charts/core/format";
-import type { Series } from "@charts/core/shapes";
 import {
-  dateTickSpacing,
-  textWidthAt,
-  tickCount,
-  tickSize,
-} from "@charts/core/labelParts";
+  dateAxis,
+  dateFormat,
+  dateTickFormat,
+  everyLabel,
+} from "@charts/core/format";
+import type { Series } from "@charts/core/shapes";
 
 /** Whether the series are over dates rather than categories. */
 export const isDated = (data: Series) => data.x[0] instanceof Date;
 
-/** Each x as text: dates formatted for the locale, categories as given. */
+/** Each x as text: dates in full for the locale, categories as given. */
 export function xLabels(data: Series, locale?: string): string[] {
   if (!isDated(data)) return data.x as string[];
   const format = dateFormat(locale);
   return (data.x as Date[]).map((d) => format(d));
 }
 
-/** The least space between two category labels on the x axis. */
-const labelGap = 4;
-
-/** Write every k-th of these labels, k as small as lets the longest fit. */
-const every = (labels: string[], step: number) => {
-  const widest = d3.max(labels, (l) => textWidthAt(l, tickSize)) ?? 0;
-  return Math.max(1, Math.ceil((widest + labelGap) / (step || 1)));
-};
-
 /** An x position for each x, and the axis that labels them. */
 export type SeriesX = {
   at: (i: number) => number;
-  axis: d3.Axis<d3.NumberValue> | d3.Axis<string>;
+  axis: d3.Axis<Date | d3.NumberValue> | d3.Axis<string>;
 };
 
 /**
@@ -51,18 +41,7 @@ export function lineX(
       .scaleTime()
       .domain(start && end ? [start, end] : [new Date(0), new Date(1)])
       .range([x0, x1]);
-    const ticks = tickCount(x1 - x0, dateTickSpacing);
-    const format = dateFormat(locale);
-    // D3 may give more ticks than asked for.
-    const shown = time.ticks(ticks);
-    const k = every(shown.map(format), (x1 - x0) / shown.length);
-    return {
-      at: (i) => time(dates[i]),
-      axis: d3
-        .axisBottom(time)
-        .tickValues(shown.filter((_, i) => i % k === 0))
-        .tickFormat(format),
-    };
+    return { at: (i) => time(dates[i]), axis: dateAxis(time, locale) };
   }
   const labels = data.x as string[];
   const point = d3
@@ -70,7 +49,7 @@ export function lineX(
     .domain(labels)
     .range([x0, x1])
     .padding(0.3);
-  const k = every(labels, point.step());
+  const k = everyLabel(labels, point.step());
   return {
     at: (i) => point(labels[i])!,
     axis: d3
@@ -83,23 +62,27 @@ export function lineX(
 /**
  * The x of bars: a band per x, keyed by position so equal labels can't
  * clash, labelled with the x's text, every k-th one if they would touch.
+ * `labels` are for hover text, with dates in full.
  */
 export function bandX(
   data: Series,
   [x0, x1]: [number, number],
   locale?: string,
 ) {
-  const labels = xLabels(data, locale);
+  const dates = data.x as Date[];
+  const labels = isDated(data)
+    ? dates.map(dateTickFormat(dates, locale))
+    : (data.x as string[]);
   const band = d3
     .scaleBand<string>()
     .domain(labels.map((_, i) => String(i)))
     .range([x0, x1])
     .padding(0.2);
-  const k = every(labels, band.step());
+  const k = everyLabel(labels, band.step());
   const axis = d3
     .axisBottom(band)
     .tickSizeOuter(0)
     .tickValues(band.domain().filter((_, i) => i % k === 0))
     .tickFormat((i) => labels[+i]);
-  return { band, axis, labels };
+  return { band, axis, labels: xLabels(data, locale) };
 }

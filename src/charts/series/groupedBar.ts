@@ -5,7 +5,8 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { numberFormat, valueFormat } from "@charts/core/format";
+import { drawYUnit, yTitleRoom } from "@charts/core/unit";
+import { numberFormat, amountFormat } from "@charts/core/format";
 import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import {
   drawKey,
@@ -75,7 +76,11 @@ const groupedBar: ChartFactory<Series> = ({ width, height, ...initial }) => {
       [margin, size.width - margin],
       (s) => fadeIn(s, smooth, duration),
     );
-    const top = Math.max(margin, margin / 2 + keyHeight + keyGap);
+    // Under the key, the unit is written on top of the value axis.
+    const top =
+      Math.max(margin, margin / 2 + keyHeight + keyGap) +
+      (opts.unit ? yTitleRoom : 0);
+    drawYUnit(svg, opts.unit, top);
     y.range([size.height - margin, top]);
 
     const { band, axis, labels } = bandX(
@@ -129,7 +134,7 @@ const groupedBar: ChartFactory<Series> = ({ width, height, ...initial }) => {
           .call((r) => r.append("title")),
       )
       .attr("data-series", (b) => seriesColor(b.k));
-    const format = valueFormat(opts.locale);
+    const format = amountFormat(opts);
     bars
       .select("title")
       .text((b) => `${b.name}, ${labels[b.i]}: ${format(b.value)}`);

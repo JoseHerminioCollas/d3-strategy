@@ -1,5 +1,6 @@
 // src/charts/graph/adjacencyMatrix.ts
 import * as d3 from "d3";
+import { nameLabels } from "@charts/core/nameLabels";
 import type {
   ChartFactory,
   ChartOptions,
@@ -23,28 +24,17 @@ const cellGap = 0.1;
 /** Names are at most this share of a row's height. */
 const nameFill = 0.9;
 
-/** Room under the grid for the caption. */
-const captionRoom = 16;
-
-type AdjacencyMatrixOptions = ChartOptions & {
-  /**
-   * Written under the grid to say which way the links go, such as "Each
-   * row imports the columns marked".
-   */
-  caption: string;
-};
-
 const linkKey = (l: GraphLink) => `${l.source}→${l.target}`;
 
 /**
  * The graph as a grid: a row and a column for each node, in the order
  * given, and a filled cell where the row's node links to the column's. The
  * grid is the largest square that fits. Names are written left of the rows
- * and above the columns, smaller when the rows are too thin for them, and
- * the `caption` under the grid says which way the links go. Links to
- * unknown ids are skipped. Each cell has its link as hover text.
+ * and above the columns, smaller when the rows are too thin for them.
+ * Links to unknown ids are skipped. Each cell has its link as hover text,
+ * and each name its links. What a link means is for the host to say.
  */
-const adjacencyMatrix: ChartFactory<Graph, AdjacencyMatrixOptions> = ({
+const adjacencyMatrix: ChartFactory<Graph> = ({
   width,
   height,
   ...initial
@@ -56,25 +46,20 @@ const adjacencyMatrix: ChartFactory<Graph, AdjacencyMatrixOptions> = ({
   const cells = plot.append("g").attr("class", "matrix-cells");
   const rows = plot.append("g").attr("class", "matrix-rows");
   const columns = plot.append("g").attr("class", "matrix-columns");
-  const caption = svg
-    .append("text")
-    .attr("class", "matrix-caption")
-    .attr("text-anchor", "middle");
 
   // Columns are the links' targets, rows their sources.
   const column = d3.scaleBand<string>().paddingInner(cellGap);
   const row = d3.scaleBand<string>().paddingInner(cellGap);
 
   let size: ChartSize = { width, height };
-  let opts: AdjacencyMatrixOptions = initial;
+  let opts: ChartOptions = initial;
   let current: Graph = { nodes: [], links: [] };
   let destroyed = false;
 
   // Rule 4: new options replace the current ones as a whole.
-  function setOptions(options: AdjacencyMatrixOptions) {
+  function setOptions(options: ChartOptions) {
     opts = options;
     root.attr("aria-label", opts.label);
-    caption.text(opts.caption);
   }
 
   function layout() {
@@ -93,8 +78,8 @@ const adjacencyMatrix: ChartFactory<Graph, AdjacencyMatrixOptions> = ({
       (l) => known.has(l.source) && known.has(l.target),
     );
 
-    // The grid is the largest square that fits beside and under the names,
-    // and above the caption. Names are written at nameSize, or smaller when
+    // The grid is the largest square that fits beside and under the names.
+    // Names are written at nameSize, or smaller when
     // the rows are thinner, and the room they take shrinks with them; a few
     // rounds settle the size.
     const ids = data.nodes.map((n) => n.id);
@@ -109,20 +94,15 @@ const adjacencyMatrix: ChartFactory<Graph, AdjacencyMatrixOptions> = ({
         0,
         Math.min(
           size.width - 2 * margin - names,
-          size.height - 2 * margin - captionRoom - names,
+          size.height - 2 * margin - names,
         ),
       );
       fontSize = Math.min(nameSize, (side / count) * nameFill);
     }
     // Centred in the room left over.
     const left = (size.width - side - names) / 2 + names;
-    const top = (size.height - captionRoom - side - names) / 2 + names;
+    const top = (size.height - side - names) / 2 + names;
     plot.attr("transform", `translate(${left},${top})`);
-    // The caption sits under the grid, centred on it, when there is a grid.
-    caption
-      .attr("x", left + side / 2)
-      .attr("y", top + side + captionRoom - 3)
-      .attr("display", ids.length ? null : "none");
     column.domain(ids).range([0, side]);
     row.domain(ids).range([0, side]);
 
@@ -149,43 +129,64 @@ const adjacencyMatrix: ChartFactory<Graph, AdjacencyMatrixOptions> = ({
       .attr("width", column.bandwidth())
       .attr("height", row.bandwidth());
 
+    // A name's hover text: the names it links to, and those that link to it.
+    const to = d3.group(links, (l) => l.source);
+    const from = d3.group(links, (l) => l.target);
+    const hover = ({ id }: GraphNode) =>
+      [
+        id,
+        to.has(id) &&
+          `→ ${to
+            .get(id)!
+            .map((l) => l.target)
+            .join(", ")}`,
+        from.has(id) &&
+          `← ${from
+            .get(id)!
+            .map((l) => l.source)
+            .join(", ")}`,
+      ]
+        .filter(Boolean)
+        .join("\n");
     // A row's name left of it; a column's name above it, written upward.
     const rowMiddle = (n: GraphNode) => row(n.id)! + row.bandwidth() / 2;
     const columnMiddle = (n: GraphNode) =>
       column(n.id)! + column.bandwidth() / 2;
     const columnAt = (n: GraphNode) =>
       `translate(${columnMiddle(n)},${-nameGap}) rotate(-90)`;
-    const rowNames = rows
-      .selectAll<SVGTextElement, GraphNode>("text")
-      .data(data.nodes, (n) => n.id)
-      .join((enter) =>
-        enter
-          .append("text")
+    const rowNames = nameLabels<GraphNode>(
+      rows,
+      data.nodes,
+      (n) => n.id,
+      hover,
+      (t) =>
+        t
           .attr("class", "matrix-row")
           .attr("text-anchor", "end")
           .attr("dy", "0.35em")
           .attr("x", -nameGap)
           .attr("y", rowMiddle),
-      )
+    )
       .text((n) => n.id)
       .style("font-size", `${fontSize}px`);
     animate(rowNames).attr("y", rowMiddle);
-    const columnNames = columns
-      .selectAll<SVGTextElement, GraphNode>("text")
-      .data(data.nodes, (n) => n.id)
-      .join((enter) =>
-        enter
-          .append("text")
+    const columnNames = nameLabels<GraphNode>(
+      columns,
+      data.nodes,
+      (n) => n.id,
+      hover,
+      (t) =>
+        t
           .attr("class", "matrix-column")
           .attr("dy", "0.35em")
           .attr("transform", columnAt),
-      )
+    )
       .text((n) => n.id)
       .style("font-size", `${fontSize}px`);
     animate(columnNames).attr("transform", columnAt);
   }
 
-  function update(data: Graph, options?: AdjacencyMatrixOptions) {
+  function update(data: Graph, options?: ChartOptions) {
     if (destroyed) return;
     if (options) {
       setOptions(options);

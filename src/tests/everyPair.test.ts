@@ -19,6 +19,7 @@ test.each(pairs)("%s draws %s", (type, key) => {
     const chart = factory({
       ...size,
       ...chartOptions[type],
+      ...("unit" in dataset ? { unit: dataset.unit } : {}),
       ...("options" in dataset ? dataset.options : {}),
       duration: 0,
       label: type,

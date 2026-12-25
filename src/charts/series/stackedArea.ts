@@ -5,6 +5,7 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
+import { drawYUnit, yTitleRoom } from "@charts/core/unit";
 import { numberFormat, valueAxisLeft } from "@charts/core/format";
 import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import {
@@ -84,7 +85,13 @@ const stackedArea: ChartFactory<Series, StackedAreaOptions> = ({
       [margin, size.width - margin],
       (s) => fadeIn(s, smooth, duration),
     );
-    const top = Math.max(margin, margin / 2 + keyHeight + keyGap);
+    // A streamgraph writes no values, so it needs no unit.
+    const unit = offset === "none" ? opts.unit : undefined;
+    // Under the key, the unit is written on top of the value axis.
+    const top =
+      Math.max(margin, margin / 2 + keyHeight + keyGap) +
+      (unit ? yTitleRoom : 0);
+    drawYUnit(svg, unit, top);
     y.range([size.height - margin, top]);
 
     const wiggle = offset === "wiggle";

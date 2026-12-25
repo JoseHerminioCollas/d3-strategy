@@ -5,7 +5,7 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { valueFormat } from "@charts/core/format";
+import { amountFormat } from "@charts/core/format";
 import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import { lineX, xLabels } from "./seriesParts";
 import type { Series, SeriesLine } from "@charts/core/shapes";
@@ -130,7 +130,7 @@ const bumpChart: ChartFactory<Series> = ({ width, height, ...initial }) => {
       .attr("data-series", (r) => seriesColor(r.k));
     animate(groups.select<SVGPathElement>("path")).attr("d", line);
 
-    const format = valueFormat(opts.locale);
+    const format = amountFormat(opts);
     const labels = xLabels(data, opts.locale);
     const dots = groups
       .selectAll<SVGCircleElement, Dot>("circle")

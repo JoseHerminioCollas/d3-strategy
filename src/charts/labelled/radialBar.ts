@@ -1,14 +1,21 @@
 // src/charts/labelled/radialBar.ts
 import * as d3 from "d3";
+import { nameLabels } from "@charts/core/nameLabels";
 import type {
   ChartFactory,
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { numberFormat, valueFormat } from "@charts/core/format";
+import { drawUnit } from "@charts/core/unit";
+import { amountFormat, numberFormat } from "@charts/core/format";
 import type { LabelledValue } from "@charts/core/shapes";
 import { animator } from "@charts/core/motion";
-import { minTextSize, nameSize, textWidthAt } from "@charts/core/labelParts";
+import {
+  minTextSize,
+  nameSize,
+  textWidthAt,
+  tickSize,
+} from "@charts/core/labelParts";
 
 type RadialBarOptions = ChartOptions & {
   /**
@@ -28,6 +35,9 @@ type Bar = {
 
 /** The number of value rings drawn behind the bars. */
 const ringCount = 3;
+
+/** From a ring's top up to the unit, written over the ring's value. */
+const unitRise = 16;
 
 /** Space between the end of the plot and the labels, in the chart's units. */
 const labelGap = 6;
@@ -166,6 +176,14 @@ const radialBar: ChartFactory<LabelledValue[], RadialBarOptions> = ({
       .select("text")
       .attr("y", (t) => -radius(t))
       .text(format);
+    // The unit over the outermost value.
+    drawUnit(
+      rings,
+      ticks.length ? opts.unit : undefined,
+      [0, -radius(ticks[ticks.length - 1] ?? 0) - unitRise],
+      "middle",
+      tickSize,
+    );
 
     // Keyed by label, so a bar keeps its node when its value changes.
     const paths = bars
@@ -182,7 +200,7 @@ const radialBar: ChartFactory<LabelledValue[], RadialBarOptions> = ({
           }),
       );
     // Each bar's name and value as hover text.
-    const valueText = valueFormat(opts.locale);
+    const valueText = amountFormat(opts);
     paths.select("title").text((d) => `${d.label}: ${valueText(d.value)}`);
 
     if (smooth) {
@@ -208,16 +226,17 @@ const radialBar: ChartFactory<LabelledValue[], RadialBarOptions> = ({
     // end at their point, right of it they start there.
     const place = (d: LabelledValue) =>
       `translate(${at(mid(d), outer + labelGap)})`;
-    const texts = labels
-      .selectAll<SVGTextElement, LabelledValue>("text")
-      .data(data, (d) => d.label)
-      .join((enter) =>
-        enter
-          .append("text")
+    const texts = nameLabels<LabelledValue>(
+      labels,
+      data,
+      (d) => d.label,
+      (d) => `${d.label}: ${valueText(d.value)}`,
+      (t) =>
+        t
           .attr("class", "radial-bar-label")
           .attr("dy", "0.35em")
           .attr("transform", place),
-      )
+    )
       .text((d) => d.label)
       .style("font-size", `${fontSize}px`)
       .attr("text-anchor", anchor);

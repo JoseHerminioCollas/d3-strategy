@@ -5,7 +5,8 @@ import type {
   ChartOptions,
   ChartSize,
 } from "@charts/core/contract";
-import { numberFormat, valueAxisLeft, valueFormat } from "@charts/core/format";
+import { drawYUnit, yTitleRoom } from "@charts/core/unit";
+import { numberFormat, valueAxisLeft, amountFormat } from "@charts/core/format";
 import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import {
   drawKey,
@@ -71,7 +72,11 @@ const stackedBar: ChartFactory<Series> = ({ width, height, ...initial }) => {
       [margin, size.width - margin],
       (s) => fadeIn(s, smooth, duration),
     );
-    const top = Math.max(margin, margin / 2 + keyHeight + keyGap);
+    // Under the key, the unit is written on top of the value axis.
+    const top =
+      Math.max(margin, margin / 2 + keyHeight + keyGap) +
+      (opts.unit ? yTitleRoom : 0);
+    drawYUnit(svg, opts.unit, top);
     y.range([size.height - margin, top]);
 
     // Stacked over the x positions; layer k is series k.
@@ -126,7 +131,7 @@ const stackedBar: ChartFactory<Series> = ({ width, height, ...initial }) => {
           .attr("height", 0)
           .call((r) => r.append("title")),
       );
-    const format = valueFormat(opts.locale);
+    const format = amountFormat(opts);
     pieces
       .select("title")
       .text((p) => `${p.s.name}, ${labels[p.i]}: ${format(p.s.values[p.i])}`);

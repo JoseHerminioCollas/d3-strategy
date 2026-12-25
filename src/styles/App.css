@@ -40,10 +40,48 @@ h1 .logo {
   width: 2em;
   height: 2em;
 }
+h1 a {
+  color: inherit;
+}
+.byline {
+  color: #aaa;
+  font-size: 0.75em;
+  font-weight: 400;
+}
+.round-link {
+  flex: none;
+  width: 1.8em;
+  height: 1.8em;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1px solid #555;
+  border-radius: 50%;
+  color: #ccc;
+  background-color: #1a1a1a;
+  font-weight: 600;
+  text-decoration: none;
+}
+.round-link:hover {
+  border-color: #646cff;
+}
+.round-link:focus-visible {
+  outline: 2px solid #646cff;
+  outline-offset: 2px;
+}
+/* The controls are at the bottom of the window, or after a chart too tall
+   for it: never over the chart. */
 #controls {
   --gap: 0.75em;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.75em;
+  padding: 0.4em 0.75em;
+  background-color: #333;
+  border-radius: 0.75em;
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 0.5em var(--gap);
 }
@@ -171,7 +209,7 @@ button:focus-visible {
 }
 .chart-host.fill {
   /* Fills the main area, which takes the window's height between the
-     header and the footer. The chart is laid over the host, so its height
+     title and the controls. The chart is laid over the host, so its height
      can't make the host taller, as wide as useChart works out for it
      (--fill-width) and in the middle. */
   flex: 1;
@@ -187,13 +225,45 @@ button:focus-visible {
   width: var(--fill-width, 100%);
   transform: translateX(-50%);
 }
+/* A chart whose height follows its content, such as the hierarchy map, can
+   be taller than the room: it is scaled down to fit. */
+.chart-host.fill > .chart > svg {
+  max-height: 100%;
+}
 .layout {
   width: 100%;
   flex: 1 1 auto;
   display: flex;
-  justify-content: center;
-  align-items: flex-start;
+  flex-direction: column;
+  align-items: center;
   padding-top: 0.5em;
+}
+.chart-heading {
+  margin: 0.25em 0 0.6em;
+}
+.chart-title {
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* The type of chart, set apart from the title by its background. */
+.chart-type {
+  display: inline-block;
+  margin-left: 0.25em;
+  padding: 0.1em 0.6em;
+  border-radius: 0.5em;
+  background-color: #4a4a4a;
+  color: #eee;
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+.chart-note {
+  margin: 0.15em 0 0;
+  font-size: 0.85em;
+  line-height: 1.3;
+  color: #bbb;
 }
 
 .site-footer {
@@ -207,13 +277,20 @@ button:focus-visible {
 }
 .about {
   width: 100%;
-  max-width: 42em;
-  margin: 1.5em 0;
+  max-width: 46em;
+  box-sizing: border-box;
+  margin: 0.75em 0;
+  padding: 1.75em 2em 2em;
   text-align: left;
+  background-color: #333;
+  border-radius: 0.75em;
 }
 .about h2 {
   font-size: 1.3em;
   margin: 1.2em 0 0.4em;
+}
+.about .round-link + h2 {
+  margin-top: 0;
 }
 .about h3 {
   font-size: 1em;
@@ -225,4 +302,46 @@ button:focus-visible {
 }
 .about a {
   color: #a5abff;
+}
+/* At the top right of the page, and in reach under the header as it scrolls. */
+.about .round-link.close {
+  position: sticky;
+  top: 3.5em;
+  float: right;
+  color: #ccc;
+  font-size: 1.1em;
+  line-height: 1;
+}
+
+/*
+ * Opening About, or closing it (useHash.ts). On a phone it slides down from
+ * under the header, and back up; elsewhere the change is immediate.
+ */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation: none;
+}
+@media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+  .site-header {
+    view-transition-name: site-header;
+  }
+  .about {
+    view-transition-name: about;
+  }
+  /* About passes behind the header. */
+  ::view-transition-group(site-header) {
+    z-index: 1;
+  }
+  ::view-transition-new(about):only-child {
+    animation: slide-down 0.35s ease-out;
+  }
+  ::view-transition-old(about):only-child {
+    animation: slide-down 0.3s ease-in reverse forwards;
+  }
+}
+@keyframes slide-down {
+  from {
+    transform: translateY(-100vh);
+  }
 }
