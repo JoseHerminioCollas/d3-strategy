@@ -99,7 +99,8 @@ test("gives each bin its range and count as hover text", () => {
     (t) => t.textContent,
   );
   expect(titles.length).toBeGreaterThan(0);
-  for (const t of titles) expect(t).toMatch(/^[\d.,-]+–[\d.,-]+: \d+ values?$/);
+  for (const t of titles)
+    expect(t).toMatch(/^[\d.,-]+(–| to )[\d.,-]+: \d+ values?$/);
   const counts = titles.map((t) => Number(/: (\d+)/.exec(t!)![1]));
   expect(counts.reduce((a, b) => a + b, 0)).toBe(5);
 });

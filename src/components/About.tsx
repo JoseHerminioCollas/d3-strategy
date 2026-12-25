@@ -1,4 +1,6 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
+import { useEscape } from "@hooks/useEscape";
+import CloseLink, { type CloseLinkProps } from "./CloseLink";
 import type { Source } from "../data/sources";
 
 /** A source, with the names of the data sets that come from it. */
@@ -9,7 +11,7 @@ type AboutProps = {
   intro: string;
   creditsTitle: string;
   licenseLabel: string;
-  close: { label: string; symbol: string; url: string };
+  close: CloseLinkProps;
   credits: Credit[];
   /** Other work the demo draws with, such as its world map. */
   others: Source[];
@@ -28,25 +30,15 @@ const About = ({
   credits,
   others,
 }: AboutProps) => {
-  // Escape closes it, as the × does.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") window.location.hash = close.url;
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [close.url]);
+  // It opens at its top, wherever the charts were scrolled to.
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, []);
+  useEscape(close.url);
 
   return (
     <main className="about">
-      <a
-        className="round-link close"
-        href={close.url}
-        aria-label={close.label}
-        title={close.label}
-      >
-        {close.symbol}
-      </a>
+      <CloseLink {...close} />
       <h2>{title}</h2>
       <p>{intro}</p>
       <h2>{creditsTitle}</h2>

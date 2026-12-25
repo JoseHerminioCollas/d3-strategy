@@ -69,6 +69,11 @@ h1 a {
   outline: 2px solid #646cff;
   outline-offset: 2px;
 }
+/* An × is a small character: drawn larger, it looks as big as the "?". */
+.close-symbol {
+  font-size: 1.45em;
+  line-height: 1;
+}
 /* The controls are at the bottom of the window, or after a chart too tall
    for it: never over the chart. */
 #controls {
@@ -165,7 +170,8 @@ h1 a {
   color: #aaa;
 }
 select,
-button {
+button,
+.button-link {
   border-radius: 0.4em;
   border: 1px solid #555;
   padding: 0.3em 0.6em;
@@ -195,11 +201,13 @@ button .icon {
   fill: currentColor;
 }
 select:hover,
-button:hover {
+button:hover,
+.button-link:hover {
   border-color: #646cff;
 }
 select:focus-visible,
-button:focus-visible {
+button:focus-visible,
+.button-link:focus-visible {
   outline: 2px solid #646cff;
   outline-offset: 2px;
 }
@@ -266,6 +274,116 @@ button:focus-visible {
   color: #bbb;
 }
 
+.button-link {
+  font-size: 0.9em;
+  text-decoration: none;
+}
+select:disabled,
+button:disabled {
+  opacity: 0.45;
+  border-color: #555;
+  cursor: not-allowed;
+}
+.button-link[aria-current] {
+  border-color: #646cff;
+  background-color: #646cff;
+  color: #fff;
+}
+/* The text about a chart fills the chart's room and scrolls in it, so the
+   controls stay in view. It comes after them in the page, for the Tab key,
+   and is shown before them. */
+.layout.title-only {
+  flex: none;
+}
+.chart-about {
+  order: 1;
+  flex: 1;
+  align-self: stretch;
+  position: relative;
+  min-height: 240px;
+  overflow: hidden;
+}
+/* As light as a chart, with its corners (chart.css). They cut off the
+   scrollbar too, so the panel is round it and not the part that scrolls. */
+.chart-about-panel {
+  position: absolute;
+  inset: 0.5em 1em;
+  max-width: 48em;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 0.5em;
+  background-color: #eee;
+  color: #222;
+  color-scheme: light;
+}
+.chart-about section {
+  --space: 1.1em;
+  height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  /* The × has the strip on the right to itself, clear of the text. */
+  padding: var(--space) 4em var(--space) var(--space);
+  text-align: left;
+}
+/* Drawn inside its edge, where it is not cut off. */
+.chart-about section:focus-visible {
+  outline: 2px solid #646cff;
+  outline-offset: -2px;
+  border-radius: 0.5em;
+}
+.chart-about p {
+  margin: 0 0 0.5em;
+}
+.chart-about h3 {
+  margin: 1em 0 0.25em;
+  font-size: 1em;
+}
+.chart-about .round-link.close {
+  position: absolute;
+  top: 0.75em;
+  right: 1.5em;
+  color: #ccc;
+}
+.layout.title-only + #controls {
+  order: 2;
+}
+/* Values in as many columns as there is room for. */
+.chart-values {
+  columns: 18em;
+  column-gap: 2em;
+  margin: 0;
+  padding-left: 1.2em;
+  white-space: pre-line;
+}
+.chart-values li {
+  break-inside: avoid;
+}
+@media (max-width: 600px) {
+  .chart-about-panel {
+    inset: 0.25em 0.5em;
+  }
+  .chart-about section {
+    --space: 1em;
+    padding-right: 3em;
+    font-size: 0.9em;
+  }
+  .chart-about .round-link.close {
+    top: 0.6em;
+    right: 0.9em;
+  }
+}
+@media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+  /* It slides down from the title, as the About page does from the header. */
+  .chart-about-panel {
+    animation: chart-about-open 0.3s ease-out;
+  }
+}
+@keyframes chart-about-open {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
 .site-footer {
   width: 100%;
   margin-top: auto;
@@ -303,14 +421,15 @@ button:focus-visible {
 .about a {
   color: #a5abff;
 }
+.chart-about a {
+  color: #3538b8;
+}
 /* At the top right of the page, and in reach under the header as it scrolls. */
 .about .round-link.close {
   position: sticky;
   top: 3.5em;
   float: right;
   color: #ccc;
-  font-size: 1.1em;
-  line-height: 1;
 }
 
 /*

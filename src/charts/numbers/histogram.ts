@@ -111,14 +111,15 @@ const histogram: ChartFactory<number[], HistogramOptions> = ({
           .attr("height", 0)
           .call((r) => r.append("title")),
       );
-    // Each bin's range and count as hover text.
+    // Each bin's range and count as hover text. A dash would be taken for
+    // the minus of a negative value.
     const edge = numberFormat(x, opts.locale, opts.thresholds);
     const unit = withUnit(opts);
     rects
       .select("title")
       .text(
         (d) =>
-          `${edge(d.x0!)}–${edge(d.x1!)}${unit}: ${d.length} ${opts.valueNames[d.length === 1 ? 0 : 1]}`,
+          `${edge(d.x0!)}${d.x0! < 0 ? " to " : "–"}${edge(d.x1!)}${unit}: ${d.length} ${opts.valueNames[d.length === 1 ? 0 : 1]}`,
       );
 
     animate(rects)

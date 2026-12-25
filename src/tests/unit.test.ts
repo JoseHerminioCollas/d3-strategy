@@ -44,7 +44,7 @@ test.each(["chord", "ridgeline", "streamgraph", "bump"] as const)(
   (type) => {
     const { unit, hover } = draw(type, "euros");
     expect(unit()).toBeUndefined();
-    if (type !== "streamgraph") expect(hover()).toMatch(/\d euros/);
+    expect(hover()).toMatch(/\d euros/);
   },
 );
 

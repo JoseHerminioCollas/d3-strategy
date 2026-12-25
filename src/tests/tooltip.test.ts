@@ -1,5 +1,5 @@
 import { fireEvent } from "@testing-library/react";
-import { attachTooltip } from "@charts/core/tooltip";
+import { attachTooltip, hoverTexts } from "@charts/core/tooltip";
 
 /** A chart root with two marks, one inside a group, and a plain line. */
 function chart() {
@@ -91,4 +91,17 @@ test("the nearest small dot answers a pointer beside it, and is marked", () => {
   placeAt(dot, 100, 100, 12);
   fireEvent.mouseMove(plain, { clientX: 113, clientY: 100 });
   expect(box.hidden).toBe(true);
+});
+
+test("hoverTexts lists every mark's text", () => {
+  expect(hoverTexts(chart().root)).toEqual(["Apples: 3", "Cherries: 2"]);
+});
+
+test("hoverTexts adds a mark's name if its text lacks it, and skips names", () => {
+  const root = document.createElement("div");
+  root.innerHTML = `<svg>
+    <g><title>Lists of things</title><text>array</text></g>
+    <g class="name-label"><title>array</title><text>array</text></g>
+  </svg>`;
+  expect(hoverTexts(root)).toEqual(["array: Lists of things"]);
 });

@@ -13,6 +13,23 @@ const reach = 16;
 /** Dots up to this radius, in px on the screen, are small. */
 const smallRadius = 8;
 
+/**
+ * Every mark's hover text in `root`, in drawing order, hidden marks
+ * included. A mark whose text leaves out the
+ * name written on it gets it in front. Names with hover text of their own
+ * (nameLabels.ts) repeat their marks, so they are left out.
+ */
+export const hoverTexts = (root: Element): string[] =>
+  Array.from(root.querySelectorAll("svg title"), (title) => {
+    const mark = title.parentElement!;
+    const text = title.textContent;
+    if (!text || mark.classList.contains("name-label")) return "";
+    const name = Array.from(mark.children).find(
+      (c) => c.tagName.toLowerCase() === "text",
+    )?.textContent;
+    return name && !text.includes(name) ? `${name}: ${text}` : text;
+  }).filter(Boolean);
+
 /** A mark: an SVG element with hover text, its <title> child. */
 type Mark = { el: SVGElement; title: SVGTitleElement };
 

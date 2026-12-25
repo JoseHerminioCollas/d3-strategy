@@ -2,6 +2,7 @@ type AnimateControlProps = {
   label: string;
   animationOn: boolean;
   setAnimationOn: (value: boolean) => void;
+  disabled?: boolean;
 };
 
 /** Play when off (what a click does), pause when on. Hidden from screen readers. */
@@ -27,10 +28,12 @@ const AnimateControl = ({
   label,
   animationOn,
   setAnimationOn,
+  disabled = false,
 }: AnimateControlProps) => (
   <label className="control">
     <span className="control-title">{label}</span>
     <button
+      disabled={disabled}
       type="button"
       className="icon-button"
       aria-pressed={animationOn}

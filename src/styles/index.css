@@ -11,5 +11,7 @@
 body {
   margin: 0;
   min-width: 300px;
+  /* As #root: what opens past the window's edge is on it too. */
+  background-color: #242424;
   min-height: 100vh;
 }

@@ -33,6 +33,7 @@ type ChoiceControlProps<T extends string> = {
   choices: Choice<T>[];
   selected: T;
   onSelect: (value: T) => void;
+  disabled?: boolean;
 };
 
 /**
@@ -49,6 +50,7 @@ const ChoiceControl = <T extends string>({
   choices,
   selected,
   onSelect,
+  disabled = false,
 }: ChoiceControlProps<T>) => (
   <label className="control">
     <span className="control-title">{title}</span>
@@ -59,6 +61,7 @@ const ChoiceControl = <T extends string>({
         </span>
       ))}
       <select
+        disabled={disabled}
         value={selected}
         onChange={(event) => onSelect(event.target.value as T)}
       >

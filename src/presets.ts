@@ -560,6 +560,17 @@ export const about = {
   ] satisfies Source[],
 };
 
+/** The page about the chart on show: the link in the controls, its words. */
+export const chartInfo = {
+  label: "About this chart",
+  url: "#about-chart",
+  uses: "Drawn with",
+  /** Before the type of chart, and between it and the site's name. */
+  readMore: "Read more about",
+  at: "at the site",
+  values: "Names and values",
+};
+
 /** The About page's address, and the header's link to it. */
 export const aboutLink = {
   label: "About and data sources",

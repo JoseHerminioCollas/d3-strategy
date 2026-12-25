@@ -6,7 +6,7 @@ import type {
   ChartSize,
 } from "@charts/core/contract";
 import { drawYUnit, yTitleRoom } from "@charts/core/unit";
-import { numberFormat, valueAxisLeft } from "@charts/core/format";
+import { amountFormat, numberFormat, valueAxisLeft } from "@charts/core/format";
 import { animator, fadeIn, fadeName } from "@charts/core/motion";
 import {
   drawKey,
@@ -116,6 +116,7 @@ const stackedArea: ChartFactory<Series, StackedAreaOptions> = ({
       .y1((p) => y(p[1]))
       .curve(d3.curveMonotoneX);
 
+    const amount = amountFormat(opts);
     const paths = areas
       .selectAll<SVGPathElement, Layer>("path")
       .data(n ? stacked : [], (l) => data.series[l.key]?.name ?? l.key)
@@ -128,7 +129,10 @@ const stackedArea: ChartFactory<Series, StackedAreaOptions> = ({
           .call((p) => fadeIn(p, smooth, duration)),
       )
       .attr("data-series", (l) => seriesColor(l.key));
-    paths.select("title").text((l) => data.series[l.key].name);
+    paths.select("title").text((l) => {
+      const { name, values } = data.series[l.key];
+      return `${name}: up to ${amount(d3.max(values) ?? 0)}`;
+    });
     animate(paths).attr("d", area);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

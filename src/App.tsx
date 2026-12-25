@@ -1,23 +1,28 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { charts, type ChartType } from "@charts/core/registry";
 import type { ShapedData } from "@charts/core/shapes";
 import { useHash } from "@hooks/useHash";
 import { useReducedMotion } from "@hooks/useReducedMotion";
 import About from "@components/About";
 import AnimateControl from "@components/AnimateControl";
+import AboutChart from "@components/AboutChart";
+import ChartTitle from "@components/ChartTitle";
 import Footer from "@components/Footer";
+import { docsUrl } from "@charts/core/docs";
 import Header from "@components/Header";
 import Reveal from "@components/Reveal";
 import ChoiceControl from "@components/ChoiceControl";
 import { choicesFrom, groupedChoices } from "@components/choices";
 import D3OwnsDom from "./dom-strategies/D3OwnsDom";
 import { jitterShaped } from "./jitter";
+import { chartTexts } from "./chartTexts";
 import { credits } from "./credits";
 import { chartAnimates, datasetsFor, fits } from "./matching";
 import {
   about,
   aboutLink,
   animation,
+  chartInfo,
   chartOptions,
   datasets,
   messages,
@@ -54,7 +59,9 @@ const App = () => {
   // The data keeps its shape tag, so the strategy can check it fits the chart.
   const [data, setData] = useState<ShapedData>(datasets.bitcoinReturns);
   const [animationOn, setAnimationOn] = useState(false);
-  const onAbout = useHash() === aboutLink.url;
+  const infoButton = useRef<HTMLAnchorElement>(null);
+  const hash = useHash();
+  const onChartInfo = hash === chartInfo.url;
   // With the system asking for less motion, charts change at once.
   const reducedMotion = useReducedMotion();
 
@@ -76,19 +83,29 @@ const App = () => {
     ("maxStep" in dataset ? dataset.maxStep : undefined) ?? animation.maxStep;
 
   useEffect(() => {
-    if (!animationOn) return;
+    // The text about a chart holds still, and has no Animate to stop it.
+    if (!animationOn || onChartInfo) return;
     // Functional update: each tick starts from the latest data.
     const id = setInterval(
       () => setData((d) => jitterShaped(d, maxStep)),
       animation.intervalMs,
     );
     return () => clearInterval(id);
-  }, [animationOn, maxStep]);
+  }, [animationOn, onChartInfo, maxStep]);
 
   // How to read this data on this chart, where it needs saying.
   const notes: Partial<Record<ChartType, string>> =
     "notes" in dataset ? dataset.notes : {};
   const note = notes[chartType];
+  const options = {
+    ...chartOptions[chartType],
+    ...("unit" in dataset ? { unit: dataset.unit } : {}),
+    // Options that suit the data set replace the chart's own.
+    ...("options" in dataset ? dataset.options : {}),
+    // Changes drawn at once, not moved (CONTRACT.md rule 12).
+    ...(reducedMotion ? { duration: 0 } : {}),
+    label: messages.chartName(charts[chartType].label, data),
+  };
 
   return (
     <>
@@ -97,36 +114,30 @@ const App = () => {
         logo={`${import.meta.env.BASE_URL}logo.svg`}
         about={aboutLink}
       />
-      {onAbout ? (
+      {hash === aboutLink.url ? (
         <>
           <About {...about} credits={credits} />
           <Footer {...site} />
         </>
       ) : (
         <>
-          <main className="layout">
+          <main className={onChartInfo ? "layout title-only" : "layout"}>
             <hgroup className="chart-heading">
-              <h2 className="chart-title">
-                {dataset.label}{" "}
-                <span className="chart-type">{charts[chartType].label}</span>
-              </h2>
+              <ChartTitle
+                title={dataset.label}
+                chart={charts[chartType].label}
+              />
               {note && <p className="chart-note">{note}</p>}
             </hgroup>
-            <D3OwnsDom
-              data={data}
-              chartType={chartType}
-              options={{
-                ...chartOptions[chartType],
-                ...("unit" in dataset ? { unit: dataset.unit } : {}),
-                // Options that suit the data set replace the chart's own.
-                ...("options" in dataset ? dataset.options : {}),
-                // Changes drawn at once, not moved (CONTRACT.md rule 12).
-                ...(reducedMotion ? { duration: 0 } : {}),
-                label: messages.chartName(charts[chartType].label, data),
-              }}
-              size={sizes[sizeKey].size}
-              fill={"fill" in sizes[sizeKey]}
-            />
+            {!onChartInfo && (
+              <D3OwnsDom
+                data={data}
+                chartType={chartType}
+                options={options}
+                size={sizes[sizeKey].size}
+                fill={"fill" in sizes[sizeKey]}
+              />
+            )}
           </main>
           <div id="controls" role="group" aria-label={messages.controls}>
             <ChoiceControl
@@ -143,11 +154,14 @@ const App = () => {
               selected={datasetKey}
               onSelect={(key) => selectDataset(key)}
             />
+            {/* The text about a chart has no size, and nothing to animate: the
+ controls for them are disabled, not hidden, so none move. */}
             <ChoiceControl
               title={messages.size}
               choices={sizeChoices}
               selected={sizeKey}
               onSelect={setSizeKey}
+              disabled={onChartInfo}
             />
             {/* Offered only when the data can move, and neither the chart nor
               the data set is still. */}
@@ -156,9 +170,36 @@ const App = () => {
                 label={messages.animate}
                 animationOn={animationOn}
                 setAnimationOn={setAnimationOn}
+                disabled={onChartInfo}
               />
             </Reveal>
+            {/* Opens the text in the chart's place, and closes it again. */}
+            <a
+              className="button-link"
+              ref={infoButton}
+              aria-current={onChartInfo ? "page" : undefined}
+              href={onChartInfo ? about.close.url : chartInfo.url}
+            >
+              {chartInfo.label}
+            </a>
           </div>
+          {/* After the controls, so Tab goes from the button into the text;
+ shown over them, in the chart's place (App.css). */}
+          {onChartInfo && (
+            <AboutChart
+              label={chartInfo.label}
+              opener={infoButton}
+              about={charts[chartType].about}
+              uses={charts[chartType].uses.map((name) => ({
+                name: `d3.${name}`,
+                url: docsUrl(name),
+              }))}
+              readMore={charts[chartType].readMore}
+              values={chartTexts(chartType, data, options, sizes[sizeKey].size)}
+              text={chartInfo}
+              close={about.close}
+            />
+          )}
         </>
       )}
     </>

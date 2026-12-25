@@ -26,8 +26,8 @@ test("draws an area per series, named in a key and in hover text", () => {
   expect(areas).toHaveLength(2);
   for (const a of areas) expect(a.getAttribute("d")).not.toMatch(/NaN/);
   expect(areas.map((a) => a.querySelector("title")!.textContent)).toEqual([
-    "Phone",
-    "Tablet",
+    expect.stringMatching(/^Phone: up to \d+$/),
+    expect.stringMatching(/^Tablet: up to \d+$/),
   ]);
   expect(chart.querySelectorAll(".key-entry")).toHaveLength(2);
 });

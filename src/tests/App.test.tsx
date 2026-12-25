@@ -468,3 +468,63 @@ test("the About page credits D3 first, and Escape closes it", async () => {
   expect(window.location.hash).toBe("");
   expect(container.querySelector(".chart")).not.toBeNull();
 });
+
+test("the text about a chart explains it, links to D3's documentation and lists its values", async () => {
+  const { container } = render(<App />);
+  choose("Chart", "Pie");
+  const open = screen.getByRole("link", { name: "About this chart" });
+  expect(open).toHaveAttribute("href", "#about-chart");
+  window.location.hash = "#about-chart";
+  await waitFor(() =>
+    expect(container.querySelector(".chart-about")).not.toBeNull(),
+  );
+  // It takes the chart's place, under its title and over the controls.
+  expect(container.querySelector(".chart")).toBeNull();
+  expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
+    "Ten large coins by Market Capitalization Pie",
+  );
+  expect(container).toHaveTextContent("Each slice's angle is its share");
+  expect(screen.getByRole("link", { name: "d3.pie" })).toHaveAttribute(
+    "href",
+    "https://d3js.org/d3-shape/pie#pie",
+  );
+  expect(container).toHaveTextContent(
+    "Read more about Pie chart at the site From Data to Viz",
+  );
+  expect(
+    screen.getByRole("link", { name: "From Data to Viz" }),
+  ).toHaveAttribute("href", "https://www.data-to-viz.com/caveat/pie.html");
+  // Every slice once, those too thin for a name included.
+  const items = [...container.querySelectorAll(".chart-values li")];
+  expect(items).toHaveLength(10);
+  expect(items[0].textContent).toMatch(/^Bitcoin: [\d,.]+ billion US\$$/);
+  // Tab goes from the button into the text, so the text comes after it.
+  const text = screen.getByRole("region", { name: "About this chart" });
+  expect(
+    screen
+      .getByRole("link", { name: "About this chart" })
+      .compareDocumentPosition(text),
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  // It takes the focus itself, so the arrow keys scroll it.
+  expect(text).toHaveAttribute("tabindex", "0");
+  // Size and Animate have nothing to act on here: disabled, but in place.
+  expect(select("Size")).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Animate" })).toBeDisabled();
+  // The other controls still work, and the text follows them.
+  choose("Chart", "Donut");
+  expect(container).toHaveTextContent("A pie with a hole");
+  expect(
+    screen.getByRole("link", { name: "About this chart" }),
+  ).toHaveAttribute("href", "#");
+  // Escape goes back to the chart, and the focus to the button.
+  screen.getByRole("link", { name: "Back to the charts" }).focus();
+  fireEvent.keyDown(window, { key: "Escape" });
+  await waitFor(() => expect(container.querySelector(".chart")).not.toBeNull());
+  expectSelected("Donut");
+  await waitFor(() =>
+    expect(
+      screen.getByRole("link", { name: "About this chart" }),
+    ).toHaveFocus(),
+  );
+  expect(select("Size")).toBeEnabled();
+});
