@@ -34,21 +34,33 @@ export const jitter = (
 const jitterOne = (value: number, maxStep: number, random: () => number) =>
   jitter([value], maxStep, random)[0];
 
-/** Moves every value like `jitter`, keeping each label. */
+/** Moves one value like `jitter`; one that starts at zero or above stays there. */
+const jitterCount = (value: number, maxStep: number, random: () => number) => {
+  const moved = jitterOne(value, maxStep, random);
+  return value >= 0 ? Math.max(0, moved) : moved;
+};
+
+/**
+ * Moves every value like `jitter`, keeping each label. A value that starts
+ * at zero or above stays there: a slice of a pie can't be less than nothing.
+ */
 export const jitterLabelled = (
   data: LabelledValue[],
   maxStep: number,
   random: () => number = Math.random,
 ): LabelledValue[] =>
-  data.map((d) => ({ ...d, value: jitterOne(d.value, maxStep, random) }));
+  data.map((d) => ({ ...d, value: jitterCount(d.value, maxStep, random) }));
 
-/** Moves every value like `jitter`, keeping each date. */
+/**
+ * Moves every value like `jitter`, keeping each date. A value that starts at
+ * zero or above stays there.
+ */
 export const jitterDated = (
   data: DatedValue[],
   maxStep: number,
   random: () => number = Math.random,
 ): DatedValue[] =>
-  data.map((d) => ({ ...d, value: jitterOne(d.value, maxStep, random) }));
+  data.map((d) => ({ ...d, value: jitterCount(d.value, maxStep, random) }));
 
 /**
  * Moves every value like `jitter`, keeping the x and the series' names.
@@ -79,10 +91,7 @@ export const jitterPoints = (
   maxStep: number,
   random: () => number = Math.random,
 ): Point[] => {
-  const move = (v: number) => {
-    const moved = jitterOne(v, maxStep, random);
-    return v >= 0 ? Math.max(0, moved) : moved;
-  };
+  const move = (v: number) => jitterCount(v, maxStep, random);
   return data.map((p) => ({ ...p, x: move(p.x), y: move(p.y) }));
 };
 
@@ -125,10 +134,7 @@ export const jitterRecords = (
     fields: data.fields,
     rows: data.rows.map((r) => ({
       ...r,
-      values: r.values.map((v, f) => {
-        const moved = jitterOne(v, steps[f], random);
-        return v >= 0 ? Math.max(0, moved) : moved;
-      }),
+      values: r.values.map((v, f) => jitterCount(v, steps[f], random)),
     })),
   };
 };
@@ -143,10 +149,10 @@ export const jitterGeo = (
   random: () => number = Math.random,
 ): Geo => ({
   ...data,
-  regions: data.regions.map((r) => {
-    const moved = jitterOne(r.value, maxStep, random);
-    return { ...r, value: r.value >= 0 ? Math.max(0, moved) : moved };
-  }),
+  regions: data.regions.map((r) => ({
+    ...r,
+    value: jitterCount(r.value, maxStep, random),
+  })),
 });
 
 /**

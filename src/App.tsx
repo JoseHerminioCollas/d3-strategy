@@ -73,7 +73,7 @@ const App = () => {
   const selectDataset = (key: DatasetKey, type = chartType) => {
     setDatasetKey(key);
     setData(datasets[key]);
-    // A chart or data set that offers no animation turns it off.
+    // Real data, and a chart that offers no animation, turn it off.
     if (!chartAnimates(type, key)) setAnimationOn(false);
   };
 

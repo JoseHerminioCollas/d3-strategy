@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import App from "../App";
 import { datasets } from "../presets";
 
@@ -89,6 +95,8 @@ test("labels the chart for screen readers", () => {
 
 test("toggles the animation with one button", () => {
   render(<App />);
+  // Made-up data, which may change.
+  choose("Chart", "Chord diagram");
   expect(animate()).toHaveAttribute("aria-pressed", "false");
   fireEvent.click(animate());
   expect(animate()).toHaveAttribute("aria-pressed", "true");
@@ -225,7 +233,7 @@ test("draws the globe from the same geo data", () => {
   expect(
     screen.getByRole("img", { name: /^Globe of \d+ countries$/ }),
   ).toBeInTheDocument();
-  // Moving values are hard to follow on the maps: no animation.
+  // Real figures: no animation.
   expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
   choose("Chart", "Choropleth");
   expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
@@ -281,11 +289,12 @@ test("draws the time series from dated data", () => {
 
 test("the force graph hides the animation control and names nodes and links", () => {
   const { container } = render(<App />);
+  choose("Chart", "Chord diagram");
   fireEvent.click(animate());
   choose("Chart", "Force graph");
   expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
   // Back on a chart that animates, the control returns, switched off.
-  choose("Chart", "Histogram");
+  choose("Chart", "Chord diagram");
   expect(animate()).toHaveAttribute("aria-pressed", "false");
   choose("Chart", "Force graph");
   expect(container.querySelectorAll("g.node")).toHaveLength(30);
@@ -304,7 +313,7 @@ test("the heatmap of correlations offers no animation; the chord diagram gets ot
   expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
   choose("Data", "Phone switches (made up)");
   fireEvent.click(animate());
-  // Choosing the still data set turns a running animation off.
+  // Choosing real data turns a running animation off.
   choose("Data", "Coins: how closely prices moved together, year to May 2026");
   expect(screen.queryByRole("button", { name: "Animate" })).toBeNull();
   choose("Chart", "Chord diagram");
@@ -507,9 +516,8 @@ test("the text about a chart explains it, links to D3's documentation and lists 
   ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   // It takes the focus itself, so the arrow keys scroll it.
   expect(text).toHaveAttribute("tabindex", "0");
-  // Size and Animate have nothing to act on here: disabled, but in place.
+  // Size has nothing to act on here: disabled, but in place.
   expect(select("Size")).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Animate" })).toBeDisabled();
   // The other controls still work, and the text follows them.
   choose("Chart", "Donut");
   expect(container).toHaveTextContent("A pie with a hole");
@@ -540,5 +548,47 @@ test("on a phone the page opens with the chart filling the room", () => {
     expect(select("Size")).toHaveDisplayValue("Large");
   } finally {
     vi.unstubAllGlobals();
+  }
+});
+
+test("the text about a chart disables Animate, but leaves it in place", async () => {
+  const { container } = render(<App />);
+  choose("Chart", "Chord diagram");
+  window.location.hash = "#about-chart";
+  await waitFor(() =>
+    expect(container.querySelector(".chart-about")).not.toBeNull(),
+  );
+  expect(animate()).toBeDisabled();
+  fireEvent.keyDown(window, { key: "Escape" });
+  await waitFor(() => expect(container.querySelector(".chart")).not.toBeNull());
+  expect(animate()).toBeEnabled();
+});
+
+test("the animation changes made-up values, and never real ones", () => {
+  vi.useFakeTimers();
+  try {
+    const { container } = render(<App />);
+    choose("Chart", "Heatmap");
+    const values = () =>
+      Array.from(
+        container.querySelectorAll("g.heat-cell title"),
+        (title) => title.textContent,
+      );
+    const wait = () => act(() => vi.advanceTimersByTime(10_000));
+    choose("Data", "Phone switches (made up)");
+    const madeUp = values();
+    fireEvent.click(animate());
+    wait();
+    expect(values()).not.toEqual(madeUp);
+    // Left running, it stops with the switch to real data.
+    choose(
+      "Data",
+      "Coins: how closely prices moved together, year to May 2026",
+    );
+    const real = values();
+    wait();
+    expect(values()).toEqual(real);
+  } finally {
+    vi.useRealTimers();
   }
 });

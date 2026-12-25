@@ -38,7 +38,15 @@ import { internetUse, urbanShare } from "./data/countryShares";
 import { chainProjects, ecosystemTree } from "./data/ecosystems";
 import { ethereumTransactions, etherReturns } from "./data/ether";
 import { letterFrequency } from "./data/letters";
-import { phoneSwitches } from "./data/samples";
+import {
+  clusters,
+  fruitQuarters,
+  phoneSwitches,
+  steps,
+  temperatures,
+  testScores,
+  visitorsPerDay,
+} from "./data/samples";
 import {
   stablecoins,
   stablecoins2022,
@@ -65,28 +73,37 @@ type DatasetOptions = {
  * A data set entry: its data must match the entry's shape, and `source`
  * says where it comes from, for the About page. `unit` is its
  * values' unit, for charts to write; maps, flows and records have theirs in
- * the data, and points in `options`. `maxStep`
- * replaces `animation.maxStep` for data whose values need a smaller or
- * larger step, and `options` replace the chart's own (`chartOptions`)
- * when this data set is drawn. `notFor` lists the charts of its shape that
- * don't suit it, `notes` explain how to read it on a chart, under the title,
- * and a `still` data set offers no demo animation, as its
- * values can't move freely.
+ * the data, and points in `options`. `options`
+ * replace the chart's own (`chartOptions`) when this data set is drawn.
+ * `notFor` lists the charts of its shape that don't suit it, and `notes`
+ * explain how to read it on a chart, under the title.
+ *
+ * The demo animation changes values at random, so real figures never have it
+ * (`chartAnimates` in matching.ts). Made-up data always does. Approximate
+ * figures that describe nothing in particular can ask for it with
+ * `mayChange`. `maxStep` replaces `animation.maxStep` for values that need a
+ * smaller or larger step.
  */
 type DatasetEntry = {
   [S in Shape]: {
     label: string;
     shape: S;
-    source: SourceKey;
     data: Shapes[S];
     unit?: string;
-    maxStep?: number;
     notFor?: ChartType[];
     notes?: Partial<Record<ChartType, string>>;
-    still?: boolean;
     options?: S extends keyof DatasetOptions ? DatasetOptions[S] : never;
   };
-}[Shape];
+}[Shape] &
+  (
+    | { source: "madeUp"; maxStep?: number }
+    | { source: "approximate"; mayChange: true; maxStep?: number }
+    | {
+        source: Exclude<SourceKey, "madeUp">;
+        mayChange?: never;
+        maxStep?: never;
+      }
+  );
 
 /** The number of nodes in a tree, its root included. */
 const countNodes = (node: TreeNode): number =>
@@ -98,7 +115,6 @@ export const datasets = {
     shape: "numbers",
     source: "coinMetrics",
     unit: "%",
-    maxStep: 0.5,
     data: bitcoinReturns,
     // Most days move by less than 5%, so narrow bins show the shape.
     options: { thresholds: 15, yLabel: "Days", valueNames: ["day", "days"] },
@@ -108,7 +124,6 @@ export const datasets = {
     shape: "numbers",
     source: "coinMetrics",
     unit: "%",
-    maxStep: 0.5,
     data: etherReturns,
     options: { thresholds: 15, yLabel: "Days", valueNames: ["day", "days"] },
   },
@@ -117,7 +132,6 @@ export const datasets = {
     shape: "numbers",
     source: "coinMetrics",
     unit: "blocks a day",
-    maxStep: 2,
     data: bitcoinBlocks,
     options: { thresholds: 15, yLabel: "Days", valueNames: ["day", "days"] },
   },
@@ -126,8 +140,6 @@ export const datasets = {
     shape: "labelled",
     source: "coinMetrics",
     unit: "billion US$",
-    // Small enough that the smallest coins stay above zero for a while.
-    maxStep: 2,
     data: largeCoins,
   },
   bitcoinWeekdays: {
@@ -135,15 +147,16 @@ export const datasets = {
     shape: "labelled",
     source: "coinMetrics",
     unit: "billion US$ a day",
-    maxStep: 0.5,
     data: bitcoinWeekdays,
   },
   letters: {
     label: "Letter frequency",
     shape: "labelled",
     source: "approximate",
+    // Of no text in particular, so other figures are as good.
+    mayChange: true,
+    maxStep: 0.9,
     unit: "%",
-    maxStep: 1,
     data: letterFrequency,
   },
   bitcoinPrice: {
@@ -151,7 +164,6 @@ export const datasets = {
     shape: "dated",
     source: "coinMetrics",
     unit: "thousand US$",
-    maxStep: 0.9,
     data: bitcoinPrices,
   },
   bitcoinTransactions: {
@@ -159,7 +171,6 @@ export const datasets = {
     shape: "dated",
     source: "coinMetrics",
     unit: "thousand transactions",
-    maxStep: 9,
     data: bitcoinTransactions,
   },
   ethereumTransactions: {
@@ -167,7 +178,6 @@ export const datasets = {
     shape: "dated",
     source: "coinMetrics",
     unit: "million transactions",
-    maxStep: 0.03,
     data: ethereumTransactions,
   },
   volumeByQuarter: {
@@ -175,7 +185,6 @@ export const datasets = {
     shape: "series",
     source: "coinMetrics",
     unit: "billion US$ a day",
-    maxStep: 0.5,
     // The ranking is the same in every quarter.
     notFor: ["bump"],
     data: volumeByQuarter,
@@ -185,8 +194,6 @@ export const datasets = {
     shape: "series",
     source: "coinMetrics",
     unit: "billion US$",
-    // Small enough that the smaller coins stay above zero for a while.
-    maxStep: 0.5,
     data: stablecoinSupply,
   },
   coinsByMonth: {
@@ -194,7 +201,6 @@ export const datasets = {
     shape: "series",
     source: "coinMetrics",
     unit: "billion US$",
-    maxStep: 2,
     // Bitcoin is a hundred times the smallest: flat lines and empty rows.
     notFor: ["multiLine", "groupedBar", "ridgeline"],
     data: coinsByMonth,
@@ -204,7 +210,6 @@ export const datasets = {
     shape: "series",
     source: "coinMetrics",
     unit: "%",
-    maxStep: 2,
     // One coin's volatility added to another's means nothing.
     notFor: ["stackedBar", "stackedArea", "streamgraph"],
     data: coinVolatility,
@@ -213,7 +218,6 @@ export const datasets = {
     label: "Countries: income and life expectancy",
     shape: "points",
     source: "approximate",
-    maxStep: 1,
     options: {
       // Incomes span two powers of ten.
       xScale: "log",
@@ -228,71 +232,60 @@ export const datasets = {
     label: "Countries: six measures",
     shape: "records",
     source: "approximate",
-    maxStep: 2,
     data: countryRecords,
   },
   coinRecords: {
     label: "Coins: six measures, May 2026",
     shape: "records",
     source: "coinMetrics",
-    maxStep: 2,
     data: coinRecords,
   },
   coinRecords2025: {
     label: "Coins: six measures, June 2025",
     shape: "records",
     source: "coinMetrics",
-    maxStep: 2,
     data: coinRecords2025,
   },
   lifeExpectancy: {
     label: "Life expectancy by country",
     shape: "geo",
     source: "worldBank",
-    maxStep: 1,
     data: lifeExpectancy,
   },
   internetUse: {
     label: "People using the internet by country",
     shape: "geo",
     source: "worldBank",
-    maxStep: 1,
     data: internetUse,
   },
   urbanShare: {
     label: "People living in towns and cities by country",
     shape: "geo",
     source: "worldBank",
-    maxStep: 1,
     data: urbanShare,
   },
   stablecoins: {
     label: "Stablecoin supply by chain, May 2026",
     shape: "flows",
     source: "coinMetrics",
-    // Under 1, so the amounts keep their tenths.
-    maxStep: 0.5,
     data: stablecoins,
   },
   stablecoins2024: {
     label: "Stablecoin supply by chain, May 2024",
     shape: "flows",
     source: "coinMetrics",
-    maxStep: 0.5,
     data: stablecoins2024,
   },
   stablecoins2022: {
     label: "Stablecoin supply by chain, May 2022",
     shape: "flows",
     source: "coinMetrics",
-    maxStep: 0.5,
     data: stablecoins2022,
   },
   coinReturns: {
     label: "Coins: return and volatility",
     shape: "points",
     source: "coinMetrics",
-    maxStep: 2,
     options: {
       xLabel: "Volatility over a year (%)",
       yLabel: "Return over a year (%)",
@@ -305,7 +298,6 @@ export const datasets = {
     label: "Bitcoin: daily return and trading volume",
     shape: "points",
     source: "coinMetrics",
-    maxStep: 0.2,
     options: {
       // Half the volume and double are as far from 1 on a log scale.
       xScale: "log",
@@ -322,8 +314,6 @@ export const datasets = {
     unit: "%",
     // A chord diagram shows amounts moving from one to another.
     notFor: ["chord"],
-    // Random steps would break the pairs, and pass 100.
-    still: true,
     notes: { heatmap: "Correlation of daily returns (%)" },
     data: coinCorrelations,
   },
@@ -333,7 +323,6 @@ export const datasets = {
     source: "coinMetrics",
     unit: "%",
     notFor: ["chord"],
-    still: true,
     notes: { heatmap: "Correlation of daily returns (%)" },
     data: coinCorrelations2025,
   },
@@ -345,6 +334,62 @@ export const datasets = {
     maxStep: 2,
     notes: { heatmap: "Thousand customers, from row to column" },
     data: phoneSwitches,
+  },
+  // Made-up data comes after the real data of its shape, so that a chart
+  // opens with real figures.
+  scores: {
+    label: "Test scores (made up)",
+    shape: "numbers",
+    source: "madeUp",
+    unit: "points",
+    data: testScores,
+    options: { yLabel: "Students", valueNames: ["student", "students"] },
+  },
+  temperatures: {
+    label: "Temperatures (made up)",
+    shape: "numbers",
+    source: "madeUp",
+    unit: "°C",
+    maxStep: 3,
+    data: temperatures,
+    options: { yLabel: "Days", valueNames: ["day", "days"] },
+  },
+  visitors: {
+    label: "Visitors by day of the week (made up)",
+    shape: "labelled",
+    source: "madeUp",
+    unit: "visitors",
+    // Enough for the days to change places in a ranking.
+    maxStep: 25,
+    data: visitorsPerDay,
+  },
+  steps: {
+    label: "Steps walked per day (made up)",
+    shape: "dated",
+    source: "madeUp",
+    unit: "thousand steps",
+    maxStep: 0.9,
+    data: steps,
+  },
+  fruitQuarters: {
+    label: "Fruit sales by quarter (made up)",
+    shape: "series",
+    source: "madeUp",
+    unit: "tonnes",
+    maxStep: 6,
+    data: fruitQuarters,
+  },
+  clusters: {
+    label: "Three clusters of points (made up)",
+    shape: "points",
+    source: "madeUp",
+    maxStep: 4,
+    options: {
+      xLabel: "Position across",
+      yLabel: "Position up",
+      pointNames: ["point", "points"],
+    },
+    data: clusters,
   },
   d3: {
     label: "D3 modules",

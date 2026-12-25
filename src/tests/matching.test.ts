@@ -101,14 +101,20 @@ test.each(["coinCorrelations", "coinCorrelations2025"] as const)(
   },
 );
 
-test("a chart offers the animation unless its data cannot move or either is still", () => {
-  expect(chartAnimates("heatmap", "coinCorrelations")).toBe(false);
+test("only made-up data, and the letters, are animated by changing values", () => {
   expect(chartAnimates("heatmap", "phones")).toBe(true);
-  expect(chartAnimates("histogram", "bitcoinReturns")).toBe(true);
-  expect(chartAnimates("parallelCoordinates", "countryRecords")).toBe(true);
-  expect(chartAnimates("choropleth", "lifeExpectancy")).toBe(false);
-  expect(chartAnimates("force", "d3")).toBe(false);
-  expect(chartAnimates("globe", "lifeExpectancy")).toBe(false);
+  expect(chartAnimates("chord", "phones")).toBe(true);
+  // The letters are of no text in particular.
+  expect(chartAnimates("bar", "letters")).toBe(true);
+  const real = datasetKeys.filter(
+    (key) => datasets[key].source !== "madeUp" && key !== "letters",
+  );
+  expect(real.length).toBeGreaterThan(20);
+  for (const key of real) {
+    for (const type of Object.keys(charts) as ChartType[]) {
+      expect(chartAnimates(type, key), `${type}, ${key}`).toBe(false);
+    }
+  }
 });
 
 test("every flows data set links known nodes, with amounts and no cycles", () => {
@@ -234,8 +240,27 @@ test.each(chartTypes.filter((type) => type !== "chord"))(
   },
 );
 
-test("no data is made up but the chord diagram's, until issue #59", () => {
-  expect(
-    datasetKeys.filter((key) => datasets[key].source === "madeUp"),
-  ).toEqual(["phones"]);
+test("made-up data says so in its name, and comes after the real data", () => {
+  for (const key of datasetKeys) {
+    const madeUp = datasets[key].source === "madeUp";
+    expect(datasets[key].label.endsWith("(made up)"), key).toBe(madeUp);
+  }
+  // The chord diagram has no real data yet (issue #59).
+  for (const type of chartTypes.filter((t) => t !== "chord")) {
+    const madeUp = datasetsFor(type).map(
+      (key) => datasets[key].source === "madeUp",
+    );
+    expect(madeUp, type).toEqual([...madeUp].sort((a, b) => +a - +b));
+    expect(madeUp[0], type).toBe(false);
+  }
+});
+
+test("charts of numbers, labels, dates, series, points and tables can animate", () => {
+  const shapes = ["numbers", "labelled", "dated", "series", "points", "matrix"];
+  for (const type of chartTypes) {
+    expect(
+      datasetsFor(type).some((key) => chartAnimates(type, key)),
+      type,
+    ).toBe(shapes.includes(charts[type].shape));
+  }
 });

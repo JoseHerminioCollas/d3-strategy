@@ -1,6 +1,7 @@
 import {
   animates,
   jitter,
+  jitterDated,
   jitterFlows,
   jitterGeo,
   jitterLabelled,
@@ -57,11 +58,11 @@ test("jitterShaped keeps the shape tag", () => {
   });
   expect(
     jitterShaped(
-      { shape: "labelled", data: [{ label: "a", value: 1 }] },
+      { shape: "labelled", data: [{ label: "a", value: 9 }] },
       5,
       () => 0,
     ),
-  ).toEqual({ shape: "labelled", data: [{ label: "a", value: -4 }] });
+  ).toEqual({ shape: "labelled", data: [{ label: "a", value: 4 }] });
 });
 
 test("steps in tenths when maxStep is below one", () => {
@@ -230,4 +231,12 @@ test("jitterShaped keeps dates, and leaves graphs unchanged", () => {
   expect(jitterShaped(graph, 5)).toBe(graph);
   expect(animates("graph")).toBe(false);
   expect(animates("dated")).toBe(true);
+});
+
+test("labelled and dated values stop at zero, and others may be below it", () => {
+  const down = () => 0;
+  expect(jitterLabelled([{ label: "a", value: 2 }], 5, down)[0].value).toBe(0);
+  const date = new Date(2024, 0, 1);
+  expect(jitterDated([{ date, value: 2 }], 5, down)[0].value).toBe(0);
+  expect(jitterDated([{ date, value: -2 }], 5, down)[0].value).toBe(-7);
 });

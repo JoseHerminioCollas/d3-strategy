@@ -4,6 +4,7 @@
 import { charts, type ChartType } from "@charts/core/registry";
 import type { Shape } from "@charts/core/shapes";
 import { animates } from "./jitter";
+import type { SourceKey } from "./data/sources";
 import { datasets, type DatasetKey } from "./presets";
 
 const datasetKeys = Object.keys(datasets) as DatasetKey[];
@@ -21,11 +22,18 @@ export const datasetsFor = (chartType: ChartType): DatasetKey[] =>
   datasetKeys.filter((key) => fits(chartType, key));
 
 /**
- * Whether the chart offers the demo animation with this data set: its
- * shape's data can move (`animates`), and neither is marked `still`.
+ * Whether the chart offers the demo animation with this data set. It changes
+ * the values at random, so only made-up data has it, and approximate data
+ * that says it `mayChange`: real figures are never changed. The shape's data
+ * must be able to move too (`animates`), and the chart not be marked `still`.
  */
 export const chartAnimates = (chartType: ChartType, datasetKey: DatasetKey) => {
   const chart: { shape: Shape; still?: boolean } = charts[chartType];
-  const dataset: { shape: Shape; still?: boolean } = datasets[datasetKey];
-  return animates(chart.shape) && !chart.still && !dataset.still;
+  const dataset: { source: SourceKey; mayChange?: boolean } =
+    datasets[datasetKey];
+  return (
+    (dataset.source === "madeUp" || !!dataset.mayChange) &&
+    animates(chart.shape) &&
+    !chart.still
+  );
 };
