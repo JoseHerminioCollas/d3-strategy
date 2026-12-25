@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "../App";
 import { datasets } from "../presets";
 
@@ -407,7 +407,11 @@ test("the About page credits every source, and each data set once", () => {
     expect(
       screen.getByRole("link", { name: "Coin Metrics community data" }),
     ).toHaveAttribute("href", "https://github.com/coinmetrics/data");
-    expect(screen.getByRole("link", { name: "CC BY-NC 4.0" })).toHaveAttribute(
+    expect(
+      screen.getByRole("link", {
+        name: "Creative Commons Attribution-NonCommercial 4.0 International",
+      }),
+    ).toHaveAttribute(
       "href",
       "https://creativecommons.org/licenses/by-nc/4.0/",
     );
@@ -439,4 +443,28 @@ test("a note under the title explains the chart that needs it", () => {
   expect(note()).toBe("Each row imports the columns marked");
   pick("Chart", "force");
   expect(note()).toBeUndefined();
+});
+
+test("the About page writes names in full", () => {
+  window.location.hash = "#about";
+  const { container } = render(<App />);
+  window.location.hash = "";
+  const text = container.querySelector(".about")!.textContent!;
+  // Capitals in a row are an abbreviation; D3 and coins' names are not.
+  expect(text.match(/\b[A-Z]{2,}\b/g) ?? []).toEqual([]);
+  expect(text).toContain("Creative Commons Attribution-NonCommercial 4.0");
+});
+
+test("the About page credits D3 first, and Escape closes it", async () => {
+  window.location.hash = "#about";
+  const { container } = render(<App />);
+  expect(container.querySelector(".about h3")).toHaveTextContent(
+    "D3 (Data-Driven Documents)",
+  );
+  fireEvent.keyDown(window, { key: "a" });
+  expect(window.location.hash).toBe("#about");
+  fireEvent.keyDown(window, { key: "Escape" });
+  await waitFor(() => expect(container.querySelector(".about")).toBeNull());
+  expect(window.location.hash).toBe("");
+  expect(container.querySelector(".chart")).not.toBeNull();
 });

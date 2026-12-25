@@ -542,7 +542,7 @@ export const messages = {
 export const about = {
   title: "About D3 Strategy",
   intro:
-    "A demo of D3 charts that work in any framework: D3 draws and updates each chart, and the page only gives it a place, data and options.",
+    "A demo of charts made with D3 (Data-Driven Documents) that work in any framework: D3 draws and updates each chart, and the page only gives it a place, data and options.",
   /** The link back to the charts: a symbol, named by its label. */
   close: { label: "Back to the charts", symbol: "×", url: "#" },
   creditsTitle: "Where the data comes from",
@@ -552,7 +552,7 @@ export const about = {
       name: "Natural Earth, through world-atlas",
       url: "https://github.com/topojson/world-atlas",
       license: {
-        name: "Public domain, and ISC License",
+        name: "Public domain, and Internet Systems Consortium License",
         url: "https://github.com/topojson/world-atlas#readme",
       },
       note: "The country borders on the maps.",
