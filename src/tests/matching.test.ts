@@ -1,6 +1,7 @@
 import { countryKey, worldCountries } from "@charts/geo/worldMap";
 import { charts, type ChartType } from "@charts/core/registry";
 import { closelyLinked } from "../data/coins";
+import { animates } from "../jitter";
 import { chartAnimates, datasetsFor, fits } from "../matching";
 import { datasets, type DatasetKey } from "../presets";
 
@@ -88,6 +89,7 @@ test("every geo data set names each country once, by an id on the map", () => {
 test("a data set is not offered to a chart it rules out", () => {
   expect(datasetsFor("heatmap")).toContain("coinCorrelations");
   expect(datasetsFor("chord")).toEqual(["phones"]);
+  expect(datasetsFor("ridgeline")).not.toContain("stablecoinSupply");
 });
 
 test.each(["coinCorrelations", "coinCorrelations2025"] as const)(
@@ -255,12 +257,12 @@ test("made-up data says so in its name, and comes after the real data", () => {
   }
 });
 
-test("charts of numbers, labels, dates, series, points and tables can animate", () => {
-  const shapes = ["numbers", "labelled", "dated", "series", "points", "matrix"];
+test("every chart whose values can move can animate, but the maps", () => {
+  const still = ["choropleth", "globe"];
   for (const type of chartTypes) {
     expect(
       datasetsFor(type).some((key) => chartAnimates(type, key)),
       type,
-    ).toBe(shapes.includes(charts[type].shape));
+    ).toBe(animates(charts[type].shape) && !still.includes(type));
   }
 });

@@ -40,7 +40,9 @@ import { ethereumTransactions, etherReturns } from "./data/ether";
 import { letterFrequency } from "./data/letters";
 import {
   clusters,
+  fruitFlows,
   fruitQuarters,
+  phoneRecords,
   phoneSwitches,
   steps,
   temperatures,
@@ -194,6 +196,8 @@ export const datasets = {
     shape: "series",
     source: "coinMetrics",
     unit: "billion US$",
+    // The three smallest coins would be too low to see.
+    notFor: ["ridgeline"],
     data: stablecoinSupply,
   },
   coinsByMonth: {
@@ -390,6 +394,21 @@ export const datasets = {
       pointNames: ["point", "points"],
     },
     data: clusters,
+  },
+  phoneRecords: {
+    label: "Phones: five measures (made up)",
+    shape: "records",
+    source: "madeUp",
+    // In percent of each measure's largest value.
+    maxStep: 8,
+    data: phoneRecords,
+  },
+  fruitFlows: {
+    label: "Fruit from farms to buyers (made up)",
+    shape: "flows",
+    source: "madeUp",
+    maxStep: 8,
+    data: fruitFlows,
   },
   d3: {
     label: "D3 modules",

@@ -1,7 +1,13 @@
 // Made-up data, to show a chart rather than a fact. Its values may change,
 // so it is what the demo animation moves (matching.ts).
-import type { LabelledValue, Matrix, Point, Series } from "@charts/core/shapes";
-import { daily } from "./build";
+import type {
+  LabelledValue,
+  Matrix,
+  Point,
+  Records,
+  Series,
+} from "@charts/core/shapes";
+import { daily, flowsOf } from "./build";
 
 /**
  * Thousands of customers moving from the row's phone to the column's,
@@ -92,3 +98,43 @@ export const clusters: Point[] = (() => {
     })),
   );
 })();
+
+/** The phones of `phoneSwitches` on five measures. */
+export const phoneRecords: Records = {
+  fields: [
+    { name: "Price", unit: "US$" },
+    { name: "Battery", unit: "hours" },
+    { name: "Screen", unit: "inches" },
+    { name: "Weight", unit: "grams" },
+    { name: "Camera", unit: "megapixels" },
+  ],
+  rows: [
+    { label: "Xlon 3", values: [899, 26, 6.7, 215, 108] },
+    { label: "Edge2002", values: [749, 21, 6.4, 188, 64] },
+    { label: "Zento 5", values: [499, 30, 6.6, 205, 50] },
+    { label: "Orbo Max", values: [1099, 24, 7.1, 240, 90] },
+    { label: "Pyxo 12", values: [329, 18, 5.8, 160, 32] },
+  ],
+};
+
+/**
+ * Tonnes of fruit going from farms to those who buy it. There is nothing in
+ * between: the animation moves each amount on its own, so what goes into a
+ * middle node would no longer match what comes out.
+ */
+export const fruitFlows = flowsOf(
+  [
+    ["Hill Farm", "Supermarkets", 42],
+    ["Hill Farm", "Street markets", 18],
+    ["Hill Farm", "Juice makers", 12],
+    ["River Farm", "Supermarkets", 25],
+    ["River Farm", "Juice makers", 34],
+    ["River Farm", "Restaurants", 9],
+    ["Lake Farm", "Street markets", 22],
+    ["Lake Farm", "Restaurants", 16],
+    ["Lake Farm", "Schools", 14],
+    ["Coast Farm", "Supermarkets", 15],
+    ["Coast Farm", "Schools", 11],
+  ],
+  "tonnes",
+);
