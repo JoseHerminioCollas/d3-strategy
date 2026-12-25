@@ -751,3 +751,155 @@
   stroke: #f28e2c;
   stroke-width: 3px;
 }
+
+/* Candlestick: hollow where the price rose, filled where it fell. */
+.chart {
+  --chart-rising: #0f766e;
+  --chart-falling: #c2410c;
+}
+.chart .candle[data-direction="rising"],
+.chart .candle-key rect[data-level="1"] {
+  stroke: var(--chart-rising);
+  fill: var(--chart-background);
+}
+.chart .candle[data-direction="falling"],
+.chart .candle-key rect[data-level="2"] {
+  stroke: var(--chart-falling);
+  fill: var(--chart-falling);
+}
+.chart .candle .candle-room {
+  stroke: none;
+  fill: transparent;
+}
+.chart .candle:hover .candle-room {
+  fill: rgb(0 0 0 / 6%);
+}
+
+/* Table: HTML, so it brings its own background, and scrolls by itself when
+   its chart has too little room. The sizes set here are the ones table.ts
+   works out its columns from. */
+.table-chart {
+  --table-background: #fff;
+  --table-heading: #666;
+  --table-line: #e6e6e6;
+  --table-pointed: #f5f5f5;
+  --table-bar: #dbe5f7;
+  --table-up: #08765a;
+  --table-down: #c62828;
+}
+.table-chart .table-scroller {
+  overflow: auto;
+  border-radius: 0.5em;
+  background: var(--table-background);
+  color-scheme: light;
+}
+.table-chart .table-scroller:focus-visible,
+.table-chart thead button:focus-visible {
+  outline: 2px solid #646cff;
+  outline-offset: -2px;
+}
+.table-chart table {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--chart-value-text);
+  font-size: var(--chart-name-size);
+}
+.table-chart th,
+.table-chart td {
+  box-sizing: border-box;
+  padding: 0;
+  border-bottom: 1px solid var(--table-line);
+  background: var(--table-background);
+}
+/* The headings stay in view as the table scrolls down, and the names as it
+   scrolls sideways. */
+.table-chart thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.table-chart th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+}
+.table-chart thead th {
+  height: inherit;
+}
+.table-chart thead button {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--table-heading);
+  font: inherit;
+  font-size: var(--chart-tick-size);
+  font-weight: 400;
+  line-height: 1.1;
+  text-align: right;
+  cursor: pointer;
+}
+.table-chart thead th:first-child button {
+  text-align: left;
+}
+.table-chart thead button:hover,
+.table-chart thead th[aria-sort] .field-name {
+  color: #000;
+}
+.table-chart thead th[aria-sort] .field-name {
+  font-weight: 600;
+}
+.table-chart .field-name,
+.table-chart .field-unit {
+  display: block;
+}
+.table-chart tbody th {
+  padding: 0 8px;
+  font-weight: var(--chart-name-weight);
+  white-space: nowrap;
+}
+/* On its way to a new place, a row's cells slide. */
+.table-chart tbody th,
+.table-chart tbody td {
+  transform: translateY(var(--slide, 0));
+}
+.table-chart tbody td {
+  position: relative;
+}
+.table-chart tbody tr:hover > * {
+  background: var(--table-pointed);
+}
+.table-chart td svg {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: 100%;
+  border-radius: 0;
+  background: none;
+}
+.table-chart .cell-room {
+  fill: transparent;
+}
+.table-chart .table-bar {
+  fill: var(--table-bar);
+}
+.table-chart .cell-value {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.table-chart .cell-value[data-change="up"] {
+  color: var(--table-up);
+}
+.table-chart .cell-value[data-change="down"] {
+  color: var(--table-down);
+}

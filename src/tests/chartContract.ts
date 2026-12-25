@@ -16,6 +16,11 @@ export type ContractFixture<D> = {
    * so only the viewBox width is checked against the size.
    */
   contentHeight?: boolean;
+  /**
+   * The chart is an HTML table (rule 11): its root is a group, and any
+   * `<svg>` in it is part of a cell, so there is no viewBox to check.
+   */
+  html?: boolean;
 };
 
 const size = { width: 300, height: 300 };
@@ -57,7 +62,7 @@ export function describeChartContract<D, O extends ChartOptions>(
       const chart = make();
       expect(chart).toBeInstanceOf(HTMLElement);
       expect(chart.isConnected).toBe(false);
-      expect(chart.querySelector("svg, canvas")).not.toBeNull();
+      expect(chart.querySelector("svg, canvas, table")).not.toBeNull();
       expect(typeof chart.update).toBe("function");
       expect(typeof chart.destroy).toBe("function");
     });
@@ -104,7 +109,7 @@ export function describeChartContract<D, O extends ChartOptions>(
 
     test("is labelled for screen readers (rule 11)", () => {
       const chart = make();
-      expect(chart.getAttribute("role")).toBe("img");
+      expect(chart.getAttribute("role")).toBe(fixture.html ? "group" : "img");
       expect(chart.getAttribute("aria-label")).toBeTruthy();
     });
 
@@ -169,7 +174,7 @@ export function describeChartContract<D, O extends ChartOptions>(
 
     test("an <svg> gets its viewBox from width and height (rule 10)", (ctx) => {
       const svg = make().querySelector("svg");
-      if (!svg) return ctx.skip();
+      if (!svg || fixture.html) return ctx.skip();
       expectViewBox(svg, size.width, size.height);
     });
 
@@ -180,7 +185,7 @@ export function describeChartContract<D, O extends ChartOptions>(
       const marks = marksOf(chart);
       chart.resize({ width: size.width * 2, height: size.height });
       const svg = chart.querySelector("svg");
-      if (svg) {
+      if (svg && !fixture.html) {
         expectViewBox(svg, size.width * 2, size.height);
       }
       const after = marksOf(chart);

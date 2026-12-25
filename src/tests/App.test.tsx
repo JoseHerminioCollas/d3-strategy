@@ -49,6 +49,7 @@ test("groups the charts by data shape, alphabetical in each group", () => {
     ["Numbers", ["Beeswarm", "Box plot", "Density", "Histogram"]],
     ["Labelled values", ["Bar", "Donut", "Pie", "Radial bar"]],
     ["Values over time", ["Area", "Calendar heatmap", "Line", "Time series"]],
+    ["Prices by period", ["Candlestick"]],
     ["Networks", ["Adjacency matrix", "Arc diagram", "Force graph"]],
     [
       "Trees",
@@ -79,8 +80,8 @@ test("groups the charts by data shape, alphabetical in each group", () => {
       "Points",
       ["Bubble chart", "Contour density", "Hexbin", "Scatter plot", "Voronoi"],
     ],
-    ["Tables", ["Chord diagram", "Heatmap"]],
-    ["Records", ["Parallel coordinates", "Radar"]],
+    ["Matrices", ["Chord diagram", "Heatmap"]],
+    ["Tables", ["Parallel coordinates", "Radar", "Table"]],
     ["Maps", ["Choropleth", "Globe"]],
     ["Flows", ["Sankey"]],
   ]);

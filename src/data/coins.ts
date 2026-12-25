@@ -430,7 +430,7 @@ const recordsAt = (at: number): Records => ({
   fields: [
     { name: "Market Capitalization", unit: "billion US$" },
     { name: "Trading volume", unit: "million US$ a day" },
-    { name: "Return", unit: "% over a year" },
+    { name: "Return", unit: "% over a year", change: true },
     { name: "Volatility", unit: "% over a year" },
     { name: "In circulation", unit: "%" },
     { name: "Age", unit: "years" },

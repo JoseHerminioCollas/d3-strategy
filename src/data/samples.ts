@@ -1,13 +1,14 @@
 // Made-up data, to show a chart rather than a fact. Its values may change,
 // so it is what the demo animation moves (matching.ts).
 import type {
+  Candles,
   LabelledValue,
   Matrix,
   Point,
   Records,
   Series,
 } from "@charts/core/shapes";
-import { daily, flowsOf } from "./build";
+import { daily, flowsOf, rounded } from "./build";
 
 /**
  * Thousands of customers moving from the row's phone to the column's,
@@ -138,3 +139,28 @@ export const fruitFlows = flowsOf(
   ],
   "tonnes",
 );
+
+/**
+ * A share's price on 30 days from 1 January 2024, in US dollars, and the
+ * shares traded, in thousands. Formulas rather than random numbers, so the
+ * data set is the same on every load.
+ */
+export const sharePrices: Candles = (() => {
+  const close = (day: number) =>
+    rounded(60 + 9 * Math.sin(day / 5) + 4 * Math.sin(day * 1.9), 1);
+  return {
+    volumeUnit: "thousand shares",
+    candles: Array.from({ length: 30 }, (_, i) => {
+      const [from, to] = [close(i), close(i + 1)];
+      return {
+        start: new Date(2024, 0, 1 + i),
+        end: new Date(2024, 0, 2 + i),
+        open: from,
+        high: rounded(Math.max(from, to) + 0.5 + ((i * 7) % 5) / 2, 1),
+        low: rounded(Math.min(from, to) - 0.5 - ((i * 3) % 5) / 2, 1),
+        close: to,
+        volume: 20 + ((i * 37) % 60),
+      };
+    }),
+  };
+})();

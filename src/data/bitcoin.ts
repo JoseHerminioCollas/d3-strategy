@@ -2,7 +2,7 @@
 // Source: Coin Metrics community data (https://github.com/coinmetrics/data),
 // under CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/): to be
 // credited, and not for commercial use. Its public files run to 23 May 2026.
-import type { LabelledValue, Point } from "@charts/core/shapes";
+import type { Candles, LabelledValue, Point } from "@charts/core/shapes";
 import { daily, rounded } from "./build";
 
 /** The first day in `bitcoinCloses`: year, month, day. */
@@ -183,3 +183,50 @@ export const bitcoinWeekdays: LabelledValue[] = [
   { label: "Saturday", value: 7.0 },
   { label: "Sunday", value: 8.6 },
 ];
+
+/**
+ * Bitcoin's price by period, in thousands of US dollars, and its volume in
+ * billions. A period runs from one of `firsts` (days in `bitcoinCloses`, by
+ * index) to the next. Bitcoin trades day and night, so a period opens at the
+ * price the one before closed at. The source has one price a day: the
+ * highest and lowest are of those, not of every trade.
+ */
+const bitcoinCandles = (firsts: number[]): Candles => {
+  const [year, month, day] = bitcoinStart;
+  const dateOf = (at: number) => new Date(year, month - 1, day + at);
+  const thousands = (price: number) => rounded(price / 1000, 1);
+  return {
+    volumeUnit: "billion US$",
+    candles: firsts.slice(1).map((next, i) => {
+      const first = firsts[i];
+      const prices = bitcoinCloses.slice(first - 1, next);
+      const volumes = bitcoinVolumes.slice(first, next);
+      return {
+        start: dateOf(first),
+        end: dateOf(next),
+        open: thousands(prices[0]),
+        high: thousands(Math.max(...prices)),
+        low: thousands(Math.min(...prices)),
+        close: thousands(prices[prices.length - 1]),
+        volume: rounded(
+          volumes.reduce((sum, v) => sum + v, 0),
+          1,
+        ),
+      };
+    }),
+  };
+};
+
+/** The 52 weeks from Sunday 25 May 2025 to Saturday 23 May 2026. */
+export const bitcoinWeeks = bitcoinCandles(
+  Array.from({ length: 53 }, (_, week) => 1 + 7 * week),
+);
+
+/** The eleven whole months from June 2025 to April 2026. */
+export const bitcoinMonths = bitcoinCandles(
+  Array.from({ length: 12 }, (_, month) => {
+    const [y, m, d] = bitcoinStart;
+    // In UTC, where every day has 24 hours.
+    return (Date.UTC(2025, 5 + month, 1) - Date.UTC(y, m - 1, d)) / 86_400_000;
+  }),
+);

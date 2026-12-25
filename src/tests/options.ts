@@ -88,3 +88,25 @@ export const hexbinOptions: OptionsOf<"hexbin"> = {
   radius: 12,
   xScale: "linear",
 };
+
+export const candlestickOptions: OptionsOf<"candlestick"> = {
+  ...testOptions,
+  widthBy: "volume",
+  words: {
+    rising: "Rose",
+    falling: "Fell",
+    open: "Open",
+    high: "High",
+    low: "Low",
+    close: "Close",
+    volume: "Volume",
+    trades: "Trades",
+  },
+};
+
+export const tableOptions: OptionsOf<"table"> = {
+  ...testOptions,
+  sortBy: 0,
+  nameHeading: "Name",
+  bars: true,
+};

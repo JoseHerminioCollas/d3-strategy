@@ -1,4 +1,5 @@
 import type {
+  Candles,
   DatedValue,
   Flows,
   Geo,
@@ -176,6 +177,44 @@ export const jitterFlows = (
 };
 
 /**
+ * Moves every closing price like `jitter`, and the rest with it, so each
+ * candle is still one: a period opens as far from the close before it as it
+ * did, and the wicks reach as far past the body. No price goes below zero.
+ * Volumes move by as large a part of the largest as prices do.
+ */
+export const jitterCandles = (
+  data: Candles,
+  maxStep: number,
+  random: () => number = Math.random,
+): Candles => {
+  const { candles } = data;
+  const most = (of: (c: Candles["candles"][number]) => number) =>
+    Math.max(0, ...candles.map(of));
+  const volumeStep =
+    (maxStep * most((c) => c.volume)) / (most((c) => c.high) || 1);
+  // As many decimals as the closing prices move in, and one more.
+  const tidy = (v: number) => Number(Math.max(0, v).toFixed(2));
+  const closes = candles.map((c) => jitterCount(c.close, maxStep, random));
+  return {
+    ...data,
+    candles: candles.map((c, i) => {
+      const close = closes[i];
+      const open = i
+        ? tidy(closes[i - 1] + c.open - candles[i - 1].close)
+        : c.open;
+      return {
+        ...c,
+        open,
+        close,
+        high: tidy(Math.max(open, close) + c.high - Math.max(c.open, c.close)),
+        low: tidy(Math.min(open, close) + c.low - Math.min(c.open, c.close)),
+        volume: jitterCount(c.volume, volumeStep, random),
+      };
+    }),
+  };
+};
+
+/**
  * Whether the demo animation can change data of this shape. A graph and a
  * hierarchy have no values to move, so their charts are not animated.
  */
@@ -219,6 +258,11 @@ export const jitterShaped = (
       return {
         shape: "matrix",
         data: jitterMatrix(shaped.data, maxStep, random),
+      };
+    case "candles":
+      return {
+        shape: "candles",
+        data: jitterCandles(shaped.data, maxStep, random),
       };
     case "records":
       return {

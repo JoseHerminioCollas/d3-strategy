@@ -8,6 +8,7 @@ import barChart from "../labelled/barChart";
 import beeswarm from "../numbers/beeswarm";
 import bumpChart from "../series/bumpChart";
 import boxPlot from "../numbers/boxPlot";
+import candlestick from "../candles/candlestick";
 import calendarHeatmap from "../dated/calendarHeatmap";
 import chordDiagram from "../matrix/chordDiagram";
 import choropleth from "../geo/choropleth";
@@ -38,6 +39,7 @@ import stackedArea from "../series/stackedArea";
 import stackedBar from "../series/stackedBar";
 import sunburst from "../hierarchy/sunburst";
 import tidyTree from "../hierarchy/tidyTree";
+import table from "../records/table";
 import timeSeries from "../dated/timeSeries";
 import treemap from "../hierarchy/treemap";
 import voronoi from "../points/voronoi";
@@ -168,6 +170,15 @@ export const charts = {
     readMore: dataToViz("Heatmap", "graph/heatmap"),
     shape: "dated",
     factory: calendarHeatmap,
+  }),
+  candlestick: entry({
+    label: "Candlestick",
+    about:
+      "Each candle is one period. Its body runs from the opening to the closing price: hollow when the price rose, filled when it fell. The thin line reaches the highest and the lowest price. The wider the candle, the more was traded.",
+    uses: ["scaleTime", "scaleLinear", "axisBottom"],
+    readMore: wikipedia("Candlestick chart"),
+    shape: "candles",
+    factory: candlestick,
   }),
   force: entry({
     label: "Force graph",
@@ -413,6 +424,15 @@ export const charts = {
     readMore: dataToViz("Radar chart", "caveat/spider"),
     shape: "records",
     factory: radar,
+  }),
+  table: entry({
+    label: "Table",
+    about:
+      "A row for each item, a column for each measure. Select a heading to sort by it, and again to turn the order round. A change is green when it is up and red when it is down.",
+    uses: ["scaleLinear", "interpolateNumber"],
+    readMore: wikipedia("Table (information)"),
+    shape: "records",
+    factory: table,
   }),
   // Shades changing all over the map at once are hard to follow; a way to
   // show change on a map is planned in #32.

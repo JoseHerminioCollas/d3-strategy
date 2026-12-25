@@ -53,7 +53,12 @@ export type Point = { x: number; y: number; size?: number; label?: string };
 export type Matrix = { names: string[]; values: number[][] };
 
 /** A measure each row of `Records` has, such as income, with its unit. */
-export type RecordField = { name: string; unit?: string };
+export type RecordField = {
+  name: string;
+  unit?: string;
+  /** The values are changes: up, with a plus, or down. */
+  change?: boolean;
+};
 
 /** One named row of `Records`: a value for each field, in field order. */
 export type RecordRow = { label: string; values: number[] };
@@ -94,6 +99,26 @@ export type FlowLink = { source: string; target: string; value: number };
  */
 export type Flows = { unit?: string; nodes: FlowNode[]; links: FlowLink[] };
 
+/**
+ * What a price did in one period, such as a week: the price it opened and
+ * closed at, the highest and lowest it reached, and how much was traded.
+ * `end` is when the period ends, which is when the next one starts.
+ */
+export type Candle = {
+  start: Date;
+  end: Date;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+  /** The number of trades, where it is known. */
+  trades?: number;
+};
+
+/** A price by period. The volumes have a unit of their own. */
+export type Candles = { volumeUnit?: string; candles: Candle[] };
+
 export type Shapes = {
   /** A list of numbers, such as measurements. */
   numbers: number[];
@@ -101,6 +126,8 @@ export type Shapes = {
   labelled: LabelledValue[];
   /** Values over time, such as a daily reading. */
   dated: DatedValue[];
+  /** A price by period: opening, highest, lowest, closing, and the volume. */
+  candles: Candles;
   /** Nodes and links, such as packages and their dependencies. */
   graph: Graph;
   /** A tree from one root, such as a topic and its parts. */

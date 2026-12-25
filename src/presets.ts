@@ -9,12 +9,14 @@ import type { ChartType, OptionsOf } from "@charts/core/registry";
 import type { Shape, ShapedData, Shapes, TreeNode } from "@charts/core/shapes";
 import type { PointsOptions } from "@charts/points/pointsParts";
 import {
+  bitcoinMonths,
   bitcoinPrices,
   bitcoinReturns,
   bitcoinTransactions,
   bitcoinVolumeReturns,
   bitcoinBlocks,
   bitcoinWeekdays,
+  bitcoinWeeks,
 } from "./data/bitcoin";
 import {
   coinCorrelations,
@@ -44,6 +46,7 @@ import {
   fruitQuarters,
   phoneRecords,
   phoneSwitches,
+  sharePrices,
   steps,
   temperatures,
   testScores,
@@ -181,6 +184,22 @@ export const datasets = {
     source: "coinMetrics",
     unit: "million transactions",
     data: ethereumTransactions,
+  },
+  bitcoinWeeks: {
+    label: "Bitcoin price by week",
+    shape: "candles",
+    source: "coinMetrics",
+    unit: "thousand US$",
+    notes: { candlestick: "Highest and lowest of the daily closing prices" },
+    data: bitcoinWeeks,
+  },
+  bitcoinMonths: {
+    label: "Bitcoin price by month",
+    shape: "candles",
+    source: "coinMetrics",
+    unit: "thousand US$",
+    notes: { candlestick: "Highest and lowest of the daily closing prices" },
+    data: bitcoinMonths,
   },
   volumeByQuarter: {
     label: "Trading volume by quarter, to March 2026",
@@ -375,6 +394,14 @@ export const datasets = {
     maxStep: 0.9,
     data: steps,
   },
+  sharePrices: {
+    label: "Price of a share by day (made up)",
+    shape: "candles",
+    source: "madeUp",
+    unit: "US$",
+    maxStep: 3,
+    data: sharePrices,
+  },
   fruitQuarters: {
     label: "Fruit sales by quarter (made up)",
     shape: "series",
@@ -503,6 +530,21 @@ export const chartOptions: {
   line: { margin: 30, duration: 750, symbol: "none" },
   area: { margin: 30, duration: 750 },
   calendar: { margin: 10, duration: 750 },
+  candlestick: {
+    margin: 30,
+    duration: 750,
+    widthBy: "volume",
+    words: {
+      rising: "Rose",
+      falling: "Fell",
+      open: "Opening price",
+      high: "Highest",
+      low: "Lowest",
+      close: "Closing price",
+      volume: "Traded",
+      trades: "Trades",
+    },
+  },
   force: { margin: 20, duration: 750 },
   arcDiagram: { margin: 20, duration: 750 },
   adjacencyMatrix: {
@@ -541,6 +583,14 @@ export const chartOptions: {
   chord: { margin: 10, duration: 750 },
   parallelCoordinates: { margin: 20, duration: 750 },
   radar: { margin: 10, duration: 750 },
+  // Sorted by the first field, until a heading is selected.
+  table: {
+    margin: 0,
+    duration: 750,
+    sortBy: 0,
+    nameHeading: "Name",
+    bars: false,
+  },
   choropleth: { margin: 10, duration: 750 },
   sankey: { margin: 10, duration: 750 },
   // Africa and Europe face the viewer.
@@ -576,6 +626,8 @@ export const messages = {
         return `${chart} of ${data.length} points`;
       case "matrix":
         return `${chart} of ${data.names.length} rows and columns`;
+      case "candles":
+        return `${chart} of ${data.candles.length} periods`;
       case "records":
         return `${chart} of ${data.rows.length} rows on ${data.fields.length} fields`;
       case "geo":
@@ -594,12 +646,13 @@ export const messages = {
     numbers: "Numbers",
     labelled: "Labelled values",
     dated: "Values over time",
+    candles: "Prices by period",
     graph: "Networks",
     hierarchy: "Trees",
     series: "Series",
     points: "Points",
-    matrix: "Tables",
-    records: "Records",
+    matrix: "Matrices",
+    records: "Tables",
     geo: "Maps",
     flows: "Flows",
   } satisfies Record<Shape, string>,

@@ -30,6 +30,7 @@ const pages = {
   geoPath: "d3-geo/path#geoPath",
   group: "d3-array/group#group",
   hierarchy: "d3-hierarchy/hierarchy#hierarchy",
+  interpolateNumber: "d3-interpolate/value#interpolateNumber",
   line: "d3-shape/line#line",
   linkHorizontal: "d3-shape/link#linkHorizontal",
   linkRadial: "d3-shape/radial-link#linkRadial",
@@ -85,7 +86,8 @@ export const dataToViz = (title: string, page: string): ReadMore => ({
 
 /** An article of Wikipedia, by its title. */
 export const wikipedia = (title: string): ReadMore => ({
-  title,
+  // Without what tells it from others of its name: "Table (information)".
+  title: title.replace(/ \(.*\)$/, ""),
   site: "Wikipedia",
   url: `https://en.wikipedia.org/wiki/${title.replace(/ /g, "_")}`,
 });
