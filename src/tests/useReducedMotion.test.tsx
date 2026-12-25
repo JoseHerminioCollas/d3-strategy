@@ -13,7 +13,8 @@ function stubSetting(reduce: boolean) {
     removeEventListener: (_: string, l: () => void) => listeners.delete(l),
   };
   vi.stubGlobal("matchMedia", (query: string) => {
-    expect(query).toBe("(prefers-reduced-motion: reduce)");
+    // The app asks for the window's width too, which is not a phone's here.
+    if (query !== "(prefers-reduced-motion: reduce)") return { matches: false };
     return list;
   });
   return (next: boolean) => {

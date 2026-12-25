@@ -11,6 +11,9 @@
   align-items: center;
   flex-wrap: wrap;
   min-height: 100vh;
+  /* On a phone 100vh is the height without the address bar, so the controls
+     would be partly below the window while the bar shows. */
+  min-height: 100svh;
   box-sizing: border-box;
 }
 .site-header {

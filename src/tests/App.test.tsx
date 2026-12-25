@@ -528,3 +528,17 @@ test("the text about a chart explains it, links to D3's documentation and lists 
   );
   expect(select("Size")).toBeEnabled();
 });
+
+test("on a phone the page opens with the chart filling the room", () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(max-width: 600px)",
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  try {
+    render(<App />);
+    expect(select("Size")).toHaveDisplayValue("Large");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

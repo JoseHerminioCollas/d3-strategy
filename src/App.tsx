@@ -28,6 +28,7 @@ import {
   messages,
   site,
   sizes,
+  startSize,
   type DatasetKey,
   type SizeKey,
 } from "./presets";
@@ -55,7 +56,11 @@ const sizeChoices = choicesFrom(sizes);
 const App = () => {
   const [chartType, setChartType] = useState<ChartType>("histogram");
   const [datasetKey, setDatasetKey] = useState<DatasetKey>("bitcoinReturns");
-  const [sizeKey, setSizeKey] = useState<SizeKey>("medium");
+  const [sizeKey, setSizeKey] = useState<SizeKey>(() =>
+    window.matchMedia?.(startSize.phone).matches
+      ? startSize.onPhone
+      : startSize.elsewhere,
+  );
   // The data keeps its shape tag, so the strategy can check it fits the chart.
   const [data, setData] = useState<ShapedData>(datasets.bitcoinReturns);
   const [animationOn, setAnimationOn] = useState(false);

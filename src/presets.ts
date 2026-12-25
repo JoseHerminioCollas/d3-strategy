@@ -402,6 +402,17 @@ export const sizes = {
 export type SizeKey = keyof typeof sizes;
 
 /**
+ * The size the page opens with. A phone's window is tall and narrow, so any
+ * size but the filling one leaves a gap over the controls. The width is the
+ * one App.css calls a phone.
+ */
+export const startSize: {
+  phone: string;
+  onPhone: SizeKey;
+  elsewhere: SizeKey;
+} = { phone: "(max-width: 600px)", onPhone: "fill", elsewhere: "medium" };
+
+/**
  * The options each chart type is drawn with. Charts hold no defaults
  * (CONTRACT.md rule 4), so these are their only values. The label is
  * added per chart from `messages`.
